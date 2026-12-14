@@ -5,6 +5,7 @@ import csv
 import json
 import math
 from collections import defaultdict
+from decimal import Decimal
 from pathlib import Path
 from statistics import mean, median
 
@@ -371,14 +372,16 @@ page(
 )
 
 
-def summary(ts):
-    def stats(tgroup):
-        return [
-            f"{mean(100 * obs[t, c, p] / grid[t]['requests'] for t in tgroup for c in grid[t]['caps']):.3f}%"
-            for p in ["otter", "Hotter"]
-        ]
+def mean_hit_rate(traces, policy):
+    return mean(
+        Decimal(100 * obs[t, c, policy]) / grid[t]["requests"]
+        for t in traces
+        for c in grid[t]["caps"]
+    )
 
-    return stats(ts)
+
+def summary(ts):
+    return [f"{mean_hit_rate(ts, p):.3f}%" for p in ("otter", "Hotter")]
 
 
 columns = ["Traces", "Otter", "Hotter"]
@@ -387,9 +390,41 @@ summaryTable = table(
 )
 
 
-def bytrace(t):
+def trace_link(t):
     link = "otter" if t in main else "extra"
-    return [f'<a href="{link}.html#{t}">{names[t]}</a>', *summary([t])]
+    return f'<a href="{link}.html#{t}">{names[t]}</a>'
+
+
+def optimal_tables():
+    traces = main + more
+    rates = {p: mean_hit_rate(traces, p) for p in series}
+    policies = sorted((p for p in series if p != "optimal"), key=rates.get, reverse=True)
+
+    # Every policy uses the same grid, so subtracting unrounded means gives
+    # the mean of the paired differences, regardless of trace length.
+    overall = table(
+        ["Algorithm", "Mean hit rate", "Gap (pp)"],
+        [
+            [
+                labels.get(p, p),
+                f"{rates[p]:.3f}%",
+                f"<strong>{rates['optimal'] - rates[p]:.3f}</strong>",
+            ]
+            for p in policies
+        ]
+        + [["Optimal", f"{rates['optimal']:.3f}%", "0.000"]],
+    )
+
+    def gap_row(title, group):
+        bound = mean_hit_rate(group, "optimal")
+        return [title, *(f"{bound - mean_hit_rate(group, p):.3f}" for p in policies)]
+
+    breakdown = table(
+        ["Traces", *(labels.get(p, p) for p in policies)],
+        [gap_row("Otter grid", main), gap_row("Additional", more)]
+        + [gap_row(trace_link(t), [t]) for t in traces],
+    )
+    return overall, breakdown
 
 
 page(
@@ -398,7 +433,7 @@ page(
 <section class="prose"><h2>Public API results</h2>"""
     + summaryTable
     + "<br>"
-    + table(columns, [bytrace(t) for t in main + more])
+    + table(columns, [[trace_link(t), *summary([t])] for t in main + more])
     + """<p><a href="data/otter.csv">Otter grid</a> · <a href="data/extra.csv">Extra datasets</a></p></section>
 <section class="prose"><h2>Protocol and provenance</h2><p>We call GetIfPresent and insert on a miss. Hotter uses the public API with default settings. Otter uses the original simulator adapter with a synchronous executor, adaptive W-TinyLFU and initial capacity equal to the limit. The benchmark counts requests, ignoring object size and future-use hints. Only Optimal looks ahead. It can skip an insertion if every cached key will be needed sooner.</p>
 <p>Each series uses the same keys in the same order. Randomized hashes and sampling can change admission decisions. Capacity labels follow Otter’s equally spaced categories.</p>
@@ -406,9 +441,14 @@ page(
 <h2>Download the measurements</h2><p><a href="data/otter.csv">Original capacities</a> · <a href="data/extra.csv">Additional workloads</a> · <a href="data/scaling.csv">Timings</a> · <a href="data/pooled.csv">Latency passes</a> · <a href="data/heap.csv">Heap samples</a></p>
 <p>Build every chart from the five CSV files with <code>python benchmarks/site.py</code>. See the <a href="https://github.com/AlexeyKupershtokh/hotter/tree/main/benchmarks">replay instructions</a> to run the benchmarks again.</p></section>""",
 )
-for key in ["index", "guide"]:
-    page(
-        key,
-        (base / (key + ".html")).read_text(encoding="utf-8").replace("SUMMARY_TABLE", summaryTable),
-    )
+gap_table, trace_gaps = optimal_tables()
+page(
+    "index",
+    (base / "index.html")
+    .read_text(encoding="utf-8")
+    .replace("SUMMARY_TABLE", summaryTable)
+    .replace("GAP_TABLE", gap_table)
+    .replace("TRACE_GAPS", trace_gaps),
+)
+page("guide", (base / "guide.html").read_text(encoding="utf-8"))
 print("Verified", len(obs), "measurements across", len(grid), "traces. Site:", out)

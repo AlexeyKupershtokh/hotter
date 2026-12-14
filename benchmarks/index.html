@@ -17,6 +17,15 @@ SUMMARY_TABLE
 <p>Hotter uses its default settings. The two groups overlap because Mixed includes Corda and LOOP.</p>
 <p><a href="otter.html">9 Otter workloads →</a></p><p><a href="extra.html">22 additional workloads →</a></p>
 <a href="measurements.html">All series and raw CSV →</a></section></div>
+<section class="prose" id="optimal-gap">
+<h2>Average gap to Optimal</h2>
+<p>Optimal knows which keys will be requested next. The gap is its hit rate minus each algorithm’s hit rate in percentage points (pp). Smaller gaps are better.</p>
+<p>Each of the 248 comparisons carries equal weight across 31 traces and eight capacities per trace.</p>
+GAP_TABLE
+<details><summary>Gap by trace and dataset group (pp)</summary>
+<p>Each trace averages its eight capacities. Select a trace to see the individual measurements.</p>
+TRACE_GAPS
+</details></section>
 <section class="prose"><h2>When to try Hotter</h2>
 <p>Hotter reserves space up front and updates the policy under a lock per partition. A hit changes a few counters without moving the key. A miss can reuse an existing slot. This works particularly well with small, pointer-free keys and values and frequent replacements.</p>
 <p>Readers of a single hot key share a lock. See the all-hit and single-key benchmarks for the cost of contention. Choose a cache with expiration or refresh support if you need those features. Hotter bounds the entry count and has no built-in TTL, weight limit or background refresh.</p>
