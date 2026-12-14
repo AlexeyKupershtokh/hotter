@@ -63,7 +63,7 @@ The [algorithm guide](https://alexeykupershtokh.github.io/hotter/guide.html) wal
 
 [Otter's nine trace configurations](https://alexeykupershtokh.github.io/hotter/otter.html) · [22 additional workloads](https://alexeykupershtokh.github.io/hotter/extra.html) · [Throughput, latency and memory](https://alexeykupershtokh.github.io/hotter/performance.html) · [Raw results](https://alexeykupershtokh.github.io/hotter/measurements.html)
 
-The Hotter series measures the public API with the default settings. They include workloads where Otter wins. Download a chart as SVG, inspect the CSV, or [rebuild the entire site locally](benchmarks/README.md).
+The Hotter series measures the public API with the default settings. The charts include workloads where Otter wins. Download a chart as SVG, inspect the CSV, or [rebuild the entire site locally](benchmarks/README.md).
 
 ```sh
 go test ./...

@@ -31,6 +31,9 @@ func productAdapter(p string) product.Policy[uint64, uint64] {
 
 func TestOriginal(t *testing.T) {
 	name, p := os.Getenv("GRID_TRACE"), os.Getenv("GRID_POLICY")
+	if name == "" {
+		t.Skip("run via benchmarks/replay.py compare")
+	}
 	c, e := strconv.Atoi(os.Getenv("GRID_CAP"))
 	if e != nil || c < 1 {
 		t.Fatal(c, e)
@@ -60,17 +63,7 @@ func TestOriginal(t *testing.T) {
 	} else if p == "optimal" {
 		hits = optimal(nextUses(x), c)
 	} else {
-		var get access
-		if init, ok := extra[p]; ok {
-			get = init(c, 1)
-		} else {
-			get = baseline(p, c)
-		}
-		for _, k := range x {
-			if get(k) {
-				hits++
-			}
-		}
+		t.Fatalf("unknown policy %q", p)
 	}
 	fmt.Printf("MEASURED %s %s %d %d %d\n", name, p, c, len(x), hits)
 }

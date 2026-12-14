@@ -17,19 +17,8 @@ func main() {
 	dir := flag.String("data", ".work/data", "directory of decoded uint64 LE traces")
 	name := flag.String("trace", "zipf", "trace identifier")
 	cap := flag.Int("capacity", 500, "entries")
-	mode := flag.String("mode", "Hotter", "Hotter (defaults), One (one shard), or SmoothAPI (one shard)")
 	flag.Parse()
 	opts := hotter.Options[uint64, uint64]{MaximumSize: *cap}
-	switch *mode {
-	case "Hotter":
-	case "One":
-		opts.Shards = 1
-	case "SmoothAPI":
-		opts.Shards = 1
-		opts.Policy = hotter.Smooth
-	default:
-		panic("unknown mode")
-	}
 	cache := hotter.Must(&opts)
 	var hits, n int
 	visit := func(k uint64) {
@@ -82,5 +71,5 @@ func main() {
 	if cache.EstimatedSize() > *cap {
 		panic("capacity exceeded")
 	}
-	fmt.Println(n, hits, cache.Shards())
+	fmt.Println(n, hits)
 }

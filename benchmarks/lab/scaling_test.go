@@ -11,7 +11,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	liteplus "github.com/AlexeyKupershtokh/hotter"
+	"github.com/AlexeyKupershtokh/hotter"
 	"github.com/maypok86/otter/v2"
 	"github.com/maypok86/otter/v2/benchmarks/simulator/lab/internal/benchclock"
 )
@@ -22,24 +22,12 @@ type sharedCache interface {
 	EstimatedSize() int
 }
 
-func makeShared(policy string, c int, n int) (sharedCache, int) {
+func makeShared(policy string, c int) sharedCache {
 	switch policy {
-	case "Lite+", "WaitRank2", "Adaptive", "Smooth":
-		kind := liteplus.LitePlus
-		if policy == "Smooth" {
-			kind = liteplus.Smooth
-		}
-		if policy == "Adaptive" {
-			kind = liteplus.Adaptive
-		}
-		if policy == "WaitRank2" {
-			kind = liteplus.WaitRankV2
-		}
-		cache := liteplus.Must(&liteplus.Options[uint64, uint64]{MaximumSize: c, Shards: n, Policy: kind})
-		return cache, cache.Shards()
+	case "Hotter":
+		return hotter.Must(&hotter.Options[uint64, uint64]{MaximumSize: c})
 	case "Otter":
-		cache := otter.Must(&otter.Options[uint64, uint64]{MaximumSize: c, InitialCapacity: c})
-		return cache, 0
+		return otter.Must(&otter.Options[uint64, uint64]{MaximumSize: c, InitialCapacity: c})
 	}
 	panic(policy)
 }
@@ -91,11 +79,11 @@ func sharedInput(t string) (warm, keys []uint64, c int) {
 }
 
 type timing struct {
-	latencies                             []int64
-	elapsed, drain                        int64
-	hits, samples                         int
-	quantiles                             [4]int64
-	startSize, rawSize, finalSize, shards int
+	latencies                     []int64
+	elapsed, drain                int64
+	hits, samples                 int
+	quantiles                     [4]int64
+	startSize, rawSize, finalSize int
 }
 
 func ranks(x []int64) [4]int64 {
@@ -113,14 +101,14 @@ func ranks(x []int64) [4]int64 {
 // 128-request chunks preserve local order while allowing concurrent workers
 // to progress without a per-request dispatcher. Each region of 16 requests
 // has one pseudo-random latency probe, chosen before measurement.
-func parallelPass(p string, workers, capacity int, warm, keys []uint64, probes []byte, nShards int) timing {
-	cache, shards := makeShared(p, capacity, nShards)
+func parallelPass(p string, workers, capacity int, warm, keys []uint64, probes []byte) timing {
+	cache := makeShared(p, capacity)
 	defer shutdown(cache)
 	for _, k := range warm {
 		visit(cache, k)
 	}
 	settle(cache)
-	out := timing{startSize: cache.EstimatedSize(), shards: shards}
+	out := timing{startSize: cache.EstimatedSize()}
 	var cursor atomic.Int64
 	var ready, done sync.WaitGroup
 	ready.Add(workers)
@@ -208,7 +196,7 @@ func TestScaling(t *testing.T) {
 	defer debug.SetGCPercent(prev)
 	out := studyFile("scaling")
 	defer out.Close()
-	fmt.Fprintln(out, "trace,policy,workers,rep,pass,capacity,shards,warmup,requests,hits,elapsed_ns,samples,p50_ns,p95_ns,p99_ns,p999_ns,size_start,size_end,size_drained,drain_ns")
+	fmt.Fprintln(out, "trace,policy,workers,rep,pass,capacity,warmup,requests,hits,elapsed_ns,samples,p50_ns,p95_ns,p99_ns,p999_ns,size_start,size_end,size_drained,drain_ns")
 	fmt.Println(runtime.Version(), runtime.GOOS, runtime.GOARCH, "logical CPUs", runtime.NumCPU())
 	fmt.Println(benchclock.Calibrate())
 	empty := make([]int64, 100000)
@@ -244,7 +232,7 @@ func TestScaling(t *testing.T) {
 						slices.Reverse(names)
 					}
 					for _, p := range names {
-						m := parallelPass(p, workers, c, warm, keys, ticks, 0)
+						m := parallelPass(p, workers, c, warm, keys, ticks)
 						if (name == "hits" || name == "same") && m.hits != len(keys) || name == "misses" && m.hits != 0 {
 							t.Fatal(name, p, workers, m.hits)
 						}
@@ -269,8 +257,8 @@ func TestScaling(t *testing.T) {
 								}
 							}
 						}
-						_, err := fmt.Fprintf(out, "%s,%s,%d,%d,%s,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d\n",
-							name, p, workers, rep, mode, c, m.shards, len(warm), len(keys), m.hits, m.elapsed, m.samples, q[0], q[1], q[2], q[3], m.startSize, m.rawSize, m.finalSize, m.drain)
+						_, err := fmt.Fprintf(out, "%s,%s,%d,%d,%s,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d\n",
+							name, p, workers, rep, mode, c, len(warm), len(keys), m.hits, m.elapsed, m.samples, q[0], q[1], q[2], q[3], m.startSize, m.rawSize, m.finalSize, m.drain)
 						if err != nil {
 							t.Fatal(err)
 						}
@@ -298,12 +286,7 @@ func TestScaling(t *testing.T) {
 }
 
 func rotatedPolicies(start int) []string {
-	names := []string{"Lite+", "WaitRank2", "Otter"}
-	if os.Getenv("WR_COMPARE") == "adaptive" {
-		names[1] = "Adaptive"
-	} else if os.Getenv("WR_COMPARE") == "smooth" {
-		names = []string{"Lite+", "Adaptive", "Smooth", "Otter"}
-	}
+	names := []string{"Hotter", "Otter"}
 	i := start % len(names)
 	return append(names[i:], names[:i]...)
 }
@@ -314,7 +297,7 @@ func TestSharedMemory(t *testing.T) {
 	}
 	out := studyFile("heap")
 	defer out.Close()
-	fmt.Fprintln(out, "policy,rep,capacity,shards,size,heap_delta,bytes_per_capacity")
+	fmt.Fprintln(out, "policy,rep,capacity,size,heap_delta,bytes_per_capacity")
 	for _, cap := range []int{10000, 100000, 500000} {
 		for rep := 1; rep <= 5; rep++ {
 			order := rotatedPolicies(rep)
@@ -323,7 +306,7 @@ func TestSharedMemory(t *testing.T) {
 				runtime.GC()
 				runtime.GC()
 				runtime.ReadMemStats(&a)
-				cache, shards := makeShared(p, cap, 0)
+				cache := makeShared(p, cap)
 				rng := rand.New(rand.NewPCG(uint64(rep), 2026))
 				for range 10 * cap {
 					visit(cache, rng.Uint64N(uint64(4*cap)))
@@ -339,7 +322,7 @@ func TestSharedMemory(t *testing.T) {
 				if delta <= 0 {
 					t.Fatal("invalid delta")
 				}
-				fmt.Fprintf(out, "%s,%d,%d,%d,%d,%d,%.8f\n", p, rep, cap, shards, size, delta, float64(delta)/float64(cap))
+				fmt.Fprintf(out, "%s,%d,%d,%d,%d,%.8f\n", p, rep, cap, size, delta, float64(delta)/float64(cap))
 			}
 		}
 		fmt.Println("memory", cap, "complete")
@@ -355,7 +338,7 @@ func TestLatencyRanks(t *testing.T) {
 	if ranks(x) != [4]int64{5000, 9500, 9900, 9990} {
 		t.Fatal("incorrect percentile")
 	}
-	for _, p := range []string{"Otter", "Lite+", "WaitRank2", "Adaptive", "Smooth"} {
+	for _, p := range []string{"Otter", "Hotter"} {
 		x := make([]uint64, 1601)
 		for i := range x {
 			x[i] = uint64(i % 100)
@@ -366,7 +349,7 @@ func TestLatencyRanks(t *testing.T) {
 		}
 		for _, w := range []int{1, 2, 4, 8, 12} {
 			for _, ticks := range [][]byte{nil, probes} {
-				res := parallelPass(p, w, 1000, x[:100], x, ticks, 0)
+				res := parallelPass(p, w, 1000, x[:100], x, ticks)
 				if res.hits != len(x) || res.samples != len(ticks) || res.finalSize != 100 {
 					t.Fatal(w, p, res)
 				}

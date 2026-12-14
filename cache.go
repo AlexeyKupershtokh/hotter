@@ -18,7 +18,7 @@ import (
 type Policy uint8
 
 const (
-	// LitePlus uses conservative two-bit counters and block sampling.
+	// The default policy uses conservative two-bit counters and block sampling.
 	LitePlus Policy = iota
 	// WaitRankV2 uses four-bit counters and independent victim samples.
 	WaitRankV2
@@ -32,9 +32,9 @@ const (
 type Options[K comparable, V any] struct {
 	// MaximumSize is the total number of entries, divided evenly across shards.
 	MaximumSize int
-	// Shards defaults to one per 1024 slots, at least one and at most 64.
+	// Shards controls concurrency. Zero selects a count based on capacity.
 	Shards int
-	// Policy defaults to LitePlus.
+	// The zero value selects the default eviction policy.
 	Policy Policy
 }
 

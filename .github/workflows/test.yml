@@ -14,5 +14,6 @@ jobs:
       - run: go vet ./...
       - run: go test -race ./...
       - run: python3 benchmarks/replay.py quick
+      - run: python3 benchmarks/site.py --run benchmarks/.work/run --out benchmarks/.work/preview
       - run: python3 benchmarks/site.py
       - run: git diff --exit-code -- docs
