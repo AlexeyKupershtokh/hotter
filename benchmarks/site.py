@@ -5,9 +5,10 @@ import csv
 import json
 import math
 from collections import defaultdict
-from decimal import Decimal
 from pathlib import Path
-from statistics import mean, median
+from statistics import median
+
+from comparison.weights import FAMILIES, WEIGHT, hit_rate, validate_families
 
 base = Path(__file__).resolve().parent
 repo = "https://github.com/AlexeyKupershtokh/hotter"
@@ -162,6 +163,7 @@ for t, spec in additional.items():
     names[t] = spec["name"]
     extents[t] = "prefix" if spec["requests"] == 1_000_000 else "full"
 grid.update(additional)
+validate_families(grid)
 groups = [
     ("Otter grid (9)", main),
     ("Earlier extras (22)", more),
@@ -416,11 +418,7 @@ page(
 
 
 def mean_hit_rate(traces, policy):
-    return mean(
-        Decimal(100 * obs[t, c, policy]) / grid[t]["requests"]
-        for t in traces
-        for c in grid[t]["caps"]
-    )
+    return hit_rate(traces, policy, grid, obs)
 
 
 def summary(ts):
@@ -446,7 +444,7 @@ def optimal_tables():
     # Every policy uses the same grid, so subtracting unrounded means gives
     # the mean of the paired differences, regardless of trace length.
     overall = table(
-        ["Algorithm", "Original 31", "New 9", "Mean hit rate", "Gap (pp)"],
+        ["Algorithm", "Original 31", "New 9", "Weighted hit rate", "Gap (pp)"],
         [
             [
                 labels.get(p, p),
@@ -472,9 +470,18 @@ def optimal_tables():
     return overall, breakdown
 
 
+family_table = table(
+    ["Workload family", "Traces", "Weight per trace"],
+    [
+        [name, ", ".join(trace_link(t) for t in members), str(WEIGHT[members[0]])]
+        for name, members in FAMILIES.items()
+    ],
+)
+
+
 page(
     "measurements",
-    """<h1>Measurements</h1><p class="intro">Equal weight per capacity and trace. Hit ratios use the public libraries on the same input at the requested capacities. One cold run per point. Small differences may change across runs.</p>
+    """<h1>Measurements</h1><p class="intro">Each workload family has equal weight in the overall hit rate. Hit ratios use the public libraries on the same input at the requested capacities. One cold run per point. Small differences may change across runs.</p>
 <section class="prose"><h2>Public API results</h2>"""
     + summaryTable
     + "<br>"
@@ -482,6 +489,11 @@ page(
         [trace_link(t), *(f"{mean_hit_rate([t], p):.3f}%" for p in series)] for t in main + more
     ])
     + """<p><a href="data/otter.csv">Otter grid</a> · <a href="data/extra.csv">Extra datasets</a></p></section>
+<section class="prose" id="weights"><h2>Trace weights</h2>
+<p>We group traces by source and workload. Each family has a total weight of 1, divided equally among its traces. Each trace averages its eight capacities. For any subset, we keep the weights below and divide by their sum within the subset.</p>
+<p>The MSR servers serve different purposes, so only volumes with the same role share a weight. Mixed measures the transition between Corda and LOOP with a warm cache and forms its own family.</p>"""
+    + family_table
+    + """</section>
 <section class="prose"><h2>Protocol and provenance</h2><p>We call GetIfPresent and insert on a miss. Hotter uses the public API with default settings. Otter uses the original simulator adapter with a synchronous executor, adaptive W-TinyLFU and initial capacity equal to the limit. The benchmark counts requests, ignoring object size and future-use hints. Only Optimal looks ahead. It can skip an insertion if every cached key will be needed sooner.</p>
 <p>The original 31 traces retain the earlier eight series. We ran five more implementations on those traces and all 13 series on the nine new ones. <a href="https://github.com/floatdrop/evict/tree/v0.5.0">Evict v0.5.0</a> provides Evict/TinyLFU, Evict/S3-FIFO and SIEVE. <a href="https://github.com/floatdrop/evict/blob/v0.5.0/s3fifo/s3fifo.go">Evict/S3-FIFO</a> uses the standard 10% small queue target within each shard. It remembers fingerprints of evicted keys. A match guides the next insertion and counts as a miss. Evict/TinyLFU combines adaptive window sizing and TinyLFU admission with FIFO queues that give frequently accessed entries additional chances. The other two are <a href="https://github.com/codeGROOVE-dev/fido/tree/v1.11.0">Fido v1.11.0</a> and <a href="https://github.com/hashicorp/golang-lru/tree/v2.0.7">HashiCorp 2Q v2.0.7</a>. All five use default settings apart from capacity.</p>
 <p>Fido can still serve up to max(8, floor(capacity / 768)) entries from its <a href="https://github.com/codeGROOVE-dev/fido/blob/v1.11.0/s3fifo.go#L429-L432">pending eviction buffer</a>. This matters most at small capacities. The <a href="https://github.com/AlexeyKupershtokh/hotter/tree/main/benchmarks/comparison">comparison runner</a> includes a separate check that counts this buffer against the limit.</p>
@@ -495,6 +507,7 @@ page(
     "index",
     (base / "index.html")
     .read_text(encoding="utf-8")
+    .replace("FAMILY_COUNT", str(len(FAMILIES)))
     .replace("SUMMARY_TABLE", summaryTable)
     .replace("GAP_TABLE", gap_table)
     .replace("TRACE_GAPS", trace_gaps),

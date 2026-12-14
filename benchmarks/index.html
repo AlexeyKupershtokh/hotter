@@ -12,7 +12,7 @@ c.Set("visits", 42)
 visits, ok := c.GetIfPresent("visits")</pre>
 <a href="https://github.com/AlexeyKupershtokh/hotter#usage">API examples →</a></section>
 <section class="panel"><h2>40 traces, eight capacities each</h2>
-<p>Compare public Go APIs. Each cell averages cold-start hit ratios across all capacities and traces in a group.</p>
+<p>The overall hit rate gives each of the FAMILY_COUNT workload families equal weight. Each trace averages eight cold starts, one per capacity.</p>
 SUMMARY_TABLE
 <p>Hotter uses its default settings. Mixed includes Corda and LOOP, which also appear separately.</p>
 <p><a href="otter.html">9 Otter workloads →</a></p><p><a href="extra.html">31 additional workloads →</a></p>
@@ -20,7 +20,7 @@ SUMMARY_TABLE
 <section class="prose" id="optimal-gap">
 <h2>Average gap to Optimal</h2>
 <p>Optimal knows which keys will be requested next. The gap is its hit rate minus each algorithm’s hit rate in percentage points (pp). Smaller gaps are better.</p>
-<p>The mean gives equal weight to all 320 points across 40 traces and eight capacities per trace. The gap uses all 40 traces. Fido can retain extra entries pending eviction. See the <a href="measurements.html">measurement protocol</a>.</p>
+<p>Traces from the same family share a total weight of 1. For example, each of the three ThinkAhead traces has weight 1/3. The gap uses the same <a href="measurements.html#weights">trace weights</a> across all 40 traces. Fido can retain extra entries pending eviction. See the <a href="measurements.html">measurement protocol</a>.</p>
 GAP_TABLE
 <details><summary>Gap by trace and dataset group (pp)</summary>
 <p>Each trace averages its eight capacities. Select a trace to see the individual measurements.</p>

@@ -3,9 +3,17 @@
 import csv
 import json
 import math
-import statistics
+from fractions import Fraction
 
 from run import controls, here, new, out
+from weights import (
+    FAMILIES,
+    FAMILY,
+    WEIGHT,
+    hit_rate,
+    validate_families,
+    weighted_percent,
+)
 
 
 def read(path):
@@ -32,6 +40,7 @@ old = json.loads((here.parent / "grid.json").read_text())
 fresh = json.loads((here / "new.json").read_text())
 assert len(old) == 31 and len(fresh) == 9 and not old.keys() & fresh.keys()
 grid = old | fresh
+validate_families(grid)
 d["series"] = [p for p in d["series"] if p["name"] in controls]
 for t in d["traces"]:
     spec = grid[t["id"]]
@@ -109,17 +118,19 @@ write("all.csv", sorted(raw, key=lambda r: (r["trace"], r["capacity"], r["policy
 
 
 def mean(ts, p):
-    return statistics.fmean(
-        hits[t, c, p] * 100 / grid[t]["requests"] for t in ts for c in grid[t]["caps"]
-    )
+    return hit_rate(ts, p, grid, hits)
 
 
-def wins(ts, p):
-    return sum(
-        hits[t, c, p] > max(hits[t, c, q] for q in online if q != p)
-        for t in ts
-        for c in grid[t]["caps"]
-    )
+def win_share(p, competitors):
+    def trace_fraction(t):
+        caps = grid[t]["caps"]
+        wins = sum(
+            hits[t, c, p] > max(hits[t, c, q] for q in competitors if q != p)
+            for c in caps
+        )
+        return Fraction(wins, len(caps))
+
+    return weighted_percent(grid, trace_fraction)
 
 
 def rank(ts):
@@ -134,7 +145,7 @@ summary = [
         "additional": mean(fresh, p),
         "overall": mean(grid, p),
         "gap_pp": mean(grid, "Optimal") - mean(grid, p),
-        "strict_wins": wins(grid, p) if p in online else "",
+        "strict_win_pct": win_share(p, online) if p in online else "",
     }
     for p in ordered + ["Optimal", check]
 ]
@@ -146,6 +157,8 @@ for t in d["traces"]:
     pertrace.append(
         dict(
             trace=k,
+            family=FAMILY[k],
+            weight=str(WEIGHT[k]),
             name=t["name"],
             suite="new" if k in fresh else "original",
             winner=" / ".join(
@@ -161,12 +174,13 @@ for r in summary[:-1]:
     cells = ""
     for col, group in [("original", old), ("additional", fresh), ("overall", grid)]:
         win = p == rank(group)[0]
-        cells += f'<td class="{"win" if win else ""}"><span class="meter" style="width:{r[col] * 1.6:.3f}%;background:{colors[p]}"></span><b>{r[col]:.3f}%</b></td>'
-    rows += f'<tr><td><i style="background:{colors[p]}"></i>{p}</td>{cells}<td>{r["gap_pp"]:.3f}</td><td>{r["strict_wins"]}</td></tr>'
+        cells += f'<td class="{"win" if win else ""}"><span class="meter" style="width:{float(r[col]) * 1.6:.3f}%;background:{colors[p]}"></span><b>{r[col]:.3f}%</b></td>'
+    share = f"{r['strict_win_pct']:.2f}%" if p in online else ""
+    rows += f'<tr><td><i style="background:{colors[p]}"></i>{p}</td>{cells}<td>{r["gap_pp"]:.3f}</td><td>{share}</td></tr>'
 traceRows = ""
 for r in pertrace:
     traceRows += (
-        f'<tr><td><a href="#{r["trace"]}">{r["name"]}</a></td><td>{r["winner"]}</td>'
+        f'<tr><td><a href="#{r["trace"]}">{r["name"]}</a></td><td>{r["family"]}</td><td>{r["weight"]}</td><td>{r["winner"]}</td>'
         + "".join(
             f'<td class="{"win" if p in r["winner"].split(" / ") else ""}">{r[p]:.2f}</td>'
             for p in ordered + ["Optimal"]
@@ -179,16 +193,6 @@ reserve = mean(grid, "Fido") - mean(grid, check)
 alternative = [check if p == "Fido" else p for p in online]
 
 
-def strict(p):
-    return sum(
-        hits[t, c, p] > max(hits[t, c, q] for q in alternative if q != p)
-        for t in grid
-        for c in grid[t]["caps"]
-    )
-
-
-print("Limited wins", strict(check), "Hotter wins in same comparison", strict("Hotter"))
-
 diffs = [
     (abs(hits[t, c, "Fido"] - hits[t, c, check]) * 100 / grid[t]["requests"], t, c)
     for t in grid
@@ -199,8 +203,9 @@ head = (here / "layout.html").read_text(encoding="utf8")
 for k, v in {
     "css": (here.parent / "base.css").read_text(encoding="utf8"),
     "rows": rows,
-    "limitedWins": strict(check),
-    "hotWins": strict("Hotter"),
+    "familyCount": len(FAMILIES),
+    "limitedWins": f"{win_share(check, alternative):.2f}%",
+    "hotWins": f"{win_share('Hotter', alternative):.2f}%",
     "traceRows": traceRows,
     "traceHeads": "".join(f"<th>{p}</th>" for p in ordered + ["Optimal"]),
     "options": options,
@@ -250,5 +255,5 @@ for r in summary:
     print(
         r["policy"],
         *[round(r[k], 3) for k in ("original", "additional", "overall")],
-        r["strict_wins"],
+        r["strict_win_pct"],
     )
