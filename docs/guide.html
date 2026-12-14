@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hotter · WaitRank</title><style>
+*{box-sizing:border-box}
+:root{--ink:#1d3040;--muted:#516578;--rule:#d8e1ea;--accent:#aa3618;--bg:#f7f7f5;--pale:#fff0e8}
+body{margin:0;color:var(--ink);background:var(--bg);font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1120px,96%);margin:18px auto 50px}
+.top,header,.buttons,nav,.line,.legend,.foot,.tools,.more{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.top,header,.line,.more,.tools{justify-content:space-between}
+.top{border-bottom:1px solid var(--rule);padding-bottom:10px;font-size:13px}
+.brand{font-weight:770;color:var(--accent);letter-spacing:.07em;margin-right:auto}
+a{color:var(--accent);text-underline-offset:3px}
+h1{font-size:clamp(23px,3vw,34px);letter-spacing:-.035em;margin:15px 0 2px}
+p,.small,small,.count{color:var(--muted)}
+p{font-size:14px;margin:3px 0 8px}small,.small{font-size:13px}
+nav{margin:8px 0 0;gap:7px}
+button,nav a,select{font:inherit;font-size:14px;padding:7px 11px;text-decoration:none;background:white;color:var(--ink);border:1px solid var(--rule);border-radius:8px;cursor:pointer}
+input{accent-color:var(--accent);width:16px;height:16px}
+button:hover,nav a:hover,select:hover{border-color:var(--accent)}
+button:focus-visible,select:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var(--accent)}
+button[aria-pressed=true],nav a.current{color:var(--accent);background:var(--pale);border-color:#9fcfc1}
+.tools{position:sticky;top:0;background:var(--bg);padding:11px 0;z-index:5}
+.buttons{gap:6px}
+.tools label{display:flex;align-items:center;gap:4px;font-size:14px}
+article{background:white;border:1px solid var(--rule);border-radius:14px;margin:2px 0 20px;scroll-margin-top:70px;overflow:hidden}
+article:target{border-color:#de9675}
+.shot{background:white;padding:13px 15px 14px}
+h2{text-align:center;font:500 23px/1.3 "Segoe UI",sans-serif;color:#41464e;margin:4px 0 0}
+h2 a{color:inherit;text-decoration:none}
+.plot{display:block;width:100%;height:clamp(300px,38vw,425px);touch-action:pan-y}
+.plot text{font:15px "Segoe UI",sans-serif;fill:#464646}
+.plot .guides{stroke:#e0e6f2}
+.plot .axis{stroke:#6e7079}
+.plot .guide{stroke:#5f7284;stroke-dasharray:3 4;pointer-events:none}
+.legend{justify-content:center;gap:3px 7px;max-width:970px;margin:8px auto 0}
+.legend button{font:15px "Segoe UI",sans-serif;display:flex;align-items:center;gap:6px;color:#444;padding:5px 6px;border-radius:4px;background:white;border-color:transparent}
+.legend button[aria-pressed=false]{text-decoration:line-through;color:#727b86}
+.legend button[aria-pressed=false] i{opacity:.18}
+.legend button:hover{border-color:var(--rule)}
+.legend i{display:inline-block;width:25px;height:12px;border-radius:1px}
+.lower{border-top:1px solid #e5e9f1;padding:13px 22px 15px}
+.readout{display:grid;grid-template-columns:repeat(4,1fr);gap:3px 18px;font-size:13px;margin:9px 0}
+.score{display:flex;align-items:center;gap:6px;min-width:0;border-bottom:1px solid #edf1f5;padding:4px 0}
+.score i{display:inline-block;width:9px;height:9px;border-radius:2px;flex-shrink:0}
+.score b{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+.score.best{color:var(--accent);font-weight:650}
+.line label{display:flex;align-items:center;gap:8px}
+.line strong{color:var(--ink);font-weight:600}
+.line button,.line select{padding:5px 10px}
+.more{margin-top:10px;align-items:baseline}
+summary{cursor:pointer;color:var(--accent);font-size:14px}
+details{margin-top:10px}details[open]{width:100%}
+.scroll{overflow-x:auto;margin:8px 0}
+table{width:100%;white-space:nowrap;font-size:13px;border-spacing:0;text-align:right}
+th,td{padding:7px 9px;border-bottom:1px solid #e4e9ef}
+th{background:#f3f6f9;font-weight:600}
+th:first-child,td:first-child{position:sticky;left:0;text-align:left;background:white;z-index:1}
+td.win{background:var(--pale);color:var(--accent);font-weight:650}
+.ref{width:min(900px,100%);height:auto;display:block;margin:auto}
+#pending:empty{display:none}
+footer{padding:8px 0}
+@media(max-width:850px){.readout{grid-template-columns:repeat(3,1fr)}.plot text{font-size:13px}.shot{padding:10px}.tools{gap:6px}.legend{gap:0 6px}.legend button{font-size:14px;padding:4px}.legend i{width:18px;height:10px}.lower{padding:10px 12px}.buttons button{padding:6px 9px}article{scroll-margin-top:100px}}
+@media(max-width:660px){.top .brand{width:100%}.top{gap:6px 12px}.readout{grid-template-columns:repeat(2,1fr);gap:3px 9px}.legend button{font-size:13px}.legend i{width:14px}.shot{padding:9px 5px}.tools{position:static}article{scroll-margin-top:5px}.tools label,.buttons button{font-size:13px}nav a{font-size:14px;padding:7px 8px}.plot text{font-size:12px}h2{font-size:21px}.lower{padding:10px}.line{gap:6px}.score{font-size:12px}.score i{width:7px;height:7px}.score b{font-size:12px}.small{font-size:12px}}
+@media(max-width:405px){.score{flex-wrap:wrap;gap:3px}.score b{width:100%;margin-left:10px}.legend button{font-size:12px}.legend{gap:0}.plot text{font-size:11px}}
+@media print{.top,header,nav,.tools,.lower,footer{display:none}body{background:white}article{border:none;break-inside:avoid;break-after:page;margin:0}article:last-child{break-after:auto}.legend button{font-size:12px}.plot text{font-size:12px}}
+
+.top{gap:12px 18px;font-size:14px;padding-block:10px 15px}
+.top a.brand{font-size:21px;letter-spacing:-.7px;text-decoration:none}
+.top a:not(.brand){color:var(--ink);text-decoration:none}
+.top a:hover,.top a.active{text-decoration:underline;text-underline-offset:5px;color:var(--accent)}
+.brand:before{content:'◒';margin-right:7px}
+.tools{flex-wrap:wrap}
+.intro{max-width:780px;margin:12px 0 20px;font-size:16px}
+.hero{margin:38px 0 24px}
+.hero h1{font-size:clamp(34px,6vw,65px);line-height:1.04;letter-spacing:-.05em;max-width:900px}
+.hero h1 span{color:var(--accent)}
+.strap{font:600 12px ui-monospace,monospace;text-transform:uppercase;letter-spacing:1px;color:var(--accent)}
+.split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.panel,.prose{background:white;border:1px solid var(--rule);padding:clamp(14px,3vw,30px);border-radius:14px;margin-bottom:18px;min-width:0}
+.panel h2,.prose h2{text-align:left;font-weight:650;letter-spacing:-.03em;color:var(--ink);margin:0 0 12px}
+.panel p,.prose p,.prose li{font-size:16px;max-width:78ch;margin:8px 0 14px}
+.panel svg{display:block;width:100%;height:auto}
+.prose h3{margin:22px 0 4px}
+code,pre{font-family:ui-monospace,Consolas,monospace}
+pre{background:#1d2b37;color:#f9f9f7;padding:18px;border-radius:10px;overflow:auto;font-size:14px;line-height:1.6}
+details.archive{padding:10px 0;border-bottom:1px solid var(--rule)}
+.archive a{display:inline-block;margin:4px 15px 4px 0}
+.call{display:inline-block;color:white;background:var(--accent);border-radius:7px;padding:10px 16px;text-decoration:none;font-weight:600}
+@media(max-width:740px){.split{display:block}.tools{position:static}.top{gap:6px 12px}.top .brand{width:100%}.panel h2,.prose h2{font-size:20px}}
+</style></head>
+<body><main><div class="top"><a class="brand" href="index.html">Hotter</a><a class="" href="index.html">Overview</a><a class="active" href="guide.html">WaitRank</a><a class="" href="otter.html">Otter traces</a><a class="" href="extra.html">More traces</a><a class="" href="performance.html">Speed & memory</a><a class="" href="measurements.html">All runs</a><a href="https://github.com/AlexeyKupershtokh/hotter">GitHub ↗</a></div>
+<h1>How WaitRank works</h1>
+<p class="intro">How many future hits can an object earn for the time it occupies a slot? Hotter estimates that return from the access patterns of the keys that survived in each shard.</p>
+<section class="prose"><h2>One independent cache per shard</h2>
+<p>A seeded hash routes a key to a shard. With automatic sharding the count is floor(capacity / 1,024), clamped to 1–64. A shard owns its mutex, fixed arrays, clock, random generator and interval history. The total capacity is split evenly. A busy shard may evict while another still has space.</p>
+<pre>hash(key) → shard → bucket heads → slot index
+                                     │
+           entries[i]   key · last · frequency · next
+           values[i]    value
+
+           FIFO window     main region
+           [ 1%  ]         [          99%          ]
+             ↓                 ↓   ↓   ↓   ↓
+           oldest         4 + 4 + 4 + 3 positions
+             └─────── lowest rank leaves ─────┘</pre>
+<p>On a hit, Hotter compares the full key, records the completed interval and updates its clock and frequency. The clock advances on a hit or insertion. A failed lookup followed by Set counts once. Quiet reads do not affect the model.</p>
+<p>Once full, the incoming key takes the next FIFO slot. Its previous occupant competes for admission against a sample from the main region. The FIFO candidate loses a tie. Sampling neighboring entries in four randomly chosen blocks keeps metadata reads close together. Positions can repeat. The main region has no recency list.</p></section>
+<section class="prose"><h2>Frequency and time</h2>
+<p>Lite+ uses 32 two-bit counters per slot in a shared sketch. Four positions estimate a key’s frequency. Only the smallest counters increment, saturating at three. Every 8C events the counters halve, where C is shard capacity. The post-update minimum m initializes the resident evidence F to 2m − 1. A hit sets F to min(15, max(F + 1, 2m − 1)). Decay in the sketch cannot erase a resident’s confirmed reuse.</p>
+<p>Every max(128, floor(C/4)) events, the shard fits a table using four logarithmic bins per doubling of age. For each starting bin, it finds the forward range with the highest ratio of hits to time spent waiting. Evictions contribute elapsed time without a hit. Unobserved returns after eviction can bias this estimate. A monotone stack computes all 128 values in one pass. Each pass discounts the history by 7/8.</p>
+<pre>I(a) = max over end bins j ≥ bin(a)
+       of Σ hits[bin(a)…j] / Σ exposure[bin(a)…j]
+
+Lite+ rank = I(a) + (F − d) / (8C + qa)</pre>
+<p>Age a counts requests since the previous access including the next opportunity. The model adds one bin width of exposure for smoothing. The smoothed hit ratio q scales the effect of age. The FIFO penalty d is 0.5 for the candidate and zero for residents.</p></section>
+<section class="prose"><h2>Three alternatives to Lite+</h2>
+<p><strong>WaitRankV2</strong> uses four-bit sketch counters, a wider timestamp, 15 independent draws, and a FIFO penalty of one. Its arrays consume more memory.</p>
+<p><strong>Adaptive</strong> protects established entries when long reuse intervals cluster. It drops the waiting bonus and raises the FIFO penalty to 2.5 at concentration 0.1. At a refresh without observations outside the window, it also enables protection.</p>
+<p><strong>Smooth</strong> uses decayed bin hits h, window size W and a second signal X, the fraction of hits that already had F = 15. Saturation weakens protection as popular keys accumulate evidence. The following equations use the base index I before scaling.</p>
+<pre>M = Σ hᵢ             for i &gt; bin(W)
+P = Σ hᵢ²            for i &gt; max(bin(W), bin(⌊C/4⌋))
+S = min(1, P / max(1, M²))
+G = [(1 − X) · (1 − (1 − S)³²)]⁴
+B = 4 · [S²X + G(1 − G)(1 − S)²]
+R = (1 − G)I(a) + (F − d) / [8C + (q + B)a]</pre>
+<p>The candidate pays d = 0.5 + 2G. Residents pay zero. A nonpositive candidate rank ends the decision immediately. The coefficients are empirical. The original trace suite influenced their selection. Repeated scans can benefit from protection, while a phase change can make it expensive to retain the old set.</p>
+<p>For uint64 keys and values Lite+ requests about 34 bytes per slot in its main arrays before allocator rounding. The key, last access and packed 4-bit frequency plus 28-bit chain link take 16 bytes, the value 8, bucket heads about 2 and the sketch 8. Each shard adds a 4 KiB history. A sketch reset scans the entire counter table. Expected amortized cost is constant with well-distributed hashes, but individual calls can take longer.</p></section>
+<section class="prose"><h2>Research and implementation</h2><ul>
+<li><a href="https://www.cs.cmu.edu/afs/cs/academic/class/15740-s18/www/report/adaptive_caching">Grosof and Cordwell, Reuse-Based Adaptive Caching</a> — a CMU project report on the Gittins index for cache replacement. WaitRank approximates the waiting objective using observations.</li>
+<li><a href="https://www.usenix.org/conference/nsdi18/presentation/beckmann">LHD and RankCache</a> — hit density, compact metadata and sampled ranking.</li>
+<li><a href="https://arxiv.org/abs/1512.00727">TinyLFU</a> and <a href="https://doi.org/10.1145/3274808.3274816">Adaptive Software Cache Management</a> — frequency-based admission and adaptation. Hotter keeps the window size fixed.</li>
+<li><a href="https://www.cs.cmu.edu/~rvinayak/papers/s3-fifo-sosp-2023-fifo-queues-are-all-you-need-for-cache-eviction.pdf">S3-FIFO</a> — short FIFO probation with cheap hits.</li>
+<li><a href="https://archive.dimacs.rutgers.edu/TechnicalReports/abstracts/2003/2003-20.html">Count-Min Sketch</a> and <a href="https://web.cs.ucla.edu/~varghese/research/newdirectionstrafficmeasurementACMTOCS2003.pdf">conservative updates</a> — approximate frequency estimation.</li></ul>
+<p>WaitRank is an experimental combination of these ideas. The custom scoring rules have no proven optimality guarantee.</p>
+<a href="https://github.com/AlexeyKupershtokh/hotter/blob/main/policy.go">Policy implementation</a> · <a href="https://github.com/AlexeyKupershtokh/hotter/blob/main/history.go">Interval model</a></section>
+
+<footer>Hotter · Apache-2.0 &nbsp; / &nbsp; <a href="https://github.com/AlexeyKupershtokh/hotter/tree/main/benchmarks">Reproduce the measurements</a> &nbsp; / &nbsp; <a href="https://github.com/maypok86/otter">Inspired by Otter</a></footer>
+</main></body></html>

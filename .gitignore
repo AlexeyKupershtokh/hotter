@@ -1,0 +1,5 @@
+benchmarks/.work/
+__pycache__/
+*.exe
+*.test
+.venv/

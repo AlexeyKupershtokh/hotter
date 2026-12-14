@@ -1,0 +1,323 @@
+// Package hotter provides a bounded concurrent cache with WaitRank Lite+,
+// its Adaptive and Smooth variants, and WaitRank v2 eviction policies.
+//
+// Each shard owns its policy, keys, values and mutex. A lookup that finds a
+// key updates its history synchronously. A failed lookup records no event
+// until insertion. The cache keeps no maintenance goroutines. Values are
+// copied as in a Go map. Mutations of objects they point to are the caller's
+// responsibility. Use reflexive keys (no floating-point NaNs).
+package hotter
+
+import (
+	"errors"
+	"hash/maphash"
+	"iter"
+	"strconv"
+)
+
+// Policy selects the admission and eviction algorithm used in each shard.
+type Policy uint8
+
+const (
+	// LitePlus uses conservative two-bit counters and block sampling.
+	LitePlus Policy = iota
+	// WaitRankV2 uses four-bit counters and independent victim samples.
+	WaitRankV2
+	// Adaptive uses the Lite+ layout and protects residents during long loops.
+	Adaptive
+	// Smooth continuously adjusts protection using concentration and saturation.
+	Smooth
+)
+
+// Options configures a fixed-size cache. Memory for all slots is reserved by New.
+type Options[K comparable, V any] struct {
+	// MaximumSize is the total number of entries, divided evenly across shards.
+	MaximumSize int
+	// Shards defaults to one per 1024 slots, at least one and at most 64.
+	// Set to one for a single global eviction policy.
+	Shards int
+	// Policy defaults to LitePlus.
+	Policy Policy
+}
+
+// Cache must be constructed with New or Must. Do not copy it after first use.
+type Cache[K comparable, V any] struct {
+	shards  []shard[K, V]
+	hash    func(K) uint64
+	maximum int
+}
+
+// Entry is a snapshot of a mapping.
+type Entry[K comparable, V any] struct {
+	Key   K
+	Value V
+}
+
+// New constructs a cache. Keys must be valid Go map keys.
+func New[K comparable, V any](o *Options[K, V]) (*Cache[K, V], error) {
+	if strconv.IntSize != 64 {
+		return nil, errors.New("hotter: requires a 64-bit platform")
+	}
+	if o == nil || o.MaximumSize <= 0 {
+		return nil, errors.New("hotter: MaximumSize must be positive")
+	}
+	if o.Policy > Smooth {
+		return nil, errors.New("hotter: invalid policy")
+	}
+	n, c := o.Shards, o.MaximumSize
+	if n < 0 || n > c {
+		return nil, errors.New("hotter: Shards must be between zero and MaximumSize")
+	}
+	if n == 0 {
+		n = min(64, max(1, c/1024))
+	}
+	if (c-1)/n >= int(linkMask) {
+		return nil, errors.New("hotter: maximum of 2^28-1 slots per shard")
+	}
+	seed := maphash.MakeSeed()
+	cache := &Cache[K, V]{maximum: c, shards: make([]shard[K, V], n), hash: func(k K) uint64 { return maphash.Comparable(seed, k) }}
+	for i := range cache.shards {
+		size := c / n
+		if i < c%n {
+			size++
+		}
+		cache.shards[i].init(size, cache.hash, o.Policy)
+	}
+	return cache, nil
+}
+
+// Must is like New but panics on invalid options.
+func Must[K comparable, V any](o *Options[K, V]) *Cache[K, V] {
+	c, err := New(o)
+	if err != nil {
+		panic(err)
+	}
+	return c
+}
+
+func (c *Cache[K, V]) route(k K) (*shard[K, V], uint64) {
+	if k != k {
+		panic("hotter: non-reflexive key")
+	}
+	h := c.hash(k)
+	return &c.shards[index(h, len(c.shards))], mix(h)
+}
+
+// GetIfPresent retrieves the current value and records a hit if present.
+func (c *Cache[K, V]) GetIfPresent(k K) (V, bool) {
+	s, h := c.route(k)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if i := s.find(k, h); i >= 0 {
+		s.touch(i, h)
+		return s.values[i], true
+	}
+	var zero V
+	return zero, false
+}
+
+// GetEntry returns a snapshot, recording the same hit as GetIfPresent.
+func (c *Cache[K, V]) GetEntry(k K) (Entry[K, V], bool) {
+	v, ok := c.GetIfPresent(k)
+	if !ok {
+		return Entry[K, V]{}, false
+	}
+	return Entry[K, V]{k, v}, true
+}
+
+// GetEntryQuietly retrieves the entry without changing its eviction rank.
+func (c *Cache[K, V]) GetEntryQuietly(k K) (Entry[K, V], bool) {
+	s, h := c.route(k)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if i := s.find(k, h); i >= 0 {
+		return Entry[K, V]{k, s.values[i]}, true
+	}
+	return Entry[K, V]{}, false
+}
+
+// Set stores v and returns (v,true) on insertion or (previous,false) on replacement.
+func (c *Cache[K, V]) Set(k K, v V) (V, bool) { return c.set(k, v, true) }
+
+// SetIfAbsent atomically inserts v only when k is absent. It returns the
+// resulting value and whether insertion occurred.
+func (c *Cache[K, V]) SetIfAbsent(k K, v V) (V, bool) { return c.set(k, v, false) }
+
+func (c *Cache[K, V]) set(k K, v V, overwrite bool) (V, bool) {
+	s, h := c.route(k)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if i := s.find(k, h); i >= 0 {
+		old := s.values[i]
+		if overwrite {
+			s.values[i] = v
+		}
+		s.touch(i, h)
+		return old, false
+	}
+	if s.loads != nil {
+		delete(s.loads, k)
+	}
+	s.insert(k, h, v)
+	return v, true
+}
+
+// Invalidate removes the mapping and prevents a pending loader from restoring it.
+func (c *Cache[K, V]) Invalidate(k K) (V, bool) {
+	s, h := c.route(k)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.loads != nil {
+		delete(s.loads, k)
+	}
+	if i := s.find(k, h); i >= 0 {
+		v := s.values[i]
+		s.remove(i)
+		return v, true
+	}
+	var zero V
+	return zero, false
+}
+
+// ComputeOp is the action returned by a Compute callback.
+type ComputeOp uint8
+
+const (
+	CancelOp ComputeOp = iota
+	WriteOp
+	InvalidateOp
+)
+
+// Compute atomically transforms one mapping and returns its resulting state.
+// The callback runs under a shard lock. It must not re-enter this cache.
+func (c *Cache[K, V]) Compute(k K, fn func(V, bool) (V, ComputeOp)) (V, bool) {
+	s, h := c.route(k)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	i := s.find(k, h)
+	var old, zero V
+	if i >= 0 {
+		old = s.values[i]
+	}
+	v, op := fn(old, i >= 0)
+	switch op {
+	case WriteOp:
+		delete(s.loads, k)
+		if i >= 0 {
+			s.values[i] = v
+			s.touch(i, h)
+		} else {
+			s.insert(k, h, v)
+		}
+		return v, true
+	case InvalidateOp:
+		delete(s.loads, k)
+		if i >= 0 {
+			s.remove(i)
+		}
+		return zero, false
+	case CancelOp:
+		return old, i >= 0
+	default:
+		panic("hotter: invalid ComputeOp")
+	}
+}
+
+// ComputeIfAbsent calls fn under the shard lock if absent. True cancels insertion.
+func (c *Cache[K, V]) ComputeIfAbsent(k K, fn func() (V, bool)) (V, bool) {
+	return c.Compute(k, func(old V, found bool) (V, ComputeOp) {
+		if found {
+			return old, CancelOp
+		}
+		v, cancel := fn()
+		if cancel {
+			return v, CancelOp
+		}
+		return v, WriteOp
+	})
+}
+
+// ComputeIfPresent calls fn under the shard lock only if present.
+func (c *Cache[K, V]) ComputeIfPresent(k K, fn func(V) (V, ComputeOp)) (V, bool) {
+	return c.Compute(k, func(old V, found bool) (V, ComputeOp) {
+		if !found {
+			return old, CancelOp
+		}
+		return fn(old)
+	})
+}
+
+// InvalidateAll clears all mappings and history atomically. In-flight loads
+// still return to existing callers but cannot populate the cleared cache.
+func (c *Cache[K, V]) InvalidateAll() {
+	for i := range c.shards {
+		c.shards[i].mu.Lock()
+	}
+	for i := range c.shards {
+		c.shards[i].clear()
+	}
+	for i := len(c.shards) - 1; i >= 0; i-- {
+		c.shards[i].mu.Unlock()
+	}
+}
+
+// GetMaximum returns the configured global bound.
+func (c *Cache[K, V]) GetMaximum() uint64 { return uint64(c.maximum) }
+
+// Shards returns the number of independent policy regions.
+func (c *Cache[K, V]) Shards() int { return len(c.shards) }
+
+// EstimatedSize is exact when idle. Counts are read one shard at a time.
+func (c *Cache[K, V]) EstimatedSize() int {
+	n := 0
+	for i := range c.shards {
+		s := &c.shards[i]
+		s.mu.Lock()
+		n += s.n
+		s.mu.Unlock()
+	}
+	return n
+}
+
+// All iterates over a snapshot of each shard. Callbacks run outside the locks.
+func (c *Cache[K, V]) All() iter.Seq2[K, V] {
+	return func(yield func(K, V) bool) {
+		var buf []Entry[K, V]
+		for i := range c.shards {
+			s := &c.shards[i]
+			s.mu.Lock()
+			buf = buf[:0]
+			for j := range s.n {
+				buf = append(buf, Entry[K, V]{s.entries[j].key, s.values[j]})
+			}
+			s.mu.Unlock()
+			for _, e := range buf {
+				if !yield(e.Key, e.Value) {
+					return
+				}
+			}
+		}
+	}
+}
+
+// Keys iterates over the keys with the same snapshot semantics as All.
+func (c *Cache[K, V]) Keys() iter.Seq[K] {
+	return func(yield func(K) bool) {
+		for k := range c.All() {
+			if !yield(k) {
+				return
+			}
+		}
+	}
+}
+
+// Values iterates over the values with the same snapshot semantics as All.
+func (c *Cache[K, V]) Values() iter.Seq[V] {
+	return func(yield func(V) bool) {
+		for _, v := range c.All() {
+			if !yield(v) {
+				return
+			}
+		}
+	}
+}

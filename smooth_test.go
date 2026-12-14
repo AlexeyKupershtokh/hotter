@@ -1,0 +1,74 @@
+package hotter
+
+import (
+	"math"
+	"testing"
+)
+
+func TestSmoothResponse(t *testing.T) {
+	measure := func(s, x float64) (float64, float64) {
+		var h history
+		h.hits[bin(50)] = 1000 * (1 - math.Sqrt(s))
+		h.hits[bin(1700)] = 1000 * math.Sqrt(s)
+		h.value[bin(100)] = 1
+		g, b := h.smoothRank(10, 1000, 1000*x)
+		if g < 0 || g > 1 || b < 0 || math.IsNaN(g+b) || h.value[bin(100)] != 1-g {
+			t.Fatal(g, b)
+		}
+		return g, b
+	}
+	last := -1.
+	for i := range 1001 {
+		g, _ := measure(float64(i)/1000, 0)
+		if g < last {
+			t.Fatal("not monotone")
+		}
+		last = g
+	}
+	l, _ := measure(.1-1e-8, 0)
+	r, _ := measure(.1+1e-8, 0)
+	if r-l > 1e-6 || l <= 0 || r >= 1 {
+		t.Fatal("discontinuity", l, r)
+	}
+	g, b := measure(1, 1)
+	if g != 0 || b != 4 {
+		t.Fatal(g, b)
+	}
+	g, b = measure(1, 0)
+	if g != 1 || b != 0 {
+		t.Fatal(g, b)
+	}
+	var empty history
+	if g, b := empty.smoothRank(10, 1000, 0); g != 0 || b != 0 {
+		t.Fatal("no evidence")
+	}
+}
+func TestSmoothPhases(t *testing.T) {
+	c := Must(&Options[uint64, uint64]{MaximumSize: 1024, Shards: 1, Policy: Smooth})
+	s := &c.shards[0]
+	var high, fast float64
+	for i := range 45000 {
+		k := uint64(i % 1500)
+		if _, ok := c.GetIfPresent(k); !ok {
+			c.Set(k, k)
+		}
+		high = max(high, s.guard)
+		fast = max(fast, s.boost)
+	}
+	if high < .5 || fast < 1 {
+		t.Fatal(high, fast)
+	}
+	c.InvalidateAll()
+	if !s.smooth || s.guard+s.boost+s.saturated != 0 || s.n != 0 || s.hist != (history{}) {
+		t.Fatal("reset")
+	}
+	var k uint64
+	if v := testing.AllocsPerRun(20000, func() {
+		k++
+		if _, ok := c.GetIfPresent(k); !ok {
+			c.Set(k, k)
+		}
+	}); v != 0 {
+		t.Fatal(v)
+	}
+}

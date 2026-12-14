@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hotter · More traces</title><style>
+*{box-sizing:border-box}
+:root{--ink:#1d3040;--muted:#516578;--rule:#d8e1ea;--accent:#aa3618;--bg:#f7f7f5;--pale:#fff0e8}
+body{margin:0;color:var(--ink);background:var(--bg);font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1120px,96%);margin:18px auto 50px}
+.top,header,.buttons,nav,.line,.legend,.foot,.tools,.more{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.top,header,.line,.more,.tools{justify-content:space-between}
+.top{border-bottom:1px solid var(--rule);padding-bottom:10px;font-size:13px}
+.brand{font-weight:770;color:var(--accent);letter-spacing:.07em;margin-right:auto}
+a{color:var(--accent);text-underline-offset:3px}
+h1{font-size:clamp(23px,3vw,34px);letter-spacing:-.035em;margin:15px 0 2px}
+p,.small,small,.count{color:var(--muted)}
+p{font-size:14px;margin:3px 0 8px}small,.small{font-size:13px}
+nav{margin:8px 0 0;gap:7px}
+button,nav a,select{font:inherit;font-size:14px;padding:7px 11px;text-decoration:none;background:white;color:var(--ink);border:1px solid var(--rule);border-radius:8px;cursor:pointer}
+input{accent-color:var(--accent);width:16px;height:16px}
+button:hover,nav a:hover,select:hover{border-color:var(--accent)}
+button:focus-visible,select:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var(--accent)}
+button[aria-pressed=true],nav a.current{color:var(--accent);background:var(--pale);border-color:#9fcfc1}
+.tools{position:sticky;top:0;background:var(--bg);padding:11px 0;z-index:5}
+.buttons{gap:6px}
+.tools label{display:flex;align-items:center;gap:4px;font-size:14px}
+article{background:white;border:1px solid var(--rule);border-radius:14px;margin:2px 0 20px;scroll-margin-top:70px;overflow:hidden}
+article:target{border-color:#de9675}
+.shot{background:white;padding:13px 15px 14px}
+h2{text-align:center;font:500 23px/1.3 "Segoe UI",sans-serif;color:#41464e;margin:4px 0 0}
+h2 a{color:inherit;text-decoration:none}
+.plot{display:block;width:100%;height:clamp(300px,38vw,425px);touch-action:pan-y}
+.plot text{font:15px "Segoe UI",sans-serif;fill:#464646}
+.plot .guides{stroke:#e0e6f2}
+.plot .axis{stroke:#6e7079}
+.plot .guide{stroke:#5f7284;stroke-dasharray:3 4;pointer-events:none}
+.legend{justify-content:center;gap:3px 7px;max-width:970px;margin:8px auto 0}
+.legend button{font:15px "Segoe UI",sans-serif;display:flex;align-items:center;gap:6px;color:#444;padding:5px 6px;border-radius:4px;background:white;border-color:transparent}
+.legend button[aria-pressed=false]{text-decoration:line-through;color:#727b86}
+.legend button[aria-pressed=false] i{opacity:.18}
+.legend button:hover{border-color:var(--rule)}
+.legend i{display:inline-block;width:25px;height:12px;border-radius:1px}
+.lower{border-top:1px solid #e5e9f1;padding:13px 22px 15px}
+.readout{display:grid;grid-template-columns:repeat(4,1fr);gap:3px 18px;font-size:13px;margin:9px 0}
+.score{display:flex;align-items:center;gap:6px;min-width:0;border-bottom:1px solid #edf1f5;padding:4px 0}
+.score i{display:inline-block;width:9px;height:9px;border-radius:2px;flex-shrink:0}
+.score b{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+.score.best{color:var(--accent);font-weight:650}
+.line label{display:flex;align-items:center;gap:8px}
+.line strong{color:var(--ink);font-weight:600}
+.line button,.line select{padding:5px 10px}
+.more{margin-top:10px;align-items:baseline}
+summary{cursor:pointer;color:var(--accent);font-size:14px}
+details{margin-top:10px}details[open]{width:100%}
+.scroll{overflow-x:auto;margin:8px 0}
+table{width:100%;white-space:nowrap;font-size:13px;border-spacing:0;text-align:right}
+th,td{padding:7px 9px;border-bottom:1px solid #e4e9ef}
+th{background:#f3f6f9;font-weight:600}
+th:first-child,td:first-child{position:sticky;left:0;text-align:left;background:white;z-index:1}
+td.win{background:var(--pale);color:var(--accent);font-weight:650}
+.ref{width:min(900px,100%);height:auto;display:block;margin:auto}
+#pending:empty{display:none}
+footer{padding:8px 0}
+@media(max-width:850px){.readout{grid-template-columns:repeat(3,1fr)}.plot text{font-size:13px}.shot{padding:10px}.tools{gap:6px}.legend{gap:0 6px}.legend button{font-size:14px;padding:4px}.legend i{width:18px;height:10px}.lower{padding:10px 12px}.buttons button{padding:6px 9px}article{scroll-margin-top:100px}}
+@media(max-width:660px){.top .brand{width:100%}.top{gap:6px 12px}.readout{grid-template-columns:repeat(2,1fr);gap:3px 9px}.legend button{font-size:13px}.legend i{width:14px}.shot{padding:9px 5px}.tools{position:static}article{scroll-margin-top:5px}.tools label,.buttons button{font-size:13px}nav a{font-size:14px;padding:7px 8px}.plot text{font-size:12px}h2{font-size:21px}.lower{padding:10px}.line{gap:6px}.score{font-size:12px}.score i{width:7px;height:7px}.score b{font-size:12px}.small{font-size:12px}}
+@media(max-width:405px){.score{flex-wrap:wrap;gap:3px}.score b{width:100%;margin-left:10px}.legend button{font-size:12px}.legend{gap:0}.plot text{font-size:11px}}
+@media print{.top,header,nav,.tools,.lower,footer{display:none}body{background:white}article{border:none;break-inside:avoid;break-after:page;margin:0}article:last-child{break-after:auto}.legend button{font-size:12px}.plot text{font-size:12px}}
+
+.top{gap:12px 18px;font-size:14px;padding-block:10px 15px}
+.top a.brand{font-size:21px;letter-spacing:-.7px;text-decoration:none}
+.top a:not(.brand){color:var(--ink);text-decoration:none}
+.top a:hover,.top a.active{text-decoration:underline;text-underline-offset:5px;color:var(--accent)}
+.brand:before{content:'◒';margin-right:7px}
+.tools{flex-wrap:wrap}
+.intro{max-width:780px;margin:12px 0 20px;font-size:16px}
+.hero{margin:38px 0 24px}
+.hero h1{font-size:clamp(34px,6vw,65px);line-height:1.04;letter-spacing:-.05em;max-width:900px}
+.hero h1 span{color:var(--accent)}
+.strap{font:600 12px ui-monospace,monospace;text-transform:uppercase;letter-spacing:1px;color:var(--accent)}
+.split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.panel,.prose{background:white;border:1px solid var(--rule);padding:clamp(14px,3vw,30px);border-radius:14px;margin-bottom:18px;min-width:0}
+.panel h2,.prose h2{text-align:left;font-weight:650;letter-spacing:-.03em;color:var(--ink);margin:0 0 12px}
+.panel p,.prose p,.prose li{font-size:16px;max-width:78ch;margin:8px 0 14px}
+.panel svg{display:block;width:100%;height:auto}
+.prose h3{margin:22px 0 4px}
+code,pre{font-family:ui-monospace,Consolas,monospace}
+pre{background:#1d2b37;color:#f9f9f7;padding:18px;border-radius:10px;overflow:auto;font-size:14px;line-height:1.6}
+details.archive{padding:10px 0;border-bottom:1px solid var(--rule)}
+.archive a{display:inline-block;margin:4px 15px 4px 0}
+.call{display:inline-block;color:white;background:var(--accent);border-radius:7px;padding:10px 16px;text-decoration:none;font-weight:600}
+@media(max-width:740px){.split{display:block}.tools{position:static}.top{gap:6px 12px}.top .brand{width:100%}.panel h2,.prose h2{font-size:20px}}
+</style></head>
+<body><main><div class="top"><a class="brand" href="index.html">Hotter</a><a class="" href="index.html">Overview</a><a class="" href="guide.html">WaitRank</a><a class="" href="otter.html">Otter traces</a><a class="active" href="extra.html">More traces</a><a class="" href="performance.html">Speed & memory</a><a class="" href="measurements.html">All runs</a><a href="https://github.com/AlexeyKupershtokh/hotter">GitHub ↗</a></div>
+<header><div><h1>Additional datasets</h1><p id="subtitle"></p></div><button id="save">Download CSV</button></header>
+<p>Eight capacities at 1, 2, 3, 5, 7, 10, 15 and 20% of unique keys, rounded down. Nine full inputs and thirteen prefixes. Corda and LOOP also form Mixed.</p><p><strong>Hotter default</strong> uses Lite+ and automatic sharding. “· 1” uses one shard. All three use the public API. The other WaitRank lines show policy simulations. <a href="guide.html">How the policies work</a></p>
+<nav aria-label="Traces"></nav>
+<div class="tools"><div class="buttons"><button data-preset="all">All 9</button><button data-preset="orig">Earlier series</button><button data-preset="wr">Otter + Hotter</button><button data-preset="trio">Default + Smooth vs Otter</button></div>
+<div class="line"><label><input id="delta" type="checkbox"> Difference in pp vs</label><select aria-label="Reference" id="baseline"><option value="0">otter</option><option value="1">Lite+ sim</option><option value="2">Adaptive sim</option><option value="3">Smooth sim</option><option value="4">WaitRank v2</option><option value="5">SIEVE</option><option value="6">Hotter Lite+ · 1</option><option value="7">Hotter Smooth · 1</option><option value="8">Hotter default</option></select></div></div>
+<div id="charts"></div><p>Each point is one cold start with equal entry limits. Hover or tap a capacity to inspect its hit ratio. Toggle a series in any legend to update every plot. Random sampling can change results on replay. The tables highlight the best online hit ratio.</p>
+<p><a id="src">Otter configs</a> · <a id="docs">Original charts</a> · <a href="measurements.html">Data and protocol</a></p>
+<footer>Hotter · Apache-2.0 &nbsp; / &nbsp; <a href="https://github.com/AlexeyKupershtokh/hotter/tree/main/benchmarks">Reproduce the measurements</a> &nbsp; / &nbsp; <a href="https://github.com/maypok86/otter">Inspired by Otter</a></footer>
+</main><script type="application/json" id="data">{"traces":[{"id":"ali119","name":"Alibaba 119","n":1423585,"caps":[565,1131,1697,2829,3961,5659,8489,11319],"hits":[[377039,407542,425661,457728,488062,541333,609154,689613],[377272,399664,424103,452396,475986,518565,585252,656663],[367434,399664,424103,452396,475986,518565,585252,656663],[377143,399231,424066,452328,475933,517980,585031,656894],[376219,397451,419675,448988,475413,512981,583491,656380],[280008,334211,369966,411388,426896,441470,453976,459125],[377185,399352,424173,452744,476187,518906,584789,657407],[377108,399408,424297,452425,476184,517864,584557,657189],[377258,399371,424132,452253,476161,516812,585273,656354]],"top":50,"tick":10,"info":"Full input"},{"id":"tx10011","name":"Tencent 10011","n":3268259,"caps":[930,1861,2792,4654,6516,9308,13962,18617],"hits":[[528518,665338,772191,1006587,1301595,1725387,2365546,2839067],[551615,627414,736449,973931,1223746,1670632,2330150,2790489],[560532,622741,758454,985540,1264610,1703423,2349369,2849710],[553908,625756,736556,958482,1220391,1675686,2336377,2794742],[556595,621852,737229,986748,1250073,1713092,2381503,2819553],[538305,564561,577636,584874,583939,780599,1796798,2834774],[551994,626546,735498,973368,1224301,1671725,2330867,2791462],[555048,623928,737276,956516,1221602,1674748,2335050,2793231],[552240,625702,734507,959333,1226770,1654087,2344867,2780305]],"top":90,"tick":10,"info":"Full input"},{"id":"cloud87","name":"CloudPhysics W87","n":3788806,"caps":[21883,43767,65650,109418,153185,218836,328254,437672],"hits":[[703419,809648,803284,1015800,1079905,1181166,1254315,1315738],[715588,818113,914639,1043824,1112732,1178387,1237085,1287252],[716982,818277,915862,1043824,1108267,1169956,1237848,1287252],[715643,813242,909773,1049476,1121477,1186882,1239757,1289992],[718690,817570,908546,1034133,1098551,1166484,1227661,1278782],[581440,688354,825000,1091519,1121605,1174756,1254638,1278360],[715357,818298,913751,1047355,1115531,1178243,1237136,1288591],[716312,813611,911074,1050047,1121472,1186130,1239448,1290964],[715685,816943,913371,1049696,1119079,1179528,1239795,1288601]],"top":40,"tick":5,"info":"Full input"},{"id":"tw10","name":"Twitter 10","n":1000000,"caps":[5000,10000,15000,25000,35000,50001,75001,100002],"hits":[[496317,482899,492629,479867,461513,442872,469897,499990],[499986,499986,499988,499990,499990,499990,499990,499990],[499986,499986,499988,499990,499990,499990,499990,499990],[499986,499986,499988,499990,499990,499990,499990,499990],[499986,499986,499988,499990,499990,499990,499990,499990],[499977,499983,499987,499989,499988,499990,499989,499990],[499987,499987,499988,499990,499990,499990,499990,499990],[499987,499987,499989,499990,499990,499990,499990,499990],[499986,499986,499989,499990,499990,499990,499990,499990]],"top":50,"tick":10,"info":"First million requests"},{"id":"metacdn","name":"Meta CDN","n":1000000,"caps":[3814,7628,11442,19071,26700,38143,57214,76286],"hits":[[545844,547951,556270,558954,554912,553302,551704,568242],[550507,563232,570650,579350,584906,590641,596899,601032],[550507,563232,570650,579350,584906,590641,596899,601032],[550321,563243,570658,579315,584878,590643,596507,601103],[551041,563973,571537,580190,585841,591687,598085,600601],[544450,558581,567032,576720,581320,587766,595209,597562],[550449,563253,570646,579365,584853,590648,596689,600984],[550473,563284,570662,579377,584971,590597,596886,601023],[550115,563693,571149,579967,585540,591276,597593,601901]],"top":70,"tick":10,"info":"First million requests"},{"id":"metakv","name":"Meta KV","n":1000000,"caps":[1880,3760,5641,9402,13163,18804,28206,37609],"hits":[[643258,665445,682449,705605,716694,729379,747281,753159],[653140,676342,692958,714695,729047,745593,763203,773825],[653049,676433,692931,714695,729047,745593,763203,773825],[653103,676354,692863,714742,729156,745463,763245,773681],[652889,677004,692906,714589,729147,745789,763044,773576],[644036,668283,685431,710092,727096,743899,761383,772233],[653169,676440,692917,714847,729055,745558,763177,773818],[653183,676287,693059,714694,729156,745691,763170,773884],[653212,676294,692653,714707,729477,745769,763496,774136]],"top":80,"tick":10,"info":"First million requests"},{"id":"proj1","name":"MSR proj1","n":23639742,"caps":[154520,309040,463560,772600,1081640,1545200,2317800,3090400],"hits":[[3099169,3869825,4185359,5559554,5934948,5974111,6214123,6348816],[3273199,4177532,5012573,6067974,6808729,7337661,7554286,7657150],[3193419,4265698,4877277,5837089,6417674,6707809,6818961,6850113],[3197575,4117202,4944259,6065237,6880135,7313506,7482675,7659549],[3264709,4084290,5014999,6106114,6758776,7320405,7347209,7616814],[3115149,4242104,4932428,6319036,7158134,7578816,7612332,7656238],[3270944,4154956,5024755,6115948,6811182,7419558,7553986,7657465],[3194690,4115737,4957966,6066923,6880221,7325564,7479069,7651459],[3250662,4145333,5027861,6079627,6799887,7380967,7480808,7628202]],"top":40,"tick":5,"info":"Full input"},{"id":"meta3","name":"Meta Storage 3","n":13956157,"caps":[67635,135270,202905,338175,473445,676351,1014526,1352702],"hits":[[6583052,6405859,6460982,6185335,5899081,5559630,6130168,6690395],[6583773,6724394,6823091,6921401,6972652,7020810,7071119,7109884],[6583773,6724394,6823091,6921401,6972652,7020810,7071119,7109884],[6583915,6724538,6823613,6921582,6972865,7020998,7070873,7109420],[6611417,6774843,6862334,6939917,6980965,7026273,7080544,7131547],[6782457,6882007,6941564,7017725,7055804,7106407,7142364,7143113],[6584473,6724125,6823608,6922010,6972857,7020876,7071185,7109476],[6583646,6724163,6823857,6921704,6973047,7021442,7070676,7109757],[6588505,6728487,6823513,6921888,6972366,7021018,7071567,7109136]],"top":60,"tick":10,"info":"Full input"},{"id":"prn1","name":"MSR prn1","n":1000000,"caps":[4228,8456,12684,21141,29597,42282,63423,84565],"hits":[[188042,232954,241553,277845,297855,339267,393394,420399],[202338,252707,279816,311212,339092,396555,444616,471266],[202417,252707,279816,311596,324346,368829,425296,445290],[203440,252671,279295,315674,355344,399394,449482,469677],[210289,260501,284956,312744,345320,387642,439645,469198],[176837,218536,232803,264427,282054,304401,413594,460294],[202775,252753,279773,311931,345101,397125,444018,471496],[203373,252867,279346,314377,353490,399948,449943,469950],[202902,253318,279891,312989,338203,387321,441880,467291]],"top":50,"tick":10,"info":"First million requests"},{"id":"proj0","name":"MSR proj0","n":1000000,"caps":[1148,2296,3445,5742,8039,11484,17227,22969],"hits":[[605032,629957,642642,666492,682736,706518,745577,767050],[614383,636772,650368,672663,690336,712609,746238,775779],[614649,637011,650504,672663,690336,712609,746238,775779],[614230,636743,650177,672757,690310,712720,746284,775744],[616130,638893,651139,672696,690421,713209,746435,777010],[600135,629647,642409,665122,680725,702116,740076,773907],[614514,636618,650355,672704,690387,712493,746218,776505],[614233,636929,650297,672735,690535,712649,745637,776523],[614640,636861,650635,672081,690038,712693,746557,776010]],"top":80,"tick":10,"info":"First million requests"},{"id":"meta2","name":"Meta Storage 2","n":1000000,"caps":[5012,10024,15036,25061,35085,50122,75183,100244],"hits":[[424868,420438,421074,407662,392980,372594,416484,453472],[442227,448508,451793,456276,460020,465048,472097,478000],[442227,448508,451793,456276,460020,465048,472097,478000],[442245,448508,451727,456299,460076,464977,472081,477975],[443186,449292,452340,457167,461394,467618,475708,480772],[442076,452365,458395,465485,470288,474545,479505,480419],[442297,448614,451646,456235,459935,465039,471937,478003],[442389,448695,451651,456191,460036,464968,471969,477975],[442371,448683,451747,456367,460189,465380,472403,477986]],"top":50,"tick":10,"info":"First million requests"},{"id":"wikiu","name":"Wikipedia U","n":1000000,"caps":[5911,11822,17734,29557,41380,59114,88671,118229],"hits":[[158805,187451,207369,226762,252609,268292,299040,313765],[164083,193044,212908,240284,259741,280252,305445,321095],[164083,193044,212908,240284,259741,280252,305445,321095],[163856,193033,212891,240802,259894,280211,305798,320921],[162984,191656,211682,238990,258305,278048,302931,320853],[144289,173516,193740,221568,242226,265031,293340,314295],[163985,192852,212766,240330,259892,280217,306249,321100],[163821,192874,212907,240171,259805,280589,306163,321958],[163283,192680,212597,240239,259715,280534,305095,322658]],"top":40,"tick":5,"info":"First million requests"},{"id":"photo2","name":"Tencent Photo 2","n":1000000,"caps":[7478,14956,22434,37390,52346,74780,112170,149560],"hits":[[102687,118198,129533,142954,148334,161011,168619,180050],[110889,128774,140582,157083,168446,181990,196917,207878],[110889,128774,140582,157083,168446,181990,196917,207878],[110838,128693,140667,157200,168534,182003,197289,208006],[111387,129290,141445,158156,170109,183682,198057,208075],[93772,113381,127154,148808,163785,179286,196312,207661],[110851,128815,140433,156877,168397,181508,197517,207804],[110843,128647,140489,156798,168473,181538,197193,207981],[110834,128544,140477,157281,168986,182299,197784,207758]],"top":30,"tick":5,"info":"First million requests"},{"id":"hm","name":"MSR hm0","n":1000000,"caps":[1556,3112,4668,7780,10892,15560,23340,31120],"hits":[[633226,669591,686992,709665,724949,728439,750882,756028],[639952,681145,695167,709502,721086,735327,752437,764862],[639989,681458,695143,709653,721086,735327,752437,764862],[638791,680542,695150,709460,721132,735253,752488,764754],[639492,680994,695112,708893,720095,732310,751450,763632],[635188,654419,681499,706935,717845,722219,753909,765162],[639947,681129,695120,709419,721137,735346,752364,764964],[638923,680456,695237,709405,721131,735281,752409,764856],[640060,680689,695427,709800,720561,734817,752313,765012]],"top":80,"tick":10,"info":"First million requests"},{"id":"prn","name":"MSR prn0","n":1000000,"caps":[1771,3542,5313,8856,12398,17712,26568,35425],"hits":[[609947,614146,643518,654352,588419,629114,654310,694793],[615629,631630,642042,656052,667833,680476,701247,717625],[615664,631630,642042,656052,667833,680476,701247,717489],[615523,631728,642008,655978,667832,680091,701207,717688],[617530,632954,642226,656589,668569,681592,701077,715786],[608928,625553,638633,652786,661105,679970,692091,714580],[615529,631797,642041,656074,667877,680445,701201,717721],[615499,631750,642104,655917,667815,680393,700921,717534],[615714,631767,641990,655926,667626,680749,701277,718770]],"top":80,"tick":10,"info":"First million requests"},{"id":"meta","name":"Meta Storage 1","n":1000000,"caps":[4662,9324,13986,23310,32634,46621,69931,93242],"hits":[[447456,444720,447967,435863,420545,402252,435563,467959],[463699,471308,475408,481869,487330,494656,506136,515841],[463699,471308,475408,481869,487330,494656,506136,515841],[463699,471308,475399,481825,487208,494861,506078,515735],[464827,472035,476311,483182,489620,499380,512489,520930],[468807,480411,487457,498513,504118,513543,517197,522485],[463757,471260,475323,481850,487384,494804,506042,515631],[463720,471336,475323,481693,487360,494732,506159,515756],[463799,471339,475614,481727,487431,495077,506489,516010]],"top":60,"tick":10,"info":"First million requests"},{"id":"wiki","name":"Wikipedia T","n":1000000,"caps":[5194,10389,15583,25973,36362,51946,77919,103893],"hits":[[143668,184318,207498,247163,279349,304412,341382,364427],[157572,200193,229429,271037,299471,329689,363157,385566],[157572,200193,229429,271037,299471,329689,363157,385566],[157125,200476,229467,271098,299677,329783,362944,385682],[156634,199882,228828,270291,297856,328828,360704,382443],[132651,172897,199679,241305,269733,304315,346772,376979],[157299,200135,229568,270967,299600,329901,363067,385932],[157240,200141,229393,270927,299534,330234,362945,386179],[156945,199996,229338,270753,299043,329169,362592,385307]],"top":40,"tick":5,"info":"First million requests"},{"id":"photo","name":"Tencent Photo 1","n":1000000,"caps":[7266,14532,21798,36331,50863,72662,108993,145325],"hits":[[108004,123745,137433,152334,158828,171911,180493,193636],[115708,133576,144817,161766,174235,189236,207840,221611],[115568,133576,144817,161766,174235,189236,207840,221611],[115391,133500,144863,161566,174305,189293,207838,221607],[115381,133817,145381,162375,175539,191402,208484,221215],[98711,117444,131711,152642,168585,186512,207412,221793],[115862,133681,145028,161592,174265,189723,207898,220135],[115613,133575,145059,161627,173920,189694,208022,221657],[115738,133632,145053,161679,174539,189891,208804,222057]],"top":30,"tick":5,"info":"First million requests"},{"id":"twitter","name":"Twitter 52","n":1000000,"caps":[1435,2870,4306,7177,10047,14354,21531,28708],"hits":[[695793,736686,758288,772511,789518,798364,804271,806395],[697058,734079,754626,779605,793703,806707,819733,828521],[697058,734079,754626,779605,793703,806707,819733,828521],[697181,734285,754753,779616,793774,806593,819672,828533],[699567,735452,755134,779930,793855,806758,819998,828725],[678414,719192,742676,768747,785930,802746,818056,826931],[697014,734160,754885,779577,793595,806557,819856,828610],[696863,734197,754688,779716,793802,806481,819758,828584],[697042,734049,754477,779534,793857,806766,820213,828781]],"top":90,"tick":10,"info":"Full input"},{"id":"cloud","name":"CloudPhysics IO","n":113872,"caps":[489,979,1469,2448,3428,4897,7346,9794],"hits":[[18028,20259,21173,21171,21323,22778,28099,31017],[19634,20285,20767,23513,24124,26993,32207,38564],[19594,19999,20602,23259,24194,26961,31702,36055],[19623,20282,20714,23037,24259,26830,31824,38596],[19542,20345,20853,23328,24286,26897,31735,38575],[19453,19894,20181,20820,21777,23832,28169,32315],[19642,20354,20751,23388,24150,27072,32201,38563],[19620,20340,20711,23059,24341,26754,31866,38748],[19649,20293,20776,23068,24439,27213,32005,37560]],"top":40,"tick":5,"info":"Full input"},{"id":"corda","name":"Corda","n":135702,"caps":[904,1809,2714,4523,6332,9046,13570,18093],"hits":[[39816,34589,31289,31044,25798,31520,45234,45234],[45232,45234,45234,45224,45233,45234,45234,45234],[45232,45234,45234,45224,45233,45234,45234,45234],[45232,45234,45234,45224,45233,45234,45234,45234],[45232,45233,45234,45224,45233,45234,45234,45234],[902,1807,2712,4521,6330,9044,13568,18091],[45229,45234,45234,45224,45233,45234,45234,45234],[45232,45232,45234,45224,45233,45234,45234,45234],[45233,45231,45232,45230,45219,45232,45234,45234]],"top":40,"tick":5,"info":"Full input"},{"id":"loop","name":"LOOP","n":505500,"caps":[10,20,30,50,70,101,151,202],"hits":[[0,0,0,0,8605,35924,53442,92301],[4491,9481,14471,24451,34431,49900,74846,99800],[4491,9481,14471,24451,34431,49900,74850,99800],[3319,2169,7354,20407,34431,49900,74846,99800],[4491,9481,14471,24451,34431,49900,74850,99800],[0,0,0,0,0,0,0,0],[4491,9481,14471,24450,34429,49900,74847,99800],[2980,1384,7110,19789,34431,49900,74848,99800],[4491,9481,14471,24451,34429,49900,74850,99800]],"top":20,"tick":5,"info":"Full input"}],"extra":true,"revision":"d280b153f762a84d38d6de9976dfbb33632eb008","series":[{"id":"otter","name":"otter","color":"#5470c6"},{"id":"LitePlus","name":"Lite+ sim","color":"#00715f"},{"id":"Adaptive","name":"Adaptive sim","color":"#d10055"},{"id":"Smooth","name":"Smooth sim","color":"#391aaa"},{"id":"WaitRank2","name":"WaitRank v2","color":"#cc3e14"},{"id":"SIEVE","name":"SIEVE","color":"#91813d"},{"id":"One","name":"Hotter Lite+ \u00b7 1","color":"#008e9b"},{"id":"SmoothAPI","name":"Hotter Smooth \u00b7 1","color":"#8b52d0"},{"id":"Hotter","name":"Hotter default","color":"#e14b0c"}]}</script>
+<script>
+"use strict";
+const D=JSON.parse(document.getElementById("data").textContent),P=D.series,all=P.map((_,i)=>i);
+const $=id=>document.getElementById(id);
+const fmt=(x,k=2)=>x.toLocaleString("en-US",{minimumFractionDigits:k,maximumFractionDigits:k});
+const whole=x=>fmt(x,0);
+const url="https://github.com/maypok86/otter/tree/"+D.revision;
+$("src").href=url+"/benchmarks/simulator/configs";$("docs").href=url+"/docs/results/hit-ratio";
+$("subtitle").textContent=D.traces.length+" traces · 8 capacities each · "+P.length+" series · "+whole(D.traces.length*P.length*8)+" measurements";
+const api=all.slice(-3);
+const presets={all,orig:D.extra?[0,...all.slice(1,6)]:all.slice(0,7),wr:[0,...api],trio:[0,all.length-1,all.length-3]};
+const order=all;
+const widthOf=i=>({Hotter:3.6,SmoothAPI:3.1,One:2.8,Smooth:2.6,Adaptive:3.1,LitePlus:2.8,WaitRank2:2.8}[P[i].id]||2);
+const reference=()=>Number($("baseline")?.value||0);
+let selected=new Set(all);
+const charts=[];
+const raw=(t,i,j)=>100*t.hits[i][j]/t.n;
+const value=(t,i,j)=>$("delta").checked?100*(t.hits[i][j]-t.hits[reference()][j])/t.n:raw(t,i,j);
+const display=(n,d=2)=>($("delta").checked?(n>0?"+":""):"")+fmt(n,d)+($("delta").checked?"":"%");
+function save(name,text,mime){
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:mime}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+$("save").onclick=()=>{
+ const lines=["trace,capacity,policy,requests,hits,hit_pct,delta_vs_otter_pp"];
+ for(const t of D.traces)for(const [j,c] of t.caps.entries())for(const [i,p] of P.entries()){
+  lines.push([t.name,c,p.name,t.n,t.hits[i][j],raw(t,i,j),100*(t.hits[i][j]-t.hits[0][j])/t.n].join(","));
+ }
+ save("hotter-capacity.csv",lines.join("\r\n"),"text/csv;charset=utf-8");
+};
+function show(card,j){
+ const {t,svg,picker,readout,coords}=card;
+ card.j=j;picker.value=String(j);
+ const mark=svg.querySelector(".guide");mark.setAttribute("x1",coords[j]);mark.setAttribute("x2",coords[j]);
+ const active=all.filter(i=>selected.has(i));
+ const best=Math.max(...active.filter(i=>P[i].id!=="optimal").map(i=>t.hits[i][j]));
+ readout.innerHTML=active.map(i=>'<div class="score '+(P[i].id!=="optimal"&&t.hits[i][j]===best?"best":"")+'" title="'+whole(t.hits[i][j])+' of '+whole(t.n)+'"><i style="background:'+P[i].color+'"></i>'+P[i].name+'<b>'+display(value(t,i,j),3)+'</b></div>').join("");
+}
+function focusPolicy(card,i){
+ card.svg.querySelectorAll("[data-line]").forEach(g=>{
+  g.setAttribute("opacity",i===null||+g.dataset.line===i?1:.13);
+  g.firstElementChild.setAttribute("stroke-width",i!==null&&+g.dataset.line===i?3.6:widthOf(+g.dataset.line));
+ });
+}
+function draw(card){
+ const {t,svg}=card,w=svg.clientWidth,h=svg.clientHeight,delta=$("delta").checked;
+ const compact=w<650,narrow=w<412;
+ const left=narrow?63:compact?67:76,right=w-(compact?5:18),bottom=h-(compact?84:55),top=17;
+ const xs=t.caps.map((_,i)=>left+(right-left)*(i+.5)/8);
+ card.coords=xs;
+ let lo=0,hi=t.top,step=t.tick;
+ if(delta){
+  const values=all.filter(i=>selected.has(i)).flatMap(i=>t.caps.map((_,j)=>value(t,i,j)));
+  const range=Math.max(0,...values)-Math.min(0,...values);
+  step=[.01,.02,.05,.1,.2,.5,1,2,5,10,20,25,50].find(x=>x*7>=range)||50;
+  lo=Math.floor(Math.min(0,...values)/step)*step;hi=Math.ceil(Math.max(0,...values)/step)*step;
+  if(hi===lo){lo=-1;hi=1;step=.5}
+ }
+ const y=v=>bottom-(v-lo)/(hi-lo)*(bottom-top);
+ const text=(x,Y,s,extra="")=>'<text x="'+x+'" y="'+Y+'" text-anchor="middle" '+extra+'>'+s+'</text>';
+ const line=(x1,y1,x2,y2,css)=>'<line class="'+css+'" x1="'+x1+'" x2="'+x2+'" y1="'+y1+'" y2="'+y2+'"/>';
+ let out="";
+ for(let k=0;k<=Math.round((hi-lo)/step);k++){
+  const n=+(lo+step*k).toFixed(4),v=y(n);
+  out+=line(left,v,right,v,n===0?"axis":"guides");
+  out+='<text x="'+(left-6)+'" y="'+(v+4)+'" text-anchor="end">'+n.toLocaleString("en-US",{maximumFractionDigits:2})+(delta?"":"%")+'</text>';
+ }
+ const a=compact?9:21,b=(top+bottom)/2;
+ out+=text(a,b,delta?"Δ, pp":"hit ratio",'transform="rotate(-90 '+a+' '+b+')"');
+ for(let i=0;i<9;i++){
+  const x=left+(right-left)*i/8;
+  out+=line(x,bottom,x,bottom+5,"axis");
+ }
+ for(let i=0;i<8;i++){
+  const x=xs[i],v=bottom+(compact?15:23);
+  out+=compact?'<text x="'+(x+3)+'" y="'+v+'" text-anchor="end" transform="rotate(-53 '+(x+3)+' '+v+')">'+t.caps[i]+'</text>':text(x,v,t.caps[i]);
+ }
+ out+=text((left+right)/2,h-6,"capacity");
+ out+=line(xs[card.j],top,xs[card.j],bottom,"guide");
+ for(const i of order){
+  if(!selected.has(i))continue;
+  const c=P[i].color,points=xs.map((x,j)=>[x,y(value(t,i,j))]);
+  const dash={9:"6 3",10:"3 3",11:"5 3",12:"7 3",13:"2 3"}[i];
+  out+='<g data-line="'+i+'"><polyline points="'+points.map(pair=>pair.join(",")).join(" ")+'" fill="none" stroke="'+c+'" stroke-width="'+widthOf(i)+'"'+(dash?' stroke-dasharray="'+dash+'"':"")+'/>';
+  for(const [x,v] of points){
+   if(P[i].id==="Hotter")out+='<circle cx="'+x+'" cy="'+v+'" r="4.3" fill="'+c+'" stroke="white" stroke-width="1"/>';
+   else if(P[i].id==="Adaptive")out+='<path d="M'+x+" "+(v-5)+'l5 5 -5 5 -5 -5Z" fill="'+c+'" stroke="white" stroke-width="1"/>';
+   else if(P[i].id==="LitePlus")out+='<rect x="'+(x-3.1)+'" y="'+(v-3.1)+'" width="6.2" height="6.2" fill="'+c+'"/>';
+   else if(P[i].id==="WaitRank2")out+='<path d="M'+x+" "+(v-4.5)+'l4.4 8h-8.8Z" fill="'+c+'"/>';
+   else out+='<circle cx="'+x+'" cy="'+v+'" r="2.6" fill="white" stroke="'+c+'" stroke-width="1.3"/>';
+  }
+  out+='</g>';
+ }
+ for(let j=0;j<8;j++){
+  const span=(right-left)/8;
+  out+='<rect x="'+(left+span*j)+'" y="0" width="'+span+'" height="'+(h-24)+'" data-pos="'+j+'" fill="transparent"/>';
+ }
+ svg.innerHTML=out;
+ svg.setAttribute("aria-label",t.name+" · "+(delta?"difference from "+P[reference()].name+", pp":"hit ratio by capacity")+". Data in the table below.");
+ svg.querySelectorAll("[data-pos]").forEach(z=>{z.onpointerenter=z.onclick=()=>show(card,+z.dataset.pos)});
+ card.legend.querySelectorAll("button").forEach((el,i)=>el.setAttribute("aria-pressed",selected.has(i)));
+ show(card,card.j);
+}
+
+function render(){
+ document.querySelectorAll("[data-preset]").forEach(b=>{
+ const a=presets[b.dataset.preset];b.setAttribute("aria-pressed",a.length===selected.size&&a.every(i=>selected.has(i)));
+ });
+ charts.forEach(draw);
+}
+function choose(indices){
+ selected=new Set(indices);render();
+}
+function create(t){
+ const nav=document.querySelector("nav"),a=document.createElement("a");
+ a.href="#"+t.id;a.textContent=t.name;nav.append(a);
+ const el=document.createElement("article");
+ el.id=t.id;
+ const orig='<small>'+t.info+'</small>';
+ el.innerHTML='<div class="shot"><h2><a href="#'+t.id+'">'+t.name+'</a></h2><svg class="plot" role="img"></svg><div class="legend"></div></div><div class="lower"><div class="line"><label>Capacity <select aria-label="Capacity '+t.name+'">'+t.caps.map((c,j)=>'<option value="'+j+'">'+whole(c)+'</option>').join("")+'</select></label><small>'+whole(t.n)+' requests per point</small><button class="export">Download SVG</button></div><div class="readout"></div><div class="more"><details class="exact"><summary>All values by capacity</summary><div class="scroll"><table></table></div></details>'+orig+'</div></div>';
+ $("charts").append(el);
+ const get=s=>el.querySelector(s),card={t,el,svg:get(".plot"),picker:get("select"),legend:get(".legend"),readout:get(".readout"),j:3};
+ card.picker.onchange=()=>show(card,+card.picker.value);
+ for(const [i,p] of P.entries()){
+  const button=document.createElement("button");
+  button.innerHTML='<i style="background:'+p.color+'"></i>'+p.name;
+  button.title="Toggle across all charts";
+  button.onclick=()=>{
+   if(selected.has(i)){if(selected.size===1)return;selected.delete(i)}else selected.add(i);
+   render()
+  };
+  button.onpointerenter=()=>{if(selected.has(i))focusPolicy(card,i)};
+  button.onpointerleave=()=>focusPolicy(card,null);
+  card.legend.append(button)
+ }
+ const best=t.caps.map((_,j)=>Math.max(...t.hits.map((h,i)=>P[i].id==="optimal"?-1:h[j])));
+ get("table").innerHTML='<thead><tr><th>Hit ratio, %</th>'+t.caps.map(c=>'<th>'+whole(c)+'</th>').join("")+'</tr></thead><tbody>'+P.map((p,i)=>'<tr><td>'+p.name+'</td>'+t.caps.map((c,j)=>'<td class="'+(P[i].id!=="optimal"&&best[j]===t.hits[i][j]?"win":"")+'" title="'+whole(t.hits[i][j])+' of '+whole(t.n)+'">'+fmt(raw(t,i,j),3)+'</td>').join("")+'</tr>').join("")+'</tbody>';
+ get(".export").onclick=()=>save(t.id+".svg",exportSVG(card),"image/svg+xml;charset=utf-8");
+ return card;
+}
+function exportSVG(card){
+ const clone=card.svg.cloneNode(true),w=card.svg.clientWidth,h=card.svg.clientHeight;
+ clone.querySelectorAll(".guide,[data-pos]").forEach(e=>e.remove());
+ clone.querySelectorAll("[data-line]").forEach(e=>e.setAttribute("opacity",1));
+ const cols=Math.max(1,Math.floor(w/180)),cell=w/cols;
+ let labels="",k=0;
+ for(const [i,p] of P.entries()){
+  if(!selected.has(i))continue;
+  const x=7+(k%cols)*cell,y=h+69+Math.floor(k/cols)*24;
+  labels+='<rect x="'+x+'" y="'+(y-10)+'" width="17" height="10" fill="'+p.color+'"/><text x="'+(x+22)+'" y="'+y+'">'+p.name+'</text>';
+  k++;
+ }
+ const H=h+66+Math.ceil(k/cols)*24;
+ return '<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+H+'" viewBox="0 0 '+w+' '+H+'"><style>text{font-family:Arial,sans-serif;font-size:'+(w<650?11:14)+'px;fill:#464646}.guides{stroke:#e0e6f2}.axis{stroke:#6e7079}</style><rect width="100%" height="100%" fill="white"/><text x="'+w/2+'" y="29" text-anchor="middle" style="font-size:21px">'+card.t.name+'</text><g transform="translate(0 39)">'+clone.innerHTML+'</g>'+labels+'</svg>';
+}
+for(const t of D.traces)charts.push(create(t));
+document.querySelectorAll("[data-preset]").forEach(b=>b.onclick=()=>choose(presets[b.dataset.preset]));
+$("delta").onchange=render;
+if($("baseline"))$("baseline").onchange=()=>{$("delta").checked=true;render()};
+let frame;
+window.addEventListener("resize",()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(render)});
+function jump(){
+ const target=$(location.hash.slice(1));if(target)target.scrollIntoView();
+ document.querySelectorAll("nav a").forEach(a=>a.classList.toggle("current",a.hash===location.hash));
+}
+render();window.addEventListener("hashchange",jump);requestAnimationFrame(jump);
+</script></body></html>

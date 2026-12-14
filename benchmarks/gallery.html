@@ -1,0 +1,167 @@
+<script type="application/json" id="data">DATASET_HERE</script>
+<script>
+"use strict";
+const D=JSON.parse(document.getElementById("data").textContent),P=D.series,all=P.map((_,i)=>i);
+const $=id=>document.getElementById(id);
+const fmt=(x,k=2)=>x.toLocaleString("en-US",{minimumFractionDigits:k,maximumFractionDigits:k});
+const whole=x=>fmt(x,0);
+const url="https://github.com/maypok86/otter/tree/"+D.revision;
+$("src").href=url+"/benchmarks/simulator/configs";$("docs").href=url+"/docs/results/hit-ratio";
+$("subtitle").textContent=D.traces.length+" traces · 8 capacities each · "+P.length+" series · "+whole(D.traces.length*P.length*8)+" measurements";
+const api=all.slice(-3);
+const presets={all,orig:D.extra?[0,...all.slice(1,6)]:all.slice(0,7),wr:[0,...api],trio:[0,all.length-1,all.length-3]};
+const order=all;
+const widthOf=i=>({Hotter:3.6,SmoothAPI:3.1,One:2.8,Smooth:2.6,Adaptive:3.1,LitePlus:2.8,WaitRank2:2.8}[P[i].id]||2);
+const reference=()=>Number($("baseline")?.value||0);
+let selected=new Set(all);
+const charts=[];
+const raw=(t,i,j)=>100*t.hits[i][j]/t.n;
+const value=(t,i,j)=>$("delta").checked?100*(t.hits[i][j]-t.hits[reference()][j])/t.n:raw(t,i,j);
+const display=(n,d=2)=>($("delta").checked?(n>0?"+":""):"")+fmt(n,d)+($("delta").checked?"":"%");
+function save(name,text,mime){
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:mime}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+$("save").onclick=()=>{
+ const lines=["trace,capacity,policy,requests,hits,hit_pct,delta_vs_otter_pp"];
+ for(const t of D.traces)for(const [j,c] of t.caps.entries())for(const [i,p] of P.entries()){
+  lines.push([t.name,c,p.name,t.n,t.hits[i][j],raw(t,i,j),100*(t.hits[i][j]-t.hits[0][j])/t.n].join(","));
+ }
+ save("hotter-capacity.csv",lines.join("\r\n"),"text/csv;charset=utf-8");
+};
+function show(card,j){
+ const {t,svg,picker,readout,coords}=card;
+ card.j=j;picker.value=String(j);
+ const mark=svg.querySelector(".guide");mark.setAttribute("x1",coords[j]);mark.setAttribute("x2",coords[j]);
+ const active=all.filter(i=>selected.has(i));
+ const best=Math.max(...active.filter(i=>P[i].id!=="optimal").map(i=>t.hits[i][j]));
+ readout.innerHTML=active.map(i=>'<div class="score '+(P[i].id!=="optimal"&&t.hits[i][j]===best?"best":"")+'" title="'+whole(t.hits[i][j])+' of '+whole(t.n)+'"><i style="background:'+P[i].color+'"></i>'+P[i].name+'<b>'+display(value(t,i,j),3)+'</b></div>').join("");
+}
+function focusPolicy(card,i){
+ card.svg.querySelectorAll("[data-line]").forEach(g=>{
+  g.setAttribute("opacity",i===null||+g.dataset.line===i?1:.13);
+  g.firstElementChild.setAttribute("stroke-width",i!==null&&+g.dataset.line===i?3.6:widthOf(+g.dataset.line));
+ });
+}
+function draw(card){
+ const {t,svg}=card,w=svg.clientWidth,h=svg.clientHeight,delta=$("delta").checked;
+ const compact=w<650,narrow=w<412;
+ const left=narrow?63:compact?67:76,right=w-(compact?5:18),bottom=h-(compact?84:55),top=17;
+ const xs=t.caps.map((_,i)=>left+(right-left)*(i+.5)/8);
+ card.coords=xs;
+ let lo=0,hi=t.top,step=t.tick;
+ if(delta){
+  const values=all.filter(i=>selected.has(i)).flatMap(i=>t.caps.map((_,j)=>value(t,i,j)));
+  const range=Math.max(0,...values)-Math.min(0,...values);
+  step=[.01,.02,.05,.1,.2,.5,1,2,5,10,20,25,50].find(x=>x*7>=range)||50;
+  lo=Math.floor(Math.min(0,...values)/step)*step;hi=Math.ceil(Math.max(0,...values)/step)*step;
+  if(hi===lo){lo=-1;hi=1;step=.5}
+ }
+ const y=v=>bottom-(v-lo)/(hi-lo)*(bottom-top);
+ const text=(x,Y,s,extra="")=>'<text x="'+x+'" y="'+Y+'" text-anchor="middle" '+extra+'>'+s+'</text>';
+ const line=(x1,y1,x2,y2,css)=>'<line class="'+css+'" x1="'+x1+'" x2="'+x2+'" y1="'+y1+'" y2="'+y2+'"/>';
+ let out="";
+ for(let k=0;k<=Math.round((hi-lo)/step);k++){
+  const n=+(lo+step*k).toFixed(4),v=y(n);
+  out+=line(left,v,right,v,n===0?"axis":"guides");
+  out+='<text x="'+(left-6)+'" y="'+(v+4)+'" text-anchor="end">'+n.toLocaleString("en-US",{maximumFractionDigits:2})+(delta?"":"%")+'</text>';
+ }
+ const a=compact?9:21,b=(top+bottom)/2;
+ out+=text(a,b,delta?"Δ, pp":"hit ratio",'transform="rotate(-90 '+a+' '+b+')"');
+ for(let i=0;i<9;i++){
+  const x=left+(right-left)*i/8;
+  out+=line(x,bottom,x,bottom+5,"axis");
+ }
+ for(let i=0;i<8;i++){
+  const x=xs[i],v=bottom+(compact?15:23);
+  out+=compact?'<text x="'+(x+3)+'" y="'+v+'" text-anchor="end" transform="rotate(-53 '+(x+3)+' '+v+')">'+t.caps[i]+'</text>':text(x,v,t.caps[i]);
+ }
+ out+=text((left+right)/2,h-6,"capacity");
+ out+=line(xs[card.j],top,xs[card.j],bottom,"guide");
+ for(const i of order){
+  if(!selected.has(i))continue;
+  const c=P[i].color,points=xs.map((x,j)=>[x,y(value(t,i,j))]);
+  const dash={9:"6 3",10:"3 3",11:"5 3",12:"7 3",13:"2 3"}[i];
+  out+='<g data-line="'+i+'"><polyline points="'+points.map(pair=>pair.join(",")).join(" ")+'" fill="none" stroke="'+c+'" stroke-width="'+widthOf(i)+'"'+(dash?' stroke-dasharray="'+dash+'"':"")+'/>';
+  for(const [x,v] of points){
+   if(P[i].id==="Hotter")out+='<circle cx="'+x+'" cy="'+v+'" r="4.3" fill="'+c+'" stroke="white" stroke-width="1"/>';
+   else if(P[i].id==="Adaptive")out+='<path d="M'+x+" "+(v-5)+'l5 5 -5 5 -5 -5Z" fill="'+c+'" stroke="white" stroke-width="1"/>';
+   else if(P[i].id==="LitePlus")out+='<rect x="'+(x-3.1)+'" y="'+(v-3.1)+'" width="6.2" height="6.2" fill="'+c+'"/>';
+   else if(P[i].id==="WaitRank2")out+='<path d="M'+x+" "+(v-4.5)+'l4.4 8h-8.8Z" fill="'+c+'"/>';
+   else out+='<circle cx="'+x+'" cy="'+v+'" r="2.6" fill="white" stroke="'+c+'" stroke-width="1.3"/>';
+  }
+  out+='</g>';
+ }
+ for(let j=0;j<8;j++){
+  const span=(right-left)/8;
+  out+='<rect x="'+(left+span*j)+'" y="0" width="'+span+'" height="'+(h-24)+'" data-pos="'+j+'" fill="transparent"/>';
+ }
+ svg.innerHTML=out;
+ svg.setAttribute("aria-label",t.name+" · "+(delta?"difference from "+P[reference()].name+", pp":"hit ratio by capacity")+". Data in the table below.");
+ svg.querySelectorAll("[data-pos]").forEach(z=>{z.onpointerenter=z.onclick=()=>show(card,+z.dataset.pos)});
+ card.legend.querySelectorAll("button").forEach((el,i)=>el.setAttribute("aria-pressed",selected.has(i)));
+ show(card,card.j);
+}
+
+function render(){
+ document.querySelectorAll("[data-preset]").forEach(b=>{
+ const a=presets[b.dataset.preset];b.setAttribute("aria-pressed",a.length===selected.size&&a.every(i=>selected.has(i)));
+ });
+ charts.forEach(draw);
+}
+function choose(indices){
+ selected=new Set(indices);render();
+}
+function create(t){
+ const nav=document.querySelector("nav"),a=document.createElement("a");
+ a.href="#"+t.id;a.textContent=t.name;nav.append(a);
+ const el=document.createElement("article");
+ el.id=t.id;
+ const orig='<small>'+t.info+'</small>';
+ el.innerHTML='<div class="shot"><h2><a href="#'+t.id+'">'+t.name+'</a></h2><svg class="plot" role="img"></svg><div class="legend"></div></div><div class="lower"><div class="line"><label>Capacity <select aria-label="Capacity '+t.name+'">'+t.caps.map((c,j)=>'<option value="'+j+'">'+whole(c)+'</option>').join("")+'</select></label><small>'+whole(t.n)+' requests per point</small><button class="export">Download SVG</button></div><div class="readout"></div><div class="more"><details class="exact"><summary>All values by capacity</summary><div class="scroll"><table></table></div></details>'+orig+'</div></div>';
+ $("charts").append(el);
+ const get=s=>el.querySelector(s),card={t,el,svg:get(".plot"),picker:get("select"),legend:get(".legend"),readout:get(".readout"),j:3};
+ card.picker.onchange=()=>show(card,+card.picker.value);
+ for(const [i,p] of P.entries()){
+  const button=document.createElement("button");
+  button.innerHTML='<i style="background:'+p.color+'"></i>'+p.name;
+  button.title="Toggle across all charts";
+  button.onclick=()=>{
+   if(selected.has(i)){if(selected.size===1)return;selected.delete(i)}else selected.add(i);
+   render()
+  };
+  button.onpointerenter=()=>{if(selected.has(i))focusPolicy(card,i)};
+  button.onpointerleave=()=>focusPolicy(card,null);
+  card.legend.append(button)
+ }
+ const best=t.caps.map((_,j)=>Math.max(...t.hits.map((h,i)=>P[i].id==="optimal"?-1:h[j])));
+ get("table").innerHTML='<thead><tr><th>Hit ratio, %</th>'+t.caps.map(c=>'<th>'+whole(c)+'</th>').join("")+'</tr></thead><tbody>'+P.map((p,i)=>'<tr><td>'+p.name+'</td>'+t.caps.map((c,j)=>'<td class="'+(P[i].id!=="optimal"&&best[j]===t.hits[i][j]?"win":"")+'" title="'+whole(t.hits[i][j])+' of '+whole(t.n)+'">'+fmt(raw(t,i,j),3)+'</td>').join("")+'</tr>').join("")+'</tbody>';
+ get(".export").onclick=()=>save(t.id+".svg",exportSVG(card),"image/svg+xml;charset=utf-8");
+ return card;
+}
+function exportSVG(card){
+ const clone=card.svg.cloneNode(true),w=card.svg.clientWidth,h=card.svg.clientHeight;
+ clone.querySelectorAll(".guide,[data-pos]").forEach(e=>e.remove());
+ clone.querySelectorAll("[data-line]").forEach(e=>e.setAttribute("opacity",1));
+ const cols=Math.max(1,Math.floor(w/180)),cell=w/cols;
+ let labels="",k=0;
+ for(const [i,p] of P.entries()){
+  if(!selected.has(i))continue;
+  const x=7+(k%cols)*cell,y=h+69+Math.floor(k/cols)*24;
+  labels+='<rect x="'+x+'" y="'+(y-10)+'" width="17" height="10" fill="'+p.color+'"/><text x="'+(x+22)+'" y="'+y+'">'+p.name+'</text>';
+  k++;
+ }
+ const H=h+66+Math.ceil(k/cols)*24;
+ return '<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+H+'" viewBox="0 0 '+w+' '+H+'"><style>text{font-family:Arial,sans-serif;font-size:'+(w<650?11:14)+'px;fill:#464646}.guides{stroke:#e0e6f2}.axis{stroke:#6e7079}</style><rect width="100%" height="100%" fill="white"/><text x="'+w/2+'" y="29" text-anchor="middle" style="font-size:21px">'+card.t.name+'</text><g transform="translate(0 39)">'+clone.innerHTML+'</g>'+labels+'</svg>';
+}
+for(const t of D.traces)charts.push(create(t));
+document.querySelectorAll("[data-preset]").forEach(b=>b.onclick=()=>choose(presets[b.dataset.preset]));
+$("delta").onchange=render;
+if($("baseline"))$("baseline").onchange=()=>{$("delta").checked=true;render()};
+let frame;
+window.addEventListener("resize",()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(render)});
+function jump(){
+ const target=$(location.hash.slice(1));if(target)target.scrollIntoView();
+ document.querySelectorAll("nav a").forEach(a=>a.classList.toggle("current",a.hash===location.hash));
+}
+render();window.addEventListener("hashchange",jump);requestAnimationFrame(jump);
+</script></body></html>

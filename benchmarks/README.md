@@ -1,0 +1,52 @@
+# Reproducing Hotter benchmarks
+
+Run commands from the repository root. The library has no third-party dependencies. Benchmark code and its dependencies live in separate modules. Use Python 3.11+ and 64-bit Go. The simulator module needs Go 1.26+ and Git. The original measurements used Windows amd64 and Go 1.27.5.
+
+## Rebuild every chart from CSV
+
+```sh
+python benchmarks/site.py
+python -m http.server 8000 --directory docs --bind 127.0.0.1
+```
+
+Open [the local site](http://127.0.0.1:8000/). The generator needs only the Python standard library. The six HTML files are self-contained and can also be opened directly. Commit regenerated files under `docs/` to update GitHub Pages. CI checks for a clean rebuild.
+
+## Run a small experiment
+
+```sh
+python benchmarks/replay.py quick --output benchmarks/.work/zipf
+python benchmarks/site.py --run benchmarks/.work/zipf --out benchmarks/.work/preview
+```
+
+Open `benchmarks/.work/preview/otter.html#zipf`. This replaces just 24 Zipf points in a local copy. No external trace or Python package is needed. Use a new output directory for each run. Each chart uses the published rows for cells outside the selected replay.
+
+## Replay the comparisons
+
+Install curl, Git, Go 1.26+ and the pinned Python dependencies in a virtual environment. For example, with [uv](https://docs.astral.sh/uv/), prefix the commands below with `uv run --python 3.12 --with-requirements benchmarks/requirements.txt` or activate a Python 3.12 environment first.
+
+```sh
+python -m pip install -r benchmarks/requirements.txt
+python benchmarks/replay.py compare --traces gli,loop --output benchmarks/.work/small
+python benchmarks/replay.py all --jobs 3 --output benchmarks/.work/full
+python benchmarks/site.py --run benchmarks/.work/full --out benchmarks/.work/full-site
+```
+
+| Suite | Measurements |
+| --- | --- |
+| `quick` | Generated Zipf, 8 capacities, 3 public Hotter configurations |
+| `api` | 744 public Hotter points across 31 workloads |
+| `compare` | Public API plus 2,208 policy and library reference points |
+| `speed` | Throughput and separate sampled latency passes with 1, 2, 4, 8 and 12 workers |
+| `memory` | Five retained heap measurements per size and implementation |
+| `repeats` | Repeated policy simulations on Mixed, P3, Glimpse and DS1 |
+| `all` | Comparison, performance, memory and repeat suites |
+
+Use `--traces` with `api` or `compare` to select IDs in [grid.json](grid.json). Full runs process billions of events. Allow several GB of RAM and disk space and substantial time. Use `--jobs 1` to limit parallel replays. Avoid background load when measuring timing. The input cache is in `benchmarks/.work/data`. SHA-256 checks cover decoded little-endian uint64 IDs. Upstream changes and unavailable sources fail the run rather than substituting another trace.
+
+## Reading the results
+
+- [Public API](cmd/hitrate/main.go) uses GetIfPresent then Set on a miss. Hotter is the default sharded Lite+ configuration. One and SmoothAPI use one shard. The initial state is empty. Hash seeds and victim sampling are randomized. Each point is one observation and exact reproduction of the ratios is not expected.
+- [Inputs](inputs/) pin trace IDs, lengths, unique counts and checksums. The nine primary grids follow [Otter d280b15](https://github.com/maypok86/otter/tree/d280b153f762a84d38d6de9976dfbb33632eb008/benchmarks/simulator). Zipf uses seed 1. Corda and LOOP also appear separately. Additional grids use 1, 2, 3, 5, 7, 10, 15 and 20% of unique keys rounded down. The extra suite uses nine complete inputs and thirteen first-million prefixes. Inputs include [libCacheSim](https://github.com/1a1a11a/libCacheSim/tree/9fb64effd98517b3939f64b1da806be0ade518fa/data) and [CacheMon](https://github.com/cacheMon/cache_dataset) (CC BY 4.0). Only object IDs are decoded. Sizes and future-use hints are discarded.
+- The isolated [lab](lab) uses Otter’s simulator import prefix to run its internal adapters unchanged from the pinned checkout. It is local to this benchmark and is not published as an Otter module. The offline optimal policy can bypass insertion. WaitRank simulations use deterministic input and sampling seeds. The default Otter executor is used for speed and heap, a synchronous one for hit ratios.
+- [Scaling code](lab/scaling_test.go) checks returned values. Timing passes rotate the policies four times. Latency is probed on one request per 16 in separate passes. For Windows amd64 the benchmark clock requires an invariant, synchronized TSC. Other platforms use Go monotonic time. The memory test compares HeapAlloc after two GCs before and after filling a fresh cache, with the cache kept live. This excludes separately allocated payload buffers.
+- The original CSV archive includes early prototypes, tuning and superseded summaries. The commands reproduce the current chart suites, not every exploratory experiment. The historical repeat file omits DS1 seed 1, which is in `smooth/fresh/runs.csv`. The current repeat command includes all seeds. The HTML generator reads raw integer hits and primary timing and heap observations. Archived derived CSVs are retained for provenance.
