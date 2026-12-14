@@ -75,7 +75,7 @@ for f, count in [("scaling.csv", 640), ("pooled.csv", 40), ("heap.csv", 30)]:
 
 links = {
     "index": "Overview",
-    "guide": "WaitRank",
+    "guide": "How it works",
     "otter": "Otter traces",
     "extra": "More traces",
     "performance": "Speed & memory",
@@ -262,7 +262,7 @@ def gallery(key, traces, ps):
     page(
         key,
         f"""<header><div><h1>{heading}</h1><p id="subtitle"></p></div><button id="save">Download CSV</button></header>
-<p>{note}</p><p><strong>Hotter</strong> uses the public API at its default settings. <a href="guide.html">How WaitRank works</a> · <a href="data/{key}.csv">Raw counts</a></p>
+<p>{note}</p><p><strong>Hotter</strong> uses the public API at its default settings. <a href="guide.html">How Hotter works</a> · <a href="data/{key}.csv">Raw counts</a></p>
 <nav aria-label="Traces"></nav>
 <div class="tools"><div class="buttons"><button data-preset="all">All {len(ps)}</button><button data-preset="orig">Original seven</button><button data-preset="wr">Otter + Hotter</button></div>
 <div class="line"><label><input id="delta" type="checkbox"> Difference in pp vs</label><select aria-label="Reference" id="baseline">{opts}</select></div></div>

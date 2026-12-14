@@ -13,7 +13,8 @@ import (
 // module. Override only the hash and PRNG in this single-shard test.
 func TestReferenceStreams(t *testing.T) {
 	var lines strings.Builder
-	for _, policy := range []Policy{LitePlus, WaitRankV2, Adaptive, Smooth} {
+	for _, tt := range testPolicies {
+		policy := tt.policy
 		for _, c := range []int{1, 17, 257, 4096} {
 			cache := Must(&Options[uint64, uint64]{MaximumSize: c, Shards: 1, Policy: policy})
 			seed := rand.New(rand.NewPCG(11, 91)).Uint64()
@@ -40,7 +41,7 @@ func TestReferenceStreams(t *testing.T) {
 					cache.Set(k, ^k)
 				}
 			}
-			fmt.Fprintf(&lines, "%s %d %x\n", []string{"Lite+", "WaitRank2", "Adaptive", "Smooth"}[policy], c, sha256.Sum256(x))
+			fmt.Fprintf(&lines, "%s %d %x\n", tt.name, c, sha256.Sum256(x))
 		}
 	}
 	data, err := os.ReadFile("testdata/streams.txt")

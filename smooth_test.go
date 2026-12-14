@@ -43,8 +43,28 @@ func TestSmoothResponse(t *testing.T) {
 		t.Fatal("no evidence")
 	}
 }
-func TestSmoothPhases(t *testing.T) {
-	c := Must(&Options[uint64, uint64]{MaximumSize: 1024, Shards: 1, Policy: Smooth})
+
+func TestDefaultPolicySelection(t *testing.T) {
+	for _, policy := range []Policy{defaultPolicy, Smooth, LitePlus, Adaptive, WaitRankV2} {
+		opts := Options[int, int]{MaximumSize: 10_000, Policy: policy}
+		c, err := New(&opts)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if opts.Policy != policy {
+			t.Fatal("New modified caller options")
+		}
+		for i := range c.shards {
+			want := policy == defaultPolicy || policy == Smooth
+			if c.shards[i].smooth != want {
+				t.Fatalf("policy %d, partition %d: unexpected protection mode", policy, i)
+			}
+		}
+	}
+}
+
+func TestDefaultPolicyPhases(t *testing.T) {
+	c := Must(&Options[uint64, uint64]{MaximumSize: 1024})
 	s := &c.shards[0]
 	var high, fast float64
 	for i := range 45000 {

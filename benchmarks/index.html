@@ -1,7 +1,7 @@
 <div class="hero"><div class="strap">Hotter &nbsp; / &nbsp; An in-memory cache for Go</div>
 <h1>Keep your hot data <span>hotter.</span></h1>
-<p class="intro">A bounded, concurrent cache with compact storage and WaitRank eviction. Inspired by the brilliant <a href="https://github.com/maypok86/otter">Otter</a> library by Alexey Mayshev and contributors.</p>
-<a class="call" href="otter.html">Explore hit ratios →</a> &nbsp; <a href="guide.html">How WaitRank works</a></div>
+<p class="intro">A bounded, concurrent cache with compact storage and adaptive eviction. Inspired by the brilliant <a href="https://github.com/maypok86/otter">Otter</a> library by Alexey Mayshev and contributors.</p>
+<a class="call" href="otter.html">Explore hit ratios →</a> &nbsp; <a href="guide.html">How Hotter works</a></div>
 <div class="split">
 <section class="panel"><h2>Get started</h2><p>Go 1.24+ · 64-bit · standard library only</p>
 <pre>go get github.com/AlexeyKupershtokh/hotter@main</pre>
@@ -19,5 +19,5 @@ SUMMARY_TABLE
 <a href="measurements.html">All series and raw CSV →</a></section></div>
 <section class="prose"><h2>When to try Hotter</h2>
 <p>Hotter reserves space up front and updates the policy under a lock per partition. A hit changes a few counters without moving the key. A miss can reuse an existing slot. This works particularly well with small, pointer-free keys and values and frequent replacements.</p>
-<p>Readers of a single hot key share a lock. Otter led the all-hit and single-key benchmarks. Choose a cache with expiration or refresh support if you need those features. Hotter bounds the entry count and has no built-in TTL, weight limit or background refresh.</p>
+<p>Readers of a single hot key share a lock. See the all-hit and single-key benchmarks for the cost of contention. Choose a cache with expiration or refresh support if you need those features. Hotter bounds the entry count and has no built-in TTL, weight limit or background refresh.</p>
 <a href="performance.html">Throughput, latency and live heap →</a></section>

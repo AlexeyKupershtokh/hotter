@@ -4,9 +4,9 @@
 
 Inspired by the brilliant [Otter](https://github.com/maypok86/otter) library by Alexey Mayshev and contributors.
 
-Hotter is a bounded, concurrent in-memory cache for Go. It uses WaitRank to weigh how often a key has been useful against the cost of waiting for its next hit. Each partition stores keys and values in fixed arrays and updates its eviction model synchronously. The library uses only the Go standard library.
+Hotter is a bounded, concurrent in-memory cache for Go. It adapts to changing access patterns by learning how long keys take to return. Each partition stores keys and values in fixed arrays and updates its eviction model synchronously. The library uses only the Go standard library.
 
-[Documentation](https://alexeykupershtokh.github.io/hotter/) · [WaitRank explained](https://alexeykupershtokh.github.io/hotter/guide.html) · [Go reference](https://pkg.go.dev/github.com/AlexeyKupershtokh/hotter) · [Benchmarks](benchmarks/README.md)
+[Documentation](https://alexeykupershtokh.github.io/hotter/) · [How Hotter works](https://alexeykupershtokh.github.io/hotter/guide.html) · [Go reference](https://pkg.go.dev/github.com/AlexeyKupershtokh/hotter) · [Benchmarks](benchmarks/README.md)
 
 ## Install
 
@@ -48,7 +48,9 @@ Use `hotter.New` for an error instead of a panic on invalid options. Use `GetEnt
 
 ## How it works
 
-Hotter keeps a short FIFO window and samples the remaining entries when a key leaves the window. WaitRank combines recent frequency with a learned estimate of how many hits a slot can earn while waiting.
+New keys enter a short FIFO window. When a key leaves the window, Hotter compares it with a sample of resident keys. The score combines recent frequency with an estimate of how many hits a slot can earn while waiting.
+
+When keys tend to return after similar long intervals, Hotter gives residents more time to survive the gap. If a few very frequent keys dominate the hits, it relaxes that protection so new keys can compete. This happens automatically with just `MaximumSize` set.
 
 The [algorithm guide](https://alexeykupershtokh.github.io/hotter/guide.html) walks through the storage layout, the scoring equations and the research behind them, including TinyLFU, the Gittins index, LHD and S3-FIFO.
 

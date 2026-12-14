@@ -1,4 +1,4 @@
-<h1>How WaitRank works</h1>
+<h1>How Hotter works</h1>
 <p class="intro">How many future hits can an object earn for the time it occupies a slot? Hotter estimates that return from the access patterns of the keys that survived in each partition.</p>
 <section class="prose"><h2>Inside the cache</h2>
 <p>A seeded hash routes a key to a partition. A partition owns its mutex, fixed arrays, clock, random generator and interval history. The total capacity is split evenly. A busy partition may evict while another still has space.</p>
@@ -16,19 +16,27 @@
 <p>Once full, the incoming key takes the next FIFO slot. Its previous occupant competes for admission against a sample from the main region. The FIFO candidate loses a tie. Sampling neighboring entries in four randomly chosen blocks keeps metadata reads close together. Positions can repeat. The main region has no recency list.</p></section>
 <section class="prose"><h2>Frequency and time</h2>
 <p>Hotter uses 32 two-bit counters per slot in a shared sketch. Four positions estimate a key’s frequency. Only the smallest counters increment, saturating at three. Every 8C events the counters halve, where C is partition capacity. The post-update minimum m initializes the resident evidence F to 2m − 1. A hit sets F to min(15, max(F + 1, 2m − 1)). Decay in the sketch cannot erase a resident’s confirmed reuse.</p>
-<p>Every max(128, floor(C/4)) events, the partition fits a table using four logarithmic bins per doubling of age. For each starting bin, it finds the forward range with the highest ratio of hits to time spent waiting. Evictions contribute elapsed time without a hit. Unobserved returns after eviction can bias this estimate. A monotone stack computes all 128 values in one pass. Each pass discounts the history by 7/8.</p>
+<p>Every max(128, floor(C/4)) events, the partition fits a table using four logarithmic bins per doubling of age. For each starting bin, it finds the forward range with the highest ratio of hits to time spent waiting. Evictions contribute elapsed time without a hit. Unobserved returns after eviction can bias this estimate. A monotone stack computes all 128 values in one pass. Each pass retains 7/8 of the previous history.</p>
 <pre>I(a) = max over end bins j ≥ bin(a)
        of Σ hits[bin(a)…j] / Σ exposure[bin(a)…j]
 
-Rank = I(a) + (F − d) / (8C + qa)</pre>
-<p>Age a counts requests since the previous access including the next opportunity. The model adds one bin width of exposure to stabilize estimates in sparse bins. The recent hit ratio q scales the effect of age. The FIFO penalty d is 0.5 for the candidate and zero for residents.</p></section>
+Rank = (1 − G) I(a) + (F − d) / (8C + (q + B) a)</pre>
+<p>Age <i>a</i> counts requests since the previous access including the next opportunity. The model adds one bin width of exposure to stabilize estimates in sparse bins. The recent hit ratio <i>q</i> sets the baseline cost of waiting. The penalty <i>d</i> is zero for residents and 0.5 + 2G for a key leaving the FIFO window.</p></section>
+<section class="prose"><h2>How Hotter adapts</h2>
+<p>Imagine scanning the same list repeatedly when the list is a little larger than the cache. Evicting a key just before its next turn wastes the whole wait. When many keys return after similar long intervals, Hotter raises the admission penalty and relies more on confirmed reuse. This helps residents survive the next scan.</p>
+<p>Two signals come from the same history. <i>S</i> measures how often two intervals drawn from beyond the FIFO window fall into the same long-interval bin. <i>X</i> is the fraction of all hits that found the resident frequency counter already at 15. A high <i>X</i> suggests a small set of very frequent keys. Hotter then relaxes protection so other keys can compete.</p>
+<pre>G = ((1 − (1 − S)³²) (1 − X))⁴
+B = 4 (S² X + G (1 − G) (1 − S)²)</pre>
+<p>Protection <i>G</i> varies continuously from zero to one. The extra age penalty <i>B</i> makes old evidence lose influence faster. Both values are computed once per history update. Scoring a sample only needs the stored values.</p>
+<details><summary>Computing the concentration from the histogram</summary>
+<p>Let Hᵢ be the decayed hit count in bin i, w the bin of the window size and l the bin of floor(C/4). Let M be the sum of Hᵢ over i &gt; w. Then S is the sum of Hᵢ² over i &gt; max(w, l), divided by max(1, M²). This gives zero when there is no evidence of long intervals. The saturated-hit count decays at the same rate as the histogram.</p></details></section>
 <section class="prose"><h2>Memory and cost</h2>
 <p>For uint64 keys and values Hotter requests about 34 bytes per slot in its main arrays before allocator rounding. The key, last access and packed 4-bit frequency plus 28-bit chain link take 16 bytes, the value 8, bucket heads about 2 and the sketch 8. Each partition adds a 4 KiB history. A sketch reset scans the entire counter table. Expected amortized cost is constant with well-distributed hashes, but individual calls can take longer.</p></section>
 <section class="prose"><h2>Research and implementation</h2><ul>
-<li><a href="https://www.cs.cmu.edu/afs/cs/academic/class/15740-s18/www/report/adaptive_caching">Grosof and Cordwell, Reuse-Based Adaptive Caching</a> — a CMU project report on the Gittins index for cache replacement. WaitRank approximates the waiting objective using observations.</li>
+<li><a href="https://www.cs.cmu.edu/afs/cs/academic/class/15740-s18/www/report/adaptive_caching">Grosof and Cordwell, Reuse-Based Adaptive Caching</a> — a CMU project report on the Gittins index for cache replacement. Hotter approximates the waiting objective using observations.</li>
 <li><a href="https://www.usenix.org/conference/nsdi18/presentation/beckmann">LHD and RankCache</a> — hit density, compact metadata and sampled ranking.</li>
 <li><a href="https://arxiv.org/abs/1512.00727">TinyLFU</a> and <a href="https://doi.org/10.1145/3274808.3274816">Adaptive Software Cache Management</a> — frequency-based admission and adaptation. Hotter keeps the window size fixed.</li>
 <li><a href="https://www.cs.cmu.edu/~rvinayak/papers/s3-fifo-sosp-2023-fifo-queues-are-all-you-need-for-cache-eviction.pdf">S3-FIFO</a> — short FIFO probation with cheap hits.</li>
 <li><a href="https://archive.dimacs.rutgers.edu/TechnicalReports/abstracts/2003/2003-20.html">Count-Min Sketch</a> and <a href="https://web.cs.ucla.edu/~varghese/research/newdirectionstrafficmeasurementACMTOCS2003.pdf">conservative updates</a> — approximate frequency estimation.</li></ul>
-<p>WaitRank is an experimental combination of these ideas. The custom scoring rules have no proven optimality guarantee.</p>
+<p>Hotter is an experimental combination of these ideas. The custom scoring rules have no proven optimality guarantee.</p>
 <a href="https://github.com/AlexeyKupershtokh/hotter/blob/main/policy.go">Policy implementation</a> · <a href="https://github.com/AlexeyKupershtokh/hotter/blob/main/history.go">Interval model</a></section>

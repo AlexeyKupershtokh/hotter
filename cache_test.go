@@ -176,11 +176,23 @@ func TestContendedCompute(t *testing.T) {
 		t.Fatal(v, added.Load())
 	}
 }
+
+var testPolicies = []struct {
+	policy Policy
+	name   string
+}{
+	{LitePlus, "Lite+"},
+	{WaitRankV2, "WaitRank2"},
+	{Adaptive, "Adaptive"},
+	{Smooth, "Smooth"},
+}
+
 func TestConcurrentMutation(t *testing.T) {
-	for _, kind := range []Policy{LitePlus, WaitRankV2, Adaptive, Smooth} {
-		t.Run([]string{"LitePlus", "WaitRankV2", "Adaptive", "Smooth"}[kind], func(t *testing.T) { checkConcurrentMutation(t, kind) })
+	for _, tt := range testPolicies {
+		t.Run(tt.name, func(t *testing.T) { checkConcurrentMutation(t, tt.policy) })
 	}
 }
+
 func checkConcurrentMutation(t *testing.T, kind Policy) {
 	c := Must(&Options[int, uint64]{MaximumSize: 809, Shards: 11, Policy: kind})
 	var wg sync.WaitGroup

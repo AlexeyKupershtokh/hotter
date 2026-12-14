@@ -1,4 +1,4 @@
-// Package hotter provides a bounded concurrent cache with WaitRank eviction.
+// Package hotter provides a bounded concurrent cache with adaptive eviction.
 //
 // Each shard owns its policy, keys, values and mutex. A lookup that finds a
 // key updates its history synchronously. A failed lookup records no event
@@ -18,14 +18,15 @@ import (
 type Policy uint8
 
 const (
-	// The default policy uses conservative two-bit counters and block sampling.
-	LitePlus Policy = iota
+	defaultPolicy Policy = iota
 	// WaitRankV2 uses four-bit counters and independent victim samples.
 	WaitRankV2
 	// Adaptive protects residents during long loops.
 	Adaptive
 	// Adjust protection continuously using concentration and saturation.
 	Smooth
+	// Use a fixed admission penalty with conservative two-bit counters.
+	LitePlus
 )
 
 // Options configures a fixed-size cache. Memory for all slots is reserved by New.
@@ -34,7 +35,7 @@ type Options[K comparable, V any] struct {
 	MaximumSize int
 	// Shards controls concurrency. Zero selects a count based on capacity.
 	Shards int
-	// The zero value selects the default eviction policy.
+	// By default Hotter adjusts admission and eviction using observed reuse intervals.
 	Policy Policy
 }
 
@@ -59,7 +60,11 @@ func New[K comparable, V any](o *Options[K, V]) (*Cache[K, V], error) {
 	if o == nil || o.MaximumSize <= 0 {
 		return nil, errors.New("hotter: MaximumSize must be positive")
 	}
-	if o.Policy > Smooth {
+	policy := o.Policy
+	if policy == defaultPolicy {
+		policy = Smooth
+	}
+	if policy > LitePlus {
 		return nil, errors.New("hotter: invalid policy")
 	}
 	n, c := o.Shards, o.MaximumSize
@@ -79,7 +84,7 @@ func New[K comparable, V any](o *Options[K, V]) (*Cache[K, V], error) {
 		if i < c%n {
 			size++
 		}
-		cache.shards[i].init(size, cache.hash, o.Policy)
+		cache.shards[i].init(size, cache.hash, policy)
 	}
 	return cache, nil
 }
