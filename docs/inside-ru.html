@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Кого оставить в кэше? Как устроен Hotter</title>
+<style>
+:root{--ink:#172e31;--sub:#4c6365;--green:#006954;--green2:#024839;--tint:#d7f0e5;--rule:#cddbd6;--orange:#ab4316;--cream:#fff0d6;--paper:#fbfbf6;--mono:ui-monospace,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--paper);font:18px/1.65 system-ui,-apple-system,sans-serif}
+main{width:min(920px,92%);margin:auto}
+a{color:var(--green);text-underline-offset:.18em}
+a:hover{color:var(--orange)}
+nav,footer,.flex,.controls,.stat,.flight{display:flex;align-items:center;flex-wrap:wrap;gap:10px 16px}
+nav,footer{margin:0;padding:20px 0;font-size:14px}
+nav{border-bottom:1px solid var(--rule)}
+nav b{font:bold 23px var(--mono);letter-spacing:-.07em;margin-right:auto}
+nav b:before{content:'▰';color:var(--orange);margin-right:8px}
+header{margin:54px auto 28px}
+.kicker,section:before,.label{font:bold 13px/1.35 var(--mono);color:var(--orange);letter-spacing:.07em;text-transform:uppercase}
+h1,h2,h3{letter-spacing:-.04em;text-wrap:balance;line-height:1.13}
+h1{font-size:clamp(39px,6.1vw,70px);margin:18px 0}
+h1 em{font-style:normal;color:var(--green)}
+h2{font-size:clamp(29px,4.4vw,43px);margin:7px 0 22px}
+h3{font-size:23px;margin:32px 0 10px}
+header p,.intro{font-size:clamp(19px,2.4vw,23px);line-height:1.5}
+p,li{max-width:72ch;margin:0 0 16px}
+section{margin:68px 0 0;border-top:1px solid var(--rule);padding-top:26px;scroll-margin-top:12px}
+section:before{content:attr(data-step)}
+b,strong{font-weight:690}
+code,.formula,.number{font-family:var(--mono)}
+code{font-size:.92em;overflow-wrap:anywhere}
+.formula{font-size:clamp(14px,2.1vw,18px);background:#173936;color:#f6faf1;padding:16px 18px;border-radius:10px;overflow-wrap:anywhere;margin:16px 0;line-height:1.75}
+.formula b{color:#ffd69e}
+details{border-left:3px solid #70aa94;background:#f0f5ef;padding:14px 20px;font-size:16px;margin:22px 0}
+summary{cursor:pointer;font-weight:650;color:var(--green2)}
+details[open] summary{margin-bottom:12px}
+details>:last-child,.lab>:last-child,footer p{margin-bottom:0}
+.lab{margin:25px 0;background:white;box-shadow:0 5px 16px #163c3110;border:1px solid var(--rule);border-radius:18px;padding:clamp(14px,3vw,26px);font-size:16px;line-height:1.5;font-variant-numeric:tabular-nums}
+.lab h3{margin:5px 0 15px;letter-spacing:-.025em;font-size:21px}
+.label{font-size:12px}
+button,input,select{font:inherit;accent-color:var(--green)}
+button,select{color:var(--ink);background:white;border:1px solid #aebfba;border-radius:9px;min-height:40px;padding:6px 12px;cursor:pointer;font-weight:570;max-width:100%}
+button:disabled{opacity:.48;cursor:default}
+button:not(:disabled):hover,select:hover{border-color:var(--green);background:#eff7f3;color:var(--green)}
+.primary,button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:white}
+:focus-visible{outline:3px solid #d56022;outline-offset:3px}
+.controls{margin:14px 0;gap:8px}
+.controls label{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+input[type=range]{cursor:pointer;width:100%;margin:4px 0;min-height:25px}
+input[type=range].short{flex:1;min-width:80px;width:120px}
+.stat{justify-content:space-between;font-size:15px;margin-top:12px}
+.stat b{font-size:19px;color:var(--green2)}
+small,.note,.cap{color:var(--sub);font-size:14px;line-height:1.55}
+.note{margin:10px 0 0;max-width:none}
+.answer{margin-top:14px;background:#eef5f1;border-radius:10px;padding:12px 15px;min-height:48px}
+.row{display:flex;gap:7px;margin:10px 0;align-items:stretch}
+.tile{flex:1;display:grid;min-width:0;place-content:center;text-align:center;padding:11px 1px;border-radius:9px;background:#f1f3f0;color:var(--ink);font:650 22px/1.4 var(--mono);border:1px solid transparent}
+.tile small{font:13px system-ui;color:inherit;display:block}
+.green,.tile.green{color:var(--green2);background:var(--tint);border-color:#6fba9f}
+.amber,.tile.amber{color:#883508;background:var(--cream);border-color:#e6ab74}
+.tile.on{box-shadow:inset 0 0 0 2px var(--green)}
+.reel{display:flex;gap:4px;margin:8px 0;overflow:hidden}
+.reel span{flex:1;text-align:center;font:bold 16px/2 var(--mono);background:#f2f4ef;border-radius:5px;max-width:46px;color:#627072}
+.reel span.past{color:var(--ink);background:#e2eee8}
+.reel span.now{background:var(--green);color:white}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.toc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 16px;margin:23px 0;font-size:16px}
+table{width:100%;border-collapse:collapse;font-size:15px;line-height:1.4;font-variant-numeric:tabular-nums}
+th,td{text-align:right;border-bottom:1px solid #e0e7e2;padding:8px}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:620;color:var(--sub)}
+.scroll{overflow:auto}
+.fine{font-size:15px}
+.long{font-family:var(--mono);font-size:15px;letter-spacing:.05em;word-break:break-all}
+.ranges{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 26px;margin:10px 0}
+.ranges label{display:block;font-size:15px}
+output{float:right;color:var(--green);font-weight:bold;font-variant-numeric:tabular-nums}
+.track{display:flex;min-height:32px;border-radius:7px;overflow:hidden;margin:12px 0}
+.track>span{display:grid;place-items:center;background:var(--green);color:white;min-width:0;font:600 14px var(--mono)}
+.track>span+span{background:#e1ece7;color:var(--ink)}
+.track>span:nth-child(3){background:#e8c590}
+.track>span:nth-child(4){background:#334e56;color:white}
+.track>span:nth-child(5){background:#a65a25;color:white}
+.blocks{display:grid;grid-template-columns:repeat(12,1fr);gap:4px}
+.blocks .tile{font-size:15px}
+#windowDemo .row .tile:first-child{margin-right:9px}
+.lab a{font-size:inherit}
+.flight{justify-content:space-between;padding:10px;border-bottom:1px solid var(--rule)}
+footer{margin-top:48px;border-top:1px solid var(--rule);color:var(--sub);justify-content:space-between}
+@media(max-width:640px){body{font-size:17px}header{margin-top:32px}.pair,.toc,.ranges{grid-template-columns:100%;gap:8px}.tile{font-size:18px;padding:8px 0}.tile small{font-size:11px}.row{gap:4px}.controls{gap:6px}.lab{font-size:15px}button,select{font-size:14px;padding:6px 9px}.blocks{grid-template-columns:repeat(6,1fr)}section{margin-top:40px}details{padding:12px}th,td{font-size:13px;padding:6px 4px}nav{gap:8px 12px}#windowDemo .row .tile:first-child{margin-right:3px}.reel span{font-size:13px}#stackrow .tile{font-size:14px}}
+@media(prefers-reduced-motion:no-preference){.answer{transition:background .2s}.track>span{transition:width .18s}.tile{transition:background .2s}}
+@media print{.controls,nav{display:none}.lab{break-inside:avoid}body{font-size:12pt}.formula{color:black;background:white}}
+</style></head>
+<body><main>
+<nav><b>Hotter</b><a href="#contents">Содержание</a><a href="#read">Источники</a><a href="https://github.com/AlexeyKupershtokh/hotter">Код ↗</a></nav>
+<header>
+<div class="kicker">Алгоритмы · Go · интерактивный разбор</div>
+<h1>Кого оставить в кэше?<br><em>Как устроен Hotter</em></h1>
+<p>У вас есть пять мест для книг и очередь читателей. За книгой с полки можно протянуть руку. За книгой из хранилища придётся идти в другой конец здания. Сейчас принесли шестую. Какую из пяти убрать, чтобы потом реже бегать?</p>
+</header>
+<p>В программе роль полки играет <b>кэш</b>. По ключу, например номеру книги, он хранит значение, например её текст. Если текст уже здесь, это <b>попадание</b>. Иначе случился <b>промах</b>. Доля попаданий, или hit rate, равна числу попаданий, делённому на число запросов. При восьми попаданиях из десяти она составит 80%.</p>
+<p>Пусть книги занимают по одному месту и обходятся одинаково дорого. Начнём с пяти разных книг. Шестой читатель снова попросит A, седьмой — новую F. <b>Кто уступит место F?</b></p>
+<div class="lab" id="windowDemo">
+<div class="label">01 / Запись работы библиотеки</div><h3>Пять мест и очередь запросов</h3>
+<div class="controls"><select id="stream" aria-label="Последовательность запросов"></select><button id="restart">В начало</button><button id="back" aria-label="Назад на один запрос">←</button><button id="next" class="primary">Шаг →</button><button id="play">▶ Демо</button></div>
+<div class="reel" id="tape"></div><input id="pos" type="range" min="0" aria-label="Номер запроса">
+<div class="stat"><span id="event"></span><span id="ratio"></span></div>
+<div id="shelf" class="row"></div>
+<div class="cap">Слева — окно, справа — основная часть. Число F под буквой показывает, как часто к ключу обращались.</div>
+<div id="message" class="answer" aria-live="polite"></div>
+<p class="note">Это пошаговая запись из Go. Для повторяемости зафиксированы хеш и источник случайных чисел. Каждый промах заканчивается вставкой. Короткие схемы ниже разбирают отдельные части того же алгоритма.</p>
+</div>
+<noscript><p>Для интерактивных примеров включите JavaScript. Статью можно читать и без него.</p></noscript>
+<p>После пяти вставок в левом месте лежит A. На шестом запросе A становится ценнее. На седьмом F занимает левое место, а A переезжает туда, где лежала D. Чтобы понять, почему так получилось, разберём решение по частям.</p>
+<div id="contents" class="toc"><a href="#window">01. Зачем нужно окно</a><a href="#layout">02. Как найти ключ</a><a href="#frequency">03. Как запомнить прошлое</a><a href="#time">04. Как измерить ожидание</a><a href="#hull">05. Когда стоит подождать</a><a href="#guard">06. Как распознать повторения</a><a href="#rank">07. Кто уступит место</a><a href="#memory">08. Куда уходят байты</a><a href="#parallel">09. Как разделить работу</a><a href="#load">10. Как объединить промахи</a></div>
+<section id="window" data-step="01 / Допуск">
+<h2>Зачем давать новичку отдельное место?</h2>
+<p>Представьте, что класс готовится к экзамену и весь день пользуется четырьмя учебниками. Затем библиотекарю нужно по очереди открыть сотню разных журналов. Если каждый раз убирать то, к чему дольше всего не обращались, уже четвёртый или пятый журнал вытеснит последний учебник.</p>
+<p>Hotter выделяет для новичков короткую очередь. Она называется <b>окном FIFO</b> — первым выходит тот, кто первым вошёл. В полном кэше каждый новый ключ получает место в окне. При попадании запись остаётся на месте, но её счётчик растёт. Когда приходит очередь выйти, у ключа есть шанс перейти в основную часть.</p>
+<p>Получается два разных решения. Вставить новую книгу просто. А вот <b>оставить надолго предыдущую</b> стоит лишь тогда, когда это выгоднее, чем сохранить кого-то из старожилов. В начальном примере A успела подтвердить свою ценность. На следующем шаге F такой возможности не получила.</p>
+<details><summary>Как устроена кольцевая очередь без перемещения всего массива</summary>
+<p>Дальше C означает число мест в одном разделе кэша. Окно занимает первые W = max(1, ⌊C/100⌋) мест. Пока есть свободное место, записи добавляются в конец занятой части массива. После заполнения индекс <code>cursor</code> указывает на очередное место окна. Каждая вставка с вытеснением сдвигает его по формуле (cursor + 1) mod W. Попадания его не сдвигают.</p>
+<p>Если кандидат из окна победил, он переезжает в освободившуюся ячейку основной части. Если оценка кандидата равна самой низкой оценке в выборке, уходит кандидат. Если C = 1, сравнивать его не с кем. Размер окна в Hotter фиксирован. Малая очередь похожа по назначению на фильтр из <a href="https://www.cs.cmu.edu/~rvinayak/papers/s3-fifo-sosp-2023-fifo-queues-are-all-you-need-for-cache-eviction.pdf">работы о FIFO-очередях</a>. У Hotter нет отдельной очереди отпечатков выбывших ключей.</p>
+<div class="fine"><b>Миниатюра кольца при C = 300</b><p>Кэш уже заполнен. Стрелка отмечает следующего кандидата на выход из окна. Сравнение с основной частью здесь пропущено. Сначала обратитесь к кандидату, затем добавьте новую запись.</p>
+<div class="row" id="ring"></div><div class="controls"><button id="ringHit">Попадание в кандидата</button><button id="ringMiss">Вставить новый ключ</button><button id="ringZero">Сбросить</button></div><div class="answer" id="ringMsg"></div></div></details>
+</section>
+<section id="layout" data-step="02 / Поиск">
+<h2>Как найти одну запись среди миллиона?</h2>
+<p>Прежде чем решать, кого вытеснить, надо понять, есть ли нужная книга на полке. Перебирать миллион названий при каждом запросе слишком дорого. Поэтому Hotter вычисляет по ключу число — <b>хеш</b>. Из него получается номер корзины, в которой надо искать.</p>
+<p>Корзин меньше, чем возможных ключей. Два разных ключа могут попасть в одну корзину. Это <b>коллизия</b>. В каждой корзине хранится номер первой записи, в самой записи — номер следующей. Для проверки равенства Hotter сравнивает сами ключи. Ошибка в догадке о корзине не может выдать читателю чужую книгу.</p>
+<div class="lab"><div class="label">02 / Цепочки в массиве</div><h3>Два ключа попали в одну корзину</h3>
+<p>Выберите, что ищем. У A, C и отсутствующего E один адрес корзины. Подсветка показывает путь поиска.</p>
+<div class="controls" id="lookup"></div><div id="chains"></div>
+<div class="controls"><button id="erase">Удалить B и убрать пробел</button></div><div class="answer" id="found" aria-live="polite"></div></div>
+<p>Значения живут в отдельном массиве. Номер один и тот же у ключа, его служебных данных и значения. Для поиска и сравнения кандидатов обычно достаточно служебной части. Крупный текст книги можно оставить в покое.</p>
+<details><summary>Почему целые индексы и что происходит при удалении</summary>
+<p>Массив <code>head</code> содержит ⌈C/2⌉ начал цепочек. При хорошем распределении хеша на корзину полного раздела приходится около двух записей. В худшем случае обход линейный. Ноль завершает цепочку, поэтому внутренний номер позиции i записывается как i + 1.</p>
+<p>При явном удалении последняя живая запись переезжает в образовавшуюся дырку. Её исключают из старой цепочки и связывают снова по новому адресу. Ключ и значение в хвосте обнуляют, чтобы не удерживать объекты в памяти. При вытеснении вместо хвоста может переехать кандидат из окна. Массив остаётся плотным.</p>
+<p>В Go функция <code>maphash.Comparable</code> с затравкой конкретного кэша даёт 64-битный хеш. По нему выбирается раздел, затем биты перемешиваются ещё раз для местной корзины. Иначе ключи, уже отобранные по старшим битам, могли бы снова группироваться. Индекс для диапазона длины n равен старшей половине произведения хеша на n. Её возвращает <code>bits.Mul64</code>.</p></details>
+</section>
+<section id="frequency" data-step="03 / Частота">
+<h2>Как узнать старого знакомого после выселения?</h2>
+<p>Вчера читатель десять раз просил одну книгу. Сегодня книга вернулась из хранилища. Её прежней записи уже нет. Хранить полный список всех когда-либо встречавшихся книг означало бы построить ещё один бесконечный каталог.</p>
+<p>Hotter оставляет дешёвый след. Представьте лист в клетку. В клетках стоят числа от 0 до 3. Для каждого ключа хеш указывает на четыре клетки. Другие ключи могут оставить отметку в одной из них. Поэтому смотрим на <b>минимальное</b> число — его труднее случайно завысить. Увеличиваем только клетки с этим минимумом.</p>
+<div class="lab"><div class="label">03 / Эскиз частот</div><h3>Как одно обращение к B влияет на оценку A?</h3>
+<p>В учебном фрагменте A и B делят две клетки. Сначала нажмите A, затем B. У B вырастут только две отстающие клетки.</p>
+<div class="controls"><button class="primary" id="markA">Запрос A</button><button id="markB">Запрос B</button><button id="halve">Состарить</button><button id="zero">Сбросить</button></div>
+<div class="row" id="counters"></div><div id="estimate" class="answer" aria-live="polite"></div>
+<p class="note">Зелёные клетки изменились. Кнопка старения показывает отдельно то, что в библиотеке происходит автоматически.</p></div>
+<p>У каждой записи есть ещё собственное число <b>F</b>. При вставке оно получает стартовую оценку из общего эскиза. Пока запись жива, попадания увеличивают F вплоть до 15. Это позволяет различать книги, для которых маленькие клетки уже достигли предела.</p>
+<p>Есть и обратная задача. Если вчера все учили географию, а сегодня у класса физика, старым отметкам пора потерять вес. Через каждые 8C событий общий эскиз делится на два с округлением вниз. У живой записи F от этого не уменьшается. Позже мы увидим, как возраст ослабляет его влияние.</p>
+<details><summary>Два бита, четыре адреса и консервативное обновление</summary>
+<p>Hotter берёт идеи <a href="https://archive.dimacs.rutgers.edu/TechnicalReports/abstracts/2003/2003-20.html">Count-Min Sketch</a>, <a href="https://web.cs.ucla.edu/~varghese/research/newdirectionstrafficmeasurementACMTOCS2003.pdf">консервативных обновлений</a> и частотного допуска из <a href="https://arxiv.org/abs/1512.00727">TinyLFU</a>. Здесь используется один общий массив из 32C двухбитных счётчиков. Адреса могут совпасть. Повторный адрес уже увеличенного счётчика не проходит проверку на старый минимум. Старение и насыщение не позволяют напрямую переносить классические гарантии точности эскиза.</p>
+<div class="formula">m = минимум после обновления<br>Вставка → F = 2m − 1<br>Попадание → F = min(15, max(F + 1, 2m − 1))</div>
+<p>Возможные стартовые значения — 1, 3 и 5. Четыре счётчика помещаются в байт. Операция <code>(b &gt;&gt; 1) &amp; 0x55</code> делит их все сразу, убирая биты, попавшие из соседних полей. Старение выполняется перед отметкой очередного события.</p></details>
+</section>
+<section id="time" data-step="04 / Возраст">
+<h2>Что ценнее — пять обращений подряд или пять за час?</h2>
+<p>Книга A понадобилась пять раз в самом начале урока. Книгу B спрашивают раз в десять минут. Обе накопили по пять обращений. Если A уже долго лежит без дела, счётчика мало. Нужна информация о том, <b>через сколько запросов возвращаются ключи</b>.</p>
+<p>У Hotter свои часы. Время в разделе сдвигается на единицу при вставке или учтённом обращении к существующей записи. В цепочке A, B, C, A между двумя A прошло три шага. Промах при поиске с последующей вставкой даёт один шаг. Пустой поиск сам по себе ничего не меняет.</p>
+<p>Каждому ключу хватит метки последней встречи. Когда он возвращается, разность меток даёт длину ожидания. Когда кэш вытесняет ключ, мы тоже узнаём кое-что важное — сколько он уже прождал без результата.</p>
+<div class="lab"><div class="label">04 / Гистограмма ожидания</div><h3>Один интервал, несколько вкладов</h3>
+<label for="age">Длина ожидания <output id="ageOut"></output></label><input id="age" type="range" min="1" max="40" value="10">
+<div class="controls" id="ending"><button id="returned" aria-pressed="true">Ключ вернулся</button><button id="evicted" aria-pressed="false">Ключ вытеснен</button></div>
+<div class="scroll"><table><thead><tr><th>Возраст</th><th>Шагов ожидания</th><th>Попаданий</th></tr></thead><tbody id="bins"></tbody></table></div>
+<div class="answer" id="ageMsg"></div></div>
+<p>Рисовать клетку для каждого возраста дорого. Hotter хранит короткие интервалы подробно, а дальние группирует. Например, возраст 8 и 9 попадает в одну группу, 10 и 11 — в другую. При каждом удвоении диапазона добавляются всего четыре группы.</p>
+<details><summary>Как записать весь интервал за постоянное время</summary>
+<p>Демонстрация показывает итоговый вклад. На каждом событии код меняет только последнюю группу b. В <code>ends[b]</code> добавляется завершение, в <code>partial[b]</code> — число пройденных в ней шагов, в <code>hits[b]</code> — единица только при попадании. Сумма длинных ожиданий восстанавливается во время пересчёта справа налево.</p>
+<div class="formula">Tᵢ = partialᵢ + widthᵢ × (1 + Σ endsⱼ при j &gt; i)</div>
+<p>Любой интервал, закончившийся правее, полностью прошёл группу i. Дополнительная единица добавляет одну ширину ожидания без попадания. Это сдерживает слишком высокие оценки на малом числе наблюдений. Индекс группы вычисляется через <code>bits.Len</code> и сдвиг. Всего 128 ячеек, нулевая для положительных возрастов не нужна.</p>
+<p>После вытеснения запись больше не сообщает о возвращении ключа. Это правое цензурирование, причём выбор вытесняемой записи зависит от самой модели. Оценки могут быть смещены. Явное удаление через API не записывает вытеснение в историю.</p></details>
+</section>
+<section id="hull" data-step="05 / Цена ожидания">
+<h2>Когда стоит подождать ещё два шага?</h2>
+<p>Представьте автобус, который ходит раз в десять минут. Если ждать одну минуту сразу после его ухода, шанс уехать мал. Но по мере приближения следующего рейса ждать становится выгоднее. С ключами похоже. После нескольких тихих шагов может начаться полоса частых возвратов.</p>
+<p>Hotter начинает с ближайшего возможного возврата и рассматривает несколько вариантов. Можно подождать до конца текущей группы, можно захватить ещё одну или ещё несколько. Для каждого варианта делим суммарное число попаданий на суммарное время, потраченное в этих группах. Берём <b>лучшую отдачу на шаг</b>.</p>
+<div class="lab"><div class="label">05 / Индекс ожидания и стек</div><h3>Сколько будущих групп выгодно захватить?</h3>
+<p>В каждой ячейке сверху — попадания, снизу — шаги ожидания с поправкой. Выберите возраст начала, затем измените число попаданий в третьей группе.</p>
+<div class="row" id="startBins"></div>
+<label for="peak">Попадания в третьей группе <output id="peakOut"></output></label><input type="range" id="peak" min="0" max="8" value="6">
+<div class="scroll"><table><thead><tr><th>До группы</th><th>Попадания / шаги</th><th>Отдача</th></tr></thead><tbody id="horizons"></tbody></table></div>
+<div class="answer" id="best"></div>
+<details open><summary>Как стек находит тот же ответ</summary><p>Начните справа. Когда у левого блока отдача не выше, чем у правого соседа, соедините их. После каждого шага зелёный блок даёт ответ для нового начального возраста.</p>
+<div class="controls"><button id="stackStep" class="primary">Шаг справа налево</button><button id="stackZero">Сначала</button></div>
+<div class="row" id="stackrow"></div><div id="stacknote" class="fine"></div></details>
+</div>
+<p>Главная хитрость — не делать этот перебор заново для каждой книги. Все записи одного возраста пользуются одним готовым ответом. Таблица из 128 чисел умещается в одном килобайте.</p>
+<details><summary>Почему можно объединять соседние отрезки</summary>
+<div class="formula">I(a) = max<sub>j ≥ b</sub> (Σ Hᵢ) / (Σ Tᵢ), &nbsp; b = bin(a), &nbsp; i = b…j</div>
+<p>Пусть слева отдача 1/10, справа 6/10. Вместе получится 7/20. Это среднее двух отдач с весами по времени. При старте слева дойти до правого края выгоднее, чем остановиться на границе. Для более раннего старта тоже можно убрать эту границу. Если добавление левого блока улучшило результат, добавление не менее выгодного правого улучшит его ещё сильнее либо сохранит. Если ухудшило — можно было остановиться раньше.</p>
+<p>При движении справа налево сохраняем блоки с убывающей отдачей. Соседей объединяем, пока порядок нарушен. Отношения сравниваем перекрёстным умножением. Каждый блок появляется и снимается со стека не больше одного раза, так что на B групп требуется O(B) времени. Геометрически это верхняя оболочка накопленных пар «время, попадания».</p>
+<p>Похожий вопрос о выгоде продолжения ожидания разбирают Grosof и Cordwell в <a href="https://www.cs.cmu.edu/afs/cs/academic/class/15740-s18/www/report/adaptive_caching">проектном отчёте CMU об индексе Гиттинса</a>. У Hotter это оценка по общей истории. Она не доказывает оптимальность всего кэша.</p></details>
+</section>
+<section id="guard" data-step="06 / Адаптация">
+<h2>А если весь класс читает один список по кругу?</h2>
+<p>Шесть книг, пять мест. Порядок всегда один и тот же — A, B, C, D, E, F, снова A. Если выбрасывать самую давно использованную книгу, всякий раз будет пропадать та, которую вот-вот попросят. В начале статьи можно выбрать «По кругу» и посмотреть, сколько попаданий удаётся получить Hotter.</p>
+<p>Когда многие книги возвращаются после похожей длинной паузы, старожилам полезно дать шанс дождаться следующего круга. Но если почти все попадания набирают две любимые книги, охранять остальных так же ревностно незачем. Hotter различает эти ситуации по двум сигналам.</p>
+<p><b>S — концентрация.</b> Если дважды выбрать из истории попадания за пределами окна, как часто оба попадут в одну и ту же группу длинных ожиданий? <b>X — насыщение.</b> Какая доля попаданий пришлась на записи, у которых F уже достигло 15 до обращения?</p>
+<div class="lab"><div class="label">06 / Непрерывная защита</div><h3>Одинаковые паузы или несколько любимчиков?</h3>
+<p>В этой схеме задаём уже вычисленные сигналы. При неизменной концентрации поднимите насыщение. Что станет с защитой?</p>
+<div class="controls"><button id="cycle">Похожий ритм</button><button id="stars">Частые любимчики</button><button id="spread">Разные интервалы</button></div>
+<div class="ranges"><label>Концентрация S <output id="sText"></output><input id="s" type="range" min="0" max="1" step=".001" value=".12"></label><label>Насыщение X <output id="xText"></output><input id="x" type="range" min="0" max="1" step=".01" value=".05"></label></div>
+<div class="track" id="protect"></div><div id="signals" class="answer"></div><p class="note">Зелёным показана защита G. Светлая часть — оставшийся вес индекса ожидания. Режимы выше задают примеры сигналов, в библиотеке их вычисляет сам кэш.</p></div>
+<details><summary>Как получить оба сигнала и почему защита меняется постепенно</summary>
+<p>Пусть Hᵢ — число попаданий в группе возраста i после затухания, w — группа размера окна, l — группа возраста ⌊C/4⌋. Выбираем длинные интервалы за обеими границами. U — затухающее число попаданий при F = 15.</p>
+<div class="formula">M = Σ Hᵢ при i &gt; w<br>S = min(1, (Σ Hᵢ² при i &gt; max(w,l)) / max(1,M²))<br>X = min(1, U / max(1, Σ Hᵢ))<br><b>G = ((1 − (1 − S)³²) (1 − X))⁴</b><br>B = 4 (S²X + G(1 − G)(1 − S)²)</div>
+<p>Квадрат доли получается при двух независимых выборах из одной гистограммы. Один большой пик даёт больший вклад, чем несколько маленьких с той же суммой. Ограничители знаменателей стабилизируют расчёт при малой массе. Без длинных возвратов S = 0 и G = 0.</p>
+<p>Степень 32 быстро усиливает различимый сигнал. Четвёртая степень ослабляет промежуточную защиту, особенно при большом X. Добавка B меняет влияние возраста. Это инженерные эвристики Hotter. Степени двойки удобно вычислять последовательным возведением в квадрат.</p>
+<p>Каждые L = max(128, ⌊C/4⌋) событий раздел сначала строит I, затем оставляет 7/8 старых наблюдений. По затухающим счётчикам пересчитываются S, X, G и B. Заодно обновляется q = (7q + recent/L)/8, где recent считает учтённые обращения к существующим записям. Пересчёт запускается до регистрации текущего интервала. Значения между пересчётами постоянны.</p></details>
+</section>
+<section id="rank" data-step="07 / Вытеснение">
+<h2>Кто в итоге освободит место?</h2>
+<p>Теперь сложим два аргумента в пользу книги. Первый — сколько пользы обычно приносит ожидание при таком возрасте. Второй — как часто спрашивали именно её. Чем больше возраст, тем слабее второй аргумент при положительном q + B.</p>
+<div class="formula"><b>R = (1 − G) I(a) + (F − d) / (8C + (q + B) a)</b></div>
+<p>Здесь a — прошедшее с последнего запроса время плюс один шаг до следующей возможности. Число q — сглаженная доля попаданий, B — добавка, которую вычисляет защита. У основной части штраф d равен нулю. У кандидата, выходящего из окна, d = 0,5 + 2G. Когда защита растёт, первая часть формулы теряет вес, а новичку нужно больше свидетельств в свою пользу. Вытесняют запись с наименьшей оценкой R среди рассмотренных.</p>
+<p>Вернёмся к седьмому запросу. До первого пересчёта I, G, q и B равны нулю. У A после повторного запроса F = 3. Её оценка равна (3 − 0,5)/40 = <b>0,0625</b>. У каждой из четырёх других книг F = 1 и оценка 1/40 = <b>0,025</b>. В записанном прогоне первой из них проверили D. При равенстве следующая книга уже не меняет выбор.</p>
+<p>Проверять миллион оценок на каждой вставке было бы слишком дорого. Hotter проверяет до <b>15 позиций</b> основной части. Он выбирает четыре случайные стартовые точки, затем читает 4, 4, 4 и 3 соседние записи. Соседи часто лежат близко и в памяти процессора. Плата за скорость — часть записей вообще не попадёт в выборку, а часть встретится дважды.</p>
+<div class="lab"><div class="label">07 / Выборка и ранжирование</div><h3>Выиграет ли кандидат из окна?</h3>
+<p>В этом примере C = 25. В плитках показаны номера мест основной части и их оценки R × 10 000. Зелёным отмечена выборка, оранжевым — жертва. Сигналы G и B приходят из предыдущей схемы.</p>
+<div class="ranges"><label>Счётчик кандидата F <output id="fText"></output><input id="freq" type="range" min="1" max="15" value="3"></label><label>Возраст кандидата a <output id="aText"></output><input id="wait" type="range" min="2" max="100" value="15"></label></div>
+<div class="controls"><button id="sample" class="primary">Новая выборка</button><button id="weak">Ослабить защиту</button><button id="strong">Усилить защиту</button></div>
+<div class="blocks" id="sampled"></div><div class="answer" id="winner"></div><p class="note" id="sampleInfo"></p>
+<details><summary>Проверить все исходные числа</summary><p>Для схемы берём q = 0,4 и учебную таблицу I(a) = 0,08 / (1 + bin(a)). Это заданные входы для формулы R. В библиотеке I строит стек. Возраст a включает следующий шанс на возврат, поэтому к прошедшему числу событий добавляется единица.</p>
+<div class="scroll"><table><thead><tr><th>Место</th><th>F</th><th>a</th><th>I(a)</th><th>R × 10 000</th></tr></thead><tbody id="rankTable"></tbody></table></div></details>
+</div>
+<details><summary>Почему достаточно выборки и когда можно обойтись без неё</summary>
+<p>Если бы 15 выборов были независимы, вероятность встретить хотя бы одного из худших 20% была бы 1 − 0,8¹⁵ ≈ 96,5%. Это ориентир для интуиции. В Hotter соседние позиции связаны, и такой гарантии нет. По достижении конца массива поиск продолжается с начала основной части. Если оценка кандидата уже неположительна, проверять старожилов с положительными оценками незачем.</p>
+<p>Зависимость вычислений от размера кэша спрятана за редкими пересчётами. Множитель 1 − G заранее применён ко всей таблице. Проверка позиции использует чтение готового числа и несколько арифметических операций. Родственная идея выбора по отдаче и небольшой выборке описана в <a href="https://www.usenix.org/conference/nsdi18/presentation/beckmann">LHD и RankCache</a>.</p></details>
+</section>
+<section id="memory" data-step="08 / Память">
+<h2>Сколько байтов стоит одно место?</h2>
+<p>Если для каждой книги создать отдельный объект, хранить ссылки на соседей и свободное место под рост, служебные расходы быстро накапливаются. Hotter заранее выделяет массивы нужного размера. Даже номер следующего элемента цепочки делит слово со счётчиком F.</p>
+<div class="lab"><div class="label">08 / Упаковка и бюджет</div><h3>Что помещается в 32 бита?</h3>
+<div class="ranges"><label>Счётчик F <output id="bitsFOut"></output><input type="range" min="1" max="15" value="5" id="bitsF"></label><label>Номер следующего <output id="bitsNOut"></output><input type="range" min="0" max="1023" value="17" id="bitsN"></label></div>
+<div id="packed" class="long"></div><p class="note">Старшие 4 бита — частота, младшие 28 — ссылка. Для удобства ползунок перебирает только первые 1 024 номера. Ноль завершает цепочку.</p>
+<h3>Прикинем объём массивов</h3>
+<div class="controls"><label>Ёмкость <select id="capacity"><option>1000</option><option>10000</option><option>100000</option><option selected>500000</option><option>1000000</option></select></label><label>Размер значения <select id="val"><option value="8">8 байт</option><option value="64">64 байта</option><option value="256">256 байт</option></select></label></div>
+<div class="track" id="allocation"></div><div id="bytes" class="fine"></div><div class="answer" id="total"></div>
+<p class="note">Расчёт для ключа uint64, стандартного числа разделов и значения, хранящегося целиком в ячейке. Это сумма полезных размеров массивов и таблиц истории. Отдельно расходуется память на заголовки, блокировки, выравнивание аллокатора, объекты по ссылкам и незавершённые загрузки.</p></div>
+<details><summary>Откуда берутся примерно 34 байта при ключе и значении uint64</summary>
+<p>В <code>slot</code> лежат 8 байт ключа, 4 байта последнего времени и 4 байта упакованного слова. Значение занимает ещё 8 байт. На головы цепочек в среднем приходится 2 байта, на общий эскиз — 8. Сумма равна 34 байтам на место до округления размеров выделяемых блоков памяти. Ещё по 4 КиБ на раздел занимают четыре таблицы истории типа <code>[128]float64</code>.</p>
+<p>Предел — 2²⁸ − 1 мест на раздел. У времени другая экономия. Общие часы 64-битные, у каждой записи младшие 32 бита. Раз в 2³¹ событий раздел обходит живые записи и ограничивает возраст самых старых. Иначе переполнение могло бы сделать давний ключ похожим на новый.</p>
+<p>Плотные массивы без указателей при числовых типах уменьшают работу сборщика мусора. Для строк и указателей остаются ссылки, а копирование крупного значения при переносе записи может быть дорогим. Лимит ёмкости задан в записях, не в байтах.</p></details>
+</section>
+<section id="parallel" data-step="09 / Конкурентный доступ">
+<h2>Как обслужить несколько читателей одновременно?</h2>
+<p>Даже успешный поиск меняет счётчики и часы. Пока один запрос переставляет записи, другой не должен увидеть оборванную цепочку. Блокировка всего кэша была бы простой, но за одной популярной книгой выстроилась бы очередь из читателей всех остальных.</p>
+<p>Hotter делит место на независимые <b>разделы</b>. Хеш определяет, куда попадёт ключ. У раздела свои массивы, окно, часы, статистика и замок — <code>sync.Mutex</code>. Обращения к разным разделам могут идти одновременно. В одном разделе работа с записями выполняется по очереди.</p>
+<div class="lab"><div class="label">09 / Маршрутизация</div><h3>Где образуется очередь?</h3>
+<p>В учебной схеме четыре раздела. Добавьте несколько запросов до начала обслуживания. За один такт каждый свободный исполнитель обработает первый запрос своего раздела.</p>
+<div id="arrivals" class="controls"></div><div id="queues"></div><div class="controls"><button id="serve" class="primary">Один такт</button><button id="queueReset">Начать заново</button></div><div class="answer" id="served"></div></div>
+<p>Цена независимости — свободные места соседнего раздела нельзя одолжить. Если запросы стекаются к одному ключу, добавление разделов мало поможет. Зато обновления видны сразу, а поддерживать фоновую очередь изменений не приходится.</p>
+<details><summary>Число разделов и задержки в Go</summary><p>Для полной ёмкости N по умолчанию выбирается min(64, max(1, ⌊N/1024⌋)) разделов. Остаток распределяется по одному месту между первыми разделами. Поэтому маленький кэш не оплачивает десятки отдельных гистограмм.</p>
+<p><code>GetEntryQuietly</code> берёт блокировку, но не меняет статистику. Функции <code>Compute</code> исполняют пользовательский код под замком раздела. Нельзя повторно обращаться из них к тому же кэшу. Копирование значения не защищает объекты, на которые оно ссылается. Старение эскиза и пересчёты выполняются синхронно. Средняя стоимость может быть небольшой, но отдельные запросы задерживаются.</p></details>
+</section>
+<section id="load" data-step="10 / Загрузка">
+<h2>Что делать, если трое одновременно попросили одну книгу?</h2>
+<p>Если в кэше нет A, три читателя могут трижды сходить в хранилище. В методе <code>Get</code> первый регистрирует общую загрузку и отпускает замок. Остальные видят, что за A уже пошли, и могут присоединиться. Пока результат в пути, запросы к другим книгам продолжают работать.</p>
+<div class="lab"><div class="label">10 / Объединение запросов</div><h3>Одна загрузка на троих</h3>
+<div id="flights"></div><div class="controls"><button id="join">Ещё читатель</button><button id="cancel">Отменить ожидание</button><button id="replace">Записать A вручную</button><button class="primary" id="resolve">Вернуть книгу</button><button id="fail">Ошибка</button><button id="flightReset">Заново</button></div><div id="flightResult" class="answer"></div></div>
+<p>У этой экономии есть тонкость. Если кто-то явно записал свежую версию A, пока первая загрузка шла, поздний результат не должен её затереть. Нажмите «Записать A вручную», а затем «Вернуть книгу». Сравните то, что получили уже ждавшие читатели, с тем, что лежит в кэше.</p>
+<details><summary>Как устроена передача результата</summary><p>Под замком проверяется карта незавершённых загрузок. Лидер вызывает <code>Load</code> вне замка со своим контекстом. Присоединившиеся ждут закрытия канала <code>done</code> или отмены своего контекста. Отмена отдельного ожидания не останавливает лидера. Лидер не должен ждать собственной загрузки.</p>
+<p>При завершении в кэш попадает только успешный результат, и только если карта всё ещё указывает на тот же объект загрузки. Явные <code>Set</code> и <code>Invalidate</code> способны разорвать эту связь. Сами ожидающие по-прежнему получают ответ своего вызова. Ошибки не кэшируются. При аварийном выходе загрузчика ожидающие получают <code>ErrLoaderAborted</code>.</p></details>
+</section>
+<section id="finish" data-step="Соберём всё вместе">
+<h2>Путь одного запроса</h2>
+<p>Вернёмся к читателю с книгой F. Хеш привёл его в раздел, цепочка показала, что F отсутствует. После загрузки часы сдвинулись один раз. Эскиз оставил след. На выходе из окна оказалась A. Её недавнее попадание перевесило штраф за вход в основную часть. D закончила своё ожидание без попадания. Её место заняла A, освободив окно для F.</p>
+<p>Так одна вставка решает сразу две задачи. Она освобождает место сейчас и добавляет наблюдение, которое поможет принять следующее решение. В этом и состоит идея Hotter — оценивать, <b>сколько попаданий может принести место за время ожидания</b>, и сверять эту оценку с историей конкретного ключа.</p>
+<p>Такой подход подходит для ограниченного числа записей при сопоставимой цене промаха. Большая картинка и короткая строка стоят по одному месту. Время в модели измерено запросами. Автоматического удаления по сроку годности, учёта размера объекта и фонового обновления здесь нет.</p>
+<a href="#windowDemo">Вернуться к пяти книгам ↑</a>
+</section>
+<section data-step="Материалы" id="read"><h2>Что почитать и где искать в коде</h2>
+<p>Hotter навеян библиотекой <a href="https://github.com/maypok86/otter">Otter</a>. Ниже — источники отдельных идей. Формула ранга и способ объединить эти идеи принадлежат реализации Hotter.</p>
+<ul>
+<li><a href="https://arxiv.org/abs/1512.00727">Einziger, Friedman, Manes. TinyLFU</a> — компактная память о частоте и решение о допуске.</li>
+<li><a href="https://www.cs.cmu.edu/~rvinayak/papers/s3-fifo-sosp-2023-fifo-queues-are-all-you-need-for-cache-eviction.pdf">Yang и соавторы. FIFO Queues Are All You Need for Cache Eviction</a> — зачем быстро отделять записи с единственным обращением.</li>
+<li><a href="https://archive.dimacs.rutgers.edu/TechnicalReports/abstracts/2003/2003-20.html">Cormode, Muthukrishnan. The Count-Min Sketch</a> и <a href="https://web.cs.ucla.edu/~varghese/research/newdirectionstrafficmeasurementACMTOCS2003.pdf">Estan, Varghese. New Directions in Traffic Measurement and Accounting</a> — приближённый подсчёт и обновление минимальных счётчиков.</li>
+<li><a href="https://www.usenix.org/conference/nsdi18/presentation/beckmann">Beckmann, Chen, Cidon. LHD</a> — сколько попаданий даёт занятое место и как искать кандидатов без полного обхода.</li>
+<li><a href="https://www.cs.cmu.edu/afs/cs/academic/class/15740-s18/www/report/adaptive_caching">Grosof, Cordwell. Reuse-Based Adaptive Caching</a> — учебный исследовательский отчёт о выгодном горизонте ожидания.</li>
+</ul>
+<p>В исходниках удобно идти от <a href="https://github.com/AlexeyKupershtokh/hotter/blob/ffde406b9ca24600c3b88b0f6d393d32772741c4/cache.go">поиска и маршрутизации</a> к <a href="https://github.com/AlexeyKupershtokh/hotter/blob/ffde406b9ca24600c3b88b0f6d393d32772741c4/policy.go">перемещению записей</a>, <a href="https://github.com/AlexeyKupershtokh/hotter/blob/ffde406b9ca24600c3b88b0f6d393d32772741c4/history.go">таблице ожидания</a> и <a href="https://github.com/AlexeyKupershtokh/hotter/blob/ffde406b9ca24600c3b88b0f6d393d32772741c4/loader.go">совместной загрузке</a>.</p></section>
+<footer><span>Hotter · Политика по умолчанию · Go</span><a href="#contents">К содержанию ↑</a></footer>
+</main>
+<script type="application/json" id="frames">{"На входе":[["A",false,0,[["A",1,0]]],["B",false,0,[["A",1,1],["B",1,0]]],["C",false,0,[["A",1,2],["B",1,1],["C",1,0]]],["D",false,0,[["A",1,3],["B",1,2],["C",1,1],["D",1,0]]],["E",false,0,[["A",1,4],["B",1,3],["C",1,2],["D",1,1],["E",1,0]]],["A",true,1,[["A",3,0],["B",1,4],["C",1,3],["D",1,2],["E",1,1]]],["F",false,1,[["F",1,0],["B",1,5],["C",1,4],["A",3,1],["E",1,2]]],["G",false,1,[["G",1,0],["B",1,6],["C",1,5],["A",3,2],["E",1,3]]],["G",true,2,[["G",3,0],["B",1,7],["C",1,6],["A",3,3],["E",1,4]]],["H",false,2,[["H",1,0],["G",3,1],["C",1,7],["A",3,4],["E",1,5]]],["I",false,2,[["I",1,0],["G",3,2],["C",1,8],["A",3,5],["E",1,6]]],["A",true,3,[["I",1,1],["G",3,3],["C",1,9],["A",5,0],["E",1,7]]],["G",true,4,[["I",1,2],["G",5,0],["C",1,10],["A",5,1],["E",1,8]]],["A",true,5,[["I",1,3],["G",5,1],["C",1,11],["A",6,0],["E",1,9]]],["J",false,5,[["J",1,0],["G",5,2],["C",1,12],["A",6,1],["E",1,10]]],["A",true,6,[["J",1,1],["G",5,3],["C",1,13],["A",7,0],["E",1,11]]]],"По кругу":[["A",false,0,[["A",1,0]]],["B",false,0,[["A",1,1],["B",1,0]]],["C",false,0,[["A",1,2],["B",1,1],["C",1,0]]],["D",false,0,[["A",1,3],["B",1,2],["C",1,1],["D",1,0]]],["E",false,0,[["A",1,4],["B",1,3],["C",1,2],["D",1,1],["E",1,0]]],["F",false,0,[["F",1,0],["B",1,4],["C",1,3],["D",1,2],["E",1,1]]],["A",false,0,[["A",3,0],["B",1,5],["C",1,4],["D",1,3],["E",1,2]]],["B",true,1,[["A",3,1],["B",3,0],["C",1,5],["D",1,4],["E",1,3]]],["C",true,2,[["A",3,2],["B",3,1],["C",3,0],["D",1,5],["E",1,4]]],["D",true,3,[["A",3,3],["B",3,2],["C",3,1],["D",3,0],["E",1,5]]],["E",true,4,[["A",3,4],["B",3,3],["C",3,2],["D",3,1],["E",3,0]]],["F",false,4,[["F",3,0],["B",3,4],["C",3,3],["D",3,2],["E",3,1]]],["A",false,4,[["A",5,0],["B",3,5],["C",3,4],["D",3,3],["E",3,2]]],["B",true,5,[["A",5,1],["B",5,0],["C",3,5],["D",3,4],["E",3,3]]],["C",true,6,[["A",5,2],["B",5,1],["C",5,0],["D",3,5],["E",3,4]]],["D",true,7,[["A",5,3],["B",5,2],["C",5,1],["D",5,0],["E",3,5]]],["E",true,8,[["A",5,4],["B",5,3],["C",5,2],["D",5,1],["E",5,0]]],["F",false,8,[["F",5,0],["B",5,4],["C",5,3],["D",5,2],["E",5,1]]],["A",false,8,[["A",5,0],["B",5,5],["C",5,4],["D",5,3],["E",5,2]]],["B",true,9,[["A",5,1],["B",6,0],["C",5,5],["D",5,4],["E",5,3]]],["C",true,10,[["A",5,2],["B",6,1],["C",6,0],["D",5,5],["E",5,4]]],["D",true,11,[["A",5,3],["B",6,2],["C",6,1],["D",6,0],["E",5,5]]],["E",true,12,[["A",5,4],["B",6,3],["C",6,2],["D",6,1],["E",6,0]]],["F",false,12,[["F",5,0],["B",6,4],["C",6,3],["D",6,2],["E",6,1]]],["A",false,12,[["A",5,0],["B",6,5],["C",6,4],["D",6,3],["E",6,2]]],["B",true,13,[["A",5,1],["B",7,0],["C",6,5],["D",6,4],["E",6,3]]],["C",true,14,[["A",5,2],["B",7,1],["C",7,0],["D",6,5],["E",6,4]]],["D",true,15,[["A",5,3],["B",7,2],["C",7,1],["D",7,0],["E",6,5]]],["E",true,16,[["A",5,4],["B",7,3],["C",7,2],["D",7,1],["E",7,0]]],["F",false,16,[["F",5,0],["B",7,4],["C",7,3],["D",7,2],["E",7,1]]],["A",false,16,[["A",5,0],["B",7,5],["C",7,4],["D",7,3],["E",7,2]]],["B",true,17,[["A",5,1],["B",8,0],["C",7,5],["D",7,4],["E",7,3]]],["C",true,18,[["A",5,2],["B",8,1],["C",8,0],["D",7,5],["E",7,4]]],["D",true,19,[["A",5,3],["B",8,2],["C",8,1],["D",8,0],["E",7,5]]],["E",true,20,[["A",5,4],["B",8,3],["C",8,2],["D",8,1],["E",8,0]]],["F",false,20,[["F",5,0],["B",8,4],["C",8,3],["D",8,2],["E",8,1]]],["A",false,20,[["A",5,0],["B",8,5],["C",8,4],["D",8,3],["E",8,2]]],["B",true,21,[["A",5,1],["B",9,0],["C",8,5],["D",8,4],["E",8,3]]],["C",true,22,[["A",5,2],["B",9,1],["C",9,0],["D",8,5],["E",8,4]]],["D",true,23,[["A",5,3],["B",9,2],["C",9,1],["D",9,0],["E",8,5]]],["E",true,24,[["A",5,4],["B",9,3],["C",9,2],["D",9,1],["E",9,0]]],["F",false,24,[["F",3,0],["B",9,4],["C",9,3],["D",9,2],["E",9,1]]],["A",false,24,[["A",3,0],["B",9,5],["C",9,4],["D",9,3],["E",9,2]]],["B",true,25,[["A",3,1],["B",10,0],["C",9,5],["D",9,4],["E",9,3]]],["C",true,26,[["A",3,2],["B",10,1],["C",10,0],["D",9,5],["E",9,4]]],["D",true,27,[["A",3,3],["B",10,2],["C",10,1],["D",10,0],["E",9,5]]],["E",true,28,[["A",3,4],["B",10,3],["C",10,2],["D",10,1],["E",10,0]]],["F",false,28,[["F",5,0],["B",10,4],["C",10,3],["D",10,2],["E",10,1]]],["A",false,28,[["A",5,0],["B",10,5],["C",10,4],["D",10,3],["E",10,2]]],["B",true,29,[["A",5,1],["B",11,0],["C",10,5],["D",10,4],["E",10,3]]],["C",true,30,[["A",5,2],["B",11,1],["C",11,0],["D",10,5],["E",10,4]]],["D",true,31,[["A",5,3],["B",11,2],["C",11,1],["D",11,0],["E",10,5]]],["E",true,32,[["A",5,4],["B",11,3],["C",11,2],["D",11,1],["E",11,0]]],["F",false,32,[["F",5,0],["B",11,4],["C",11,3],["D",11,2],["E",11,1]]],["A",false,32,[["A",5,0],["B",11,5],["C",11,4],["D",11,3],["E",11,2]]],["B",true,33,[["A",5,1],["B",12,0],["C",11,5],["D",11,4],["E",11,3]]],["C",true,34,[["A",5,2],["B",12,1],["C",12,0],["D",11,5],["E",11,4]]],["D",true,35,[["A",5,3],["B",12,2],["C",12,1],["D",12,0],["E",11,5]]],["E",true,36,[["A",5,4],["B",12,3],["C",12,2],["D",12,1],["E",12,0]]],["F",false,36,[["F",5,0],["B",12,4],["C",12,3],["D",12,2],["E",12,1]]],["A",false,36,[["A",5,0],["B",12,5],["C",12,4],["D",12,3],["E",12,2]]],["B",true,37,[["A",5,1],["B",13,0],["C",12,5],["D",12,4],["E",12,3]]],["C",true,38,[["A",5,2],["B",13,1],["C",13,0],["D",12,5],["E",12,4]]],["D",true,39,[["A",5,3],["B",13,2],["C",13,1],["D",13,0],["E",12,5]]],["E",true,40,[["A",5,4],["B",13,3],["C",13,2],["D",13,1],["E",13,0]]],["F",false,40,[["F",5,0],["B",13,4],["C",13,3],["D",13,2],["E",13,1]]],["A",false,40,[["A",5,0],["B",13,5],["C",13,4],["D",13,3],["E",13,2]]],["B",true,41,[["A",5,1],["B",14,0],["C",13,5],["D",13,4],["E",13,3]]],["C",true,42,[["A",5,2],["B",14,1],["C",14,0],["D",13,5],["E",13,4]]],["D",true,43,[["A",5,3],["B",14,2],["C",14,1],["D",14,0],["E",13,5]]],["E",true,44,[["A",5,4],["B",14,3],["C",14,2],["D",14,1],["E",14,0]]],["F",false,44,[["F",5,0],["B",14,4],["C",14,3],["D",14,2],["E",14,1]]],["A",false,44,[["A",5,0],["B",14,5],["C",14,4],["D",14,3],["E",14,2]]],["B",true,45,[["A",5,1],["B",15,0],["C",14,5],["D",14,4],["E",14,3]]],["C",true,46,[["A",5,2],["B",15,1],["C",15,0],["D",14,5],["E",14,4]]],["D",true,47,[["A",5,3],["B",15,2],["C",15,1],["D",15,0],["E",14,5]]],["E",true,48,[["A",5,4],["B",15,3],["C",15,2],["D",15,1],["E",15,0]]],["F",false,48,[["F",5,0],["B",15,4],["C",15,3],["D",15,2],["E",15,1]]],["A",false,48,[["A",5,0],["B",15,5],["C",15,4],["D",15,3],["E",15,2]]],["B",true,49,[["A",5,1],["B",15,0],["C",15,5],["D",15,4],["E",15,3]]],["C",true,50,[["A",5,2],["B",15,1],["C",15,0],["D",15,5],["E",15,4]]],["D",true,51,[["A",5,3],["B",15,2],["C",15,1],["D",15,0],["E",15,5]]],["E",true,52,[["A",5,4],["B",15,3],["C",15,2],["D",15,1],["E",15,0]]],["F",false,52,[["F",3,0],["B",15,4],["C",15,3],["D",15,2],["E",15,1]]],["A",false,52,[["A",3,0],["B",15,5],["C",15,4],["D",15,3],["E",15,2]]],["B",true,53,[["A",3,1],["B",15,0],["C",15,5],["D",15,4],["E",15,3]]],["C",true,54,[["A",3,2],["B",15,1],["C",15,0],["D",15,5],["E",15,4]]],["D",true,55,[["A",3,3],["B",15,2],["C",15,1],["D",15,0],["E",15,5]]],["E",true,56,[["A",3,4],["B",15,3],["C",15,2],["D",15,1],["E",15,0]]],["F",false,56,[["F",5,0],["B",15,4],["C",15,3],["D",15,2],["E",15,1]]],["A",false,56,[["A",5,0],["B",15,5],["C",15,4],["D",15,3],["E",15,2]]],["B",true,57,[["A",5,1],["B",15,0],["C",15,5],["D",15,4],["E",15,3]]],["C",true,58,[["A",5,2],["B",15,1],["C",15,0],["D",15,5],["E",15,4]]],["D",true,59,[["A",5,3],["B",15,2],["C",15,1],["D",15,0],["E",15,5]]],["E",true,60,[["A",5,4],["B",15,3],["C",15,2],["D",15,1],["E",15,0]]],["F",false,60,[["F",5,0],["B",15,4],["C",15,3],["D",15,2],["E",15,1]]],["A",false,60,[["A",5,0],["B",15,5],["C",15,4],["D",15,3],["E",15,2]]],["B",true,61,[["A",5,1],["B",15,0],["C",15,5],["D",15,4],["E",15,3]]],["C",true,62,[["A",5,2],["B",15,1],["C",15,0],["D",15,5],["E",15,4]]],["D",true,63,[["A",5,3],["B",15,2],["C",15,1],["D",15,0],["E",15,5]]],["E",true,64,[["A",5,4],["B",15,3],["C",15,2],["D",15,1],["E",15,0]]],["F",false,64,[["F",5,0],["B",15,4],["C",15,3],["D",15,2],["E",15,1]]],["A",false,64,[["A",5,0],["B",15,5],["C",15,4],["D",15,3],["E",15,2]]],["B",true,65,[["A",5,1],["B",15,0],["C",15,5],["D",15,4],["E",15,3]]],["C",true,66,[["A",5,2],["B",15,1],["C",15,0],["D",15,5],["E",15,4]]],["D",true,67,[["A",5,3],["B",15,2],["C",15,1],["D",15,0],["E",15,5]]],["E",true,68,[["A",5,4],["B",15,3],["C",15,2],["D",15,1],["E",15,0]]],["F",false,68,[["F",5,0],["B",15,4],["C",15,3],["D",15,2],["E",15,1]]],["A",false,68,[["A",5,0],["B",15,5],["C",15,4],["D",15,3],["E",15,2]]],["B",true,69,[["A",5,1],["B",15,0],["C",15,5],["D",15,4],["E",15,3]]],["C",true,70,[["A",5,2],["B",15,1],["C",15,0],["D",15,5],["E",15,4]]],["D",true,71,[["A",5,3],["B",15,2],["C",15,1],["D",15,0],["E",15,5]]],["E",true,72,[["A",5,4],["B",15,3],["C",15,2],["D",15,1],["E",15,0]]],["F",false,72,[["F",5,0],["B",15,4],["C",15,3],["D",15,2],["E",15,1]]],["A",false,72,[["A",5,0],["B",15,5],["C",15,4],["D",15,3],["E",15,2]]],["B",true,73,[["A",5,1],["B",15,0],["C",15,5],["D",15,4],["E",15,3]]],["C",true,74,[["A",5,2],["B",15,1],["C",15,0],["D",15,5],["E",15,4]]],["D",true,75,[["A",5,3],["B",15,2],["C",15,1],["D",15,0],["E",15,5]]],["E",true,76,[["A",5,4],["B",15,3],["C",15,2],["D",15,1],["E",15,0]]],["F",false,76,[["F",3,0],["B",15,4],["C",15,3],["D",15,2],["E",15,1]]],["A",false,76,[["A",3,0],["B",15,5],["C",15,4],["D",15,3],["E",15,2]]],["B",true,77,[["A",3,1],["B",15,0],["C",15,5],["D",15,4],["E",15,3]]],["C",true,78,[["A",3,2],["B",15,1],["C",15,0],["D",15,5],["E",15,4]]],["D",true,79,[["A",3,3],["B",15,2],["C",15,1],["D",15,0],["E",15,5]]],["E",true,80,[["A",3,4],["B",15,3],["C",15,2],["D",15,1],["E",15,0]]],["F",false,80,[["F",5,0],["B",15,4],["C",15,3],["D",15,2],["E",15,1]]],["A",false,80,[["A",5,0],["B",15,5],["C",15,4],["D",15,3],["E",15,2]]],["B",true,81,[["A",5,1],["B",15,0],["C",15,5],["D",15,4],["E",15,3]]],["C",true,82,[["A",5,2],["B",15,1],["C",15,0],["D",15,5],["E",15,4]]],["D",true,83,[["A",5,3],["B",15,2],["C",15,1],["D",15,0],["E",15,5]]],["E",true,84,[["A",5,4],["B",15,3],["C",15,2],["D",15,1],["E",15,0]]],["F",false,84,[["F",5,0],["B",15,4],["C",15,3],["D",15,2],["A",5,5]]],["A",true,85,[["F",5,1],["B",15,5],["C",15,4],["D",15,3],["A",6,0]]],["B",true,86,[["F",5,2],["B",15,0],["C",15,5],["D",15,4],["A",6,1]]],["C",true,87,[["F",5,3],["B",15,1],["C",15,0],["D",15,5],["A",6,2]]],["D",true,88,[["F",5,4],["B",15,2],["C",15,1],["D",15,0],["A",6,3]]],["E",false,88,[["E",5,0],["B",15,3],["C",15,2],["F",5,5],["A",6,4]]],["F",true,89,[["E",5,1],["B",15,4],["C",15,3],["F",6,0],["A",6,5]]],["A",true,90,[["E",5,2],["B",15,5],["C",15,4],["F",6,1],["A",7,0]]],["B",true,91,[["E",5,3],["B",15,0],["C",15,5],["F",6,2],["A",7,1]]],["C",true,92,[["E",5,4],["B",15,1],["C",15,0],["F",6,3],["A",7,2]]],["D",false,92,[["D",5,0],["B",15,2],["C",15,1],["F",6,4],["E",5,5]]],["E",true,93,[["D",5,1],["B",15,3],["C",15,2],["F",6,5],["E",6,0]]],["F",true,94,[["D",5,2],["B",15,4],["C",15,3],["F",7,0],["E",6,1]]]],"Смена лидера":[["A",false,0,[["A",1,0]]],["B",false,0,[["A",1,1],["B",1,0]]],["C",false,0,[["A",1,2],["B",1,1],["C",1,0]]],["A",true,1,[["A",3,0],["B",1,2],["C",1,1]]],["B",true,2,[["A",3,1],["B",3,0],["C",1,2]]],["D",false,2,[["A",3,2],["B",3,1],["C",1,3],["D",1,0]]],["C",true,3,[["A",3,3],["B",3,2],["C",3,0],["D",1,1]]],["B",true,4,[["A",3,4],["B",5,0],["C",3,1],["D",1,2]]],["A",true,5,[["A",5,0],["B",5,1],["C",3,2],["D",1,3]]],["B",true,6,[["A",5,1],["B",6,0],["C",3,3],["D",1,4]]],["C",true,7,[["A",5,2],["B",6,1],["C",5,0],["D",1,5]]],["A",true,8,[["A",6,0],["B",6,2],["C",5,1],["D",1,6]]],["B",true,9,[["A",6,1],["B",7,0],["C",5,2],["D",1,7]]],["D",true,10,[["A",6,2],["B",7,1],["C",5,3],["D",3,0]]],["C",true,11,[["A",6,3],["B",7,2],["C",6,0],["D",3,1]]],["B",true,12,[["A",6,4],["B",8,0],["C",6,1],["D",3,2]]],["A",true,13,[["A",7,0],["B",8,1],["C",6,2],["D",3,3]]],["B",true,14,[["A",7,1],["B",9,0],["C",6,3],["D",3,4]]],["C",true,15,[["A",7,2],["B",9,1],["C",7,0],["D",3,5]]],["A",true,16,[["A",8,0],["B",9,2],["C",7,1],["D",3,6]]],["B",true,17,[["A",8,1],["B",10,0],["C",7,2],["D",3,7]]],["D",true,18,[["A",8,2],["B",10,1],["C",7,3],["D",5,0]]],["C",true,19,[["A",8,3],["B",10,2],["C",8,0],["D",5,1]]],["B",true,20,[["A",8,4],["B",11,0],["C",8,1],["D",5,2]]],["A",true,21,[["A",9,0],["B",11,1],["C",8,2],["D",5,3]]],["B",true,22,[["A",9,1],["B",12,0],["C",8,3],["D",5,4]]],["C",true,23,[["A",9,2],["B",12,1],["C",9,0],["D",5,5]]],["A",true,24,[["A",10,0],["B",12,2],["C",9,1],["D",5,6]]],["B",true,25,[["A",10,1],["B",13,0],["C",9,2],["D",5,7]]],["D",true,26,[["A",10,2],["B",13,1],["C",9,3],["D",6,0]]],["C",true,27,[["A",10,3],["B",13,2],["C",10,0],["D",6,1]]],["B",true,28,[["A",10,4],["B",14,0],["C",10,1],["D",6,2]]],["A",true,29,[["A",11,0],["B",14,1],["C",10,2],["D",6,3]]],["B",true,30,[["A",11,1],["B",15,0],["C",10,3],["D",6,4]]],["C",true,31,[["A",11,2],["B",15,1],["C",11,0],["D",6,5]]],["A",true,32,[["A",12,0],["B",15,2],["C",11,1],["D",6,6]]],["B",true,33,[["A",12,1],["B",15,0],["C",11,2],["D",6,7]]],["D",true,34,[["A",12,2],["B",15,1],["C",11,3],["D",7,0]]],["C",true,35,[["A",12,3],["B",15,2],["C",12,0],["D",7,1]]],["B",true,36,[["A",12,4],["B",15,0],["C",12,1],["D",7,2]]],["A",true,37,[["A",13,0],["B",15,1],["C",12,2],["D",7,3]]],["B",true,38,[["A",13,1],["B",15,0],["C",12,3],["D",7,4]]],["C",true,39,[["A",13,2],["B",15,1],["C",13,0],["D",7,5]]],["A",true,40,[["A",14,0],["B",15,2],["C",13,1],["D",7,6]]],["B",true,41,[["A",14,1],["B",15,0],["C",13,2],["D",7,7]]],["D",true,42,[["A",14,2],["B",15,1],["C",13,3],["D",8,0]]],["C",true,43,[["A",14,3],["B",15,2],["C",14,0],["D",8,1]]],["B",true,44,[["A",14,4],["B",15,0],["C",14,1],["D",8,2]]],["A",true,45,[["A",15,0],["B",15,1],["C",14,2],["D",8,3]]],["B",true,46,[["A",15,1],["B",15,0],["C",14,3],["D",8,4]]],["C",true,47,[["A",15,2],["B",15,1],["C",15,0],["D",8,5]]],["A",true,48,[["A",15,0],["B",15,2],["C",15,1],["D",8,6]]],["B",true,49,[["A",15,1],["B",15,0],["C",15,2],["D",8,7]]],["D",true,50,[["A",15,2],["B",15,1],["C",15,3],["D",9,0]]],["C",true,51,[["A",15,3],["B",15,2],["C",15,0],["D",9,1]]],["B",true,52,[["A",15,4],["B",15,0],["C",15,1],["D",9,2]]],["A",true,53,[["A",15,0],["B",15,1],["C",15,2],["D",9,3]]],["B",true,54,[["A",15,1],["B",15,0],["C",15,3],["D",9,4]]],["C",true,55,[["A",15,2],["B",15,1],["C",15,0],["D",9,5]]],["A",true,56,[["A",15,0],["B",15,2],["C",15,1],["D",9,6]]],["B",true,57,[["A",15,1],["B",15,0],["C",15,2],["D",9,7]]],["D",true,58,[["A",15,2],["B",15,1],["C",15,3],["D",10,0]]],["C",true,59,[["A",15,3],["B",15,2],["C",15,0],["D",10,1]]],["B",true,60,[["A",15,4],["B",15,0],["C",15,1],["D",10,2]]],["A",true,61,[["A",15,0],["B",15,1],["C",15,2],["D",10,3]]],["B",true,62,[["A",15,1],["B",15,0],["C",15,3],["D",10,4]]],["C",true,63,[["A",15,2],["B",15,1],["C",15,0],["D",10,5]]],["A",true,64,[["A",15,0],["B",15,2],["C",15,1],["D",10,6]]],["B",true,65,[["A",15,1],["B",15,0],["C",15,2],["D",10,7]]],["D",true,66,[["A",15,2],["B",15,1],["C",15,3],["D",11,0]]],["C",true,67,[["A",15,3],["B",15,2],["C",15,0],["D",11,1]]],["B",true,68,[["A",15,4],["B",15,0],["C",15,1],["D",11,2]]],["A",true,69,[["A",15,0],["B",15,1],["C",15,2],["D",11,3]]],["B",true,70,[["A",15,1],["B",15,0],["C",15,3],["D",11,4]]],["C",true,71,[["A",15,2],["B",15,1],["C",15,0],["D",11,5]]],["A",true,72,[["A",15,0],["B",15,2],["C",15,1],["D",11,6]]],["B",true,73,[["A",15,1],["B",15,0],["C",15,2],["D",11,7]]],["D",true,74,[["A",15,2],["B",15,1],["C",15,3],["D",12,0]]],["C",true,75,[["A",15,3],["B",15,2],["C",15,0],["D",12,1]]],["B",true,76,[["A",15,4],["B",15,0],["C",15,1],["D",12,2]]],["X",false,76,[["A",15,5],["B",15,1],["C",15,2],["D",12,3],["X",1,0]]],["Y",false,76,[["Y",1,0],["B",15,2],["C",15,3],["D",12,4],["A",15,6]]],["Z",false,76,[["Z",1,0],["B",15,3],["C",15,4],["D",12,5],["A",15,7]]],["X",false,76,[["X",3,0],["B",15,4],["C",15,5],["D",12,6],["A",15,8]]],["Y",false,76,[["Y",3,0],["B",15,5],["C",15,6],["D",12,7],["A",15,9]]],["Z",false,76,[["Z",3,0],["B",15,6],["C",15,7],["D",12,8],["A",15,10]]],["X",false,76,[["X",5,0],["B",15,7],["C",15,8],["D",12,9],["A",15,11]]],["Y",false,76,[["Y",5,0],["B",15,8],["C",15,9],["D",12,10],["A",15,12]]],["X",false,76,[["X",5,0],["B",15,9],["C",15,10],["D",12,11],["A",15,13]]],["Y",false,76,[["Y",5,0],["B",15,10],["C",15,11],["D",12,12],["A",15,14]]],["Z",false,76,[["Z",5,0],["B",15,11],["C",15,12],["D",12,13],["A",15,15]]],["X",false,76,[["X",5,0],["B",15,12],["C",15,13],["D",12,14],["A",15,16]]],["Y",false,76,[["Y",5,0],["B",15,13],["C",15,14],["D",12,15],["A",15,17]]],["Z",false,76,[["Z",5,0],["B",15,14],["C",15,15],["D",12,16],["A",15,18]]],["X",false,76,[["X",5,0],["B",15,15],["C",15,16],["D",12,17],["A",15,19]]],["Y",false,76,[["Y",5,0],["B",15,16],["C",15,17],["D",12,18],["A",15,20]]],["X",false,76,[["X",5,0],["B",15,17],["C",15,18],["D",12,19],["A",15,21]]],["Y",false,76,[["Y",5,0],["B",15,18],["C",15,19],["D",12,20],["A",15,22]]],["Z",false,76,[["Z",5,0],["B",15,19],["C",15,20],["D",12,21],["A",15,23]]],["X",false,76,[["X",5,0],["B",15,20],["C",15,21],["D",12,22],["A",15,24]]],["Y",false,76,[["Y",5,0],["B",15,21],["C",15,22],["D",12,23],["A",15,25]]],["Z",false,76,[["Z",5,0],["B",15,22],["C",15,23],["D",12,24],["A",15,26]]],["X",false,76,[["X",5,0],["B",15,23],["C",15,24],["D",12,25],["A",15,27]]],["Y",false,76,[["Y",5,0],["B",15,24],["C",15,25],["D",12,26],["A",15,28]]],["X",false,76,[["X",5,0],["B",15,25],["C",15,26],["D",12,27],["A",15,29]]],["Y",false,76,[["Y",5,0],["B",15,26],["C",15,27],["D",12,28],["A",15,30]]],["Z",false,76,[["Z",5,0],["B",15,27],["C",15,28],["D",12,29],["A",15,31]]],["X",false,76,[["X",5,0],["B",15,28],["C",15,29],["D",12,30],["A",15,32]]],["Y",false,76,[["Y",5,0],["B",15,29],["C",15,30],["D",12,31],["A",15,33]]],["Z",false,76,[["Z",5,0],["B",15,30],["C",15,31],["D",12,32],["A",15,34]]],["X",false,76,[["X",5,0],["B",15,31],["C",15,32],["D",12,33],["A",15,35]]],["Y",false,76,[["Y",5,0],["B",15,32],["C",15,33],["D",12,34],["A",15,36]]],["X",false,76,[["X",5,0],["B",15,33],["C",15,34],["D",12,35],["A",15,37]]],["Y",false,76,[["Y",5,0],["B",15,34],["C",15,35],["D",12,36],["A",15,38]]],["Z",false,76,[["Z",5,0],["B",15,35],["C",15,36],["D",12,37],["A",15,39]]],["X",false,76,[["X",5,0],["B",15,36],["C",15,37],["D",12,38],["A",15,40]]],["Y",false,76,[["Y",5,0],["B",15,37],["C",15,38],["D",12,39],["A",15,41]]],["Z",false,76,[["Z",5,0],["B",15,38],["C",15,39],["D",12,40],["A",15,42]]],["X",false,76,[["X",5,0],["B",15,39],["C",15,40],["D",12,41],["A",15,43]]],["Y",false,76,[["Y",3,0],["B",15,40],["C",15,41],["D",12,42],["A",15,44]]],["X",false,76,[["X",3,0],["B",15,41],["C",15,42],["D",12,43],["A",15,45]]],["Y",false,76,[["Y",5,0],["B",15,42],["C",15,43],["D",12,44],["A",15,46]]],["Z",false,76,[["Z",3,0],["B",15,43],["C",15,44],["D",12,45],["A",15,47]]],["X",false,76,[["X",5,0],["B",15,44],["C",15,45],["D",12,46],["A",15,48]]],["Y",false,76,[["Y",5,0],["B",15,45],["C",15,46],["D",12,47],["A",15,49]]],["Z",false,76,[["Z",5,0],["B",15,46],["C",15,47],["D",12,48],["A",15,50]]],["X",false,76,[["X",5,0],["B",15,47],["C",15,48],["D",12,49],["A",15,51]]],["Y",false,76,[["Y",5,0],["B",15,48],["C",15,49],["X",5,1],["A",15,52]]],["X",true,77,[["Y",5,1],["B",15,49],["C",15,50],["X",6,0],["A",15,53]]],["Y",true,78,[["Y",6,0],["B",15,50],["C",15,51],["X",6,1],["A",15,54]]],["Z",false,78,[["Z",5,0],["B",15,51],["C",15,52],["X",6,2],["Y",6,1]]],["X",true,79,[["Z",5,1],["B",15,52],["C",15,53],["X",7,0],["Y",6,2]]],["Y",true,80,[["Z",5,2],["B",15,53],["C",15,54],["X",7,1],["Y",7,0]]],["Z",true,81,[["Z",6,0],["B",15,54],["C",15,55],["X",7,2],["Y",7,1]]],["X",true,82,[["Z",6,1],["B",15,55],["C",15,56],["X",8,0],["Y",7,2]]],["Y",true,83,[["Z",6,2],["B",15,56],["C",15,57],["X",8,1],["Y",8,0]]],["X",true,84,[["Z",6,3],["B",15,57],["C",15,58],["X",9,0],["Y",8,1]]],["Y",true,85,[["Z",6,4],["B",15,58],["C",15,59],["X",9,1],["Y",9,0]]],["Z",true,86,[["Z",7,0],["B",15,59],["C",15,60],["X",9,2],["Y",9,1]]],["X",true,87,[["Z",7,1],["B",15,60],["C",15,61],["X",10,0],["Y",9,2]]],["Y",true,88,[["Z",7,2],["B",15,61],["C",15,62],["X",10,1],["Y",10,0]]],["Z",true,89,[["Z",8,0],["B",15,62],["C",15,63],["X",10,2],["Y",10,1]]],["X",true,90,[["Z",8,1],["B",15,63],["C",15,64],["X",11,0],["Y",10,2]]],["Y",true,91,[["Z",8,2],["B",15,64],["C",15,65],["X",11,1],["Y",11,0]]],["X",true,92,[["Z",8,3],["B",15,65],["C",15,66],["X",12,0],["Y",11,1]]],["Y",true,93,[["Z",8,4],["B",15,66],["C",15,67],["X",12,1],["Y",12,0]]],["Z",true,94,[["Z",9,0],["B",15,67],["C",15,68],["X",12,2],["Y",12,1]]],["X",true,95,[["Z",9,1],["B",15,68],["C",15,69],["X",13,0],["Y",12,2]]],["Y",true,96,[["Z",9,2],["B",15,69],["C",15,70],["X",13,1],["Y",13,0]]],["Z",true,97,[["Z",10,0],["B",15,70],["C",15,71],["X",13,2],["Y",13,1]]],["X",true,98,[["Z",10,1],["B",15,71],["C",15,72],["X",14,0],["Y",13,2]]],["Y",true,99,[["Z",10,2],["B",15,72],["C",15,73],["X",14,1],["Y",14,0]]]]}</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const show=(id,s)=>$(id).innerHTML=s;
+const click=(id,fn)=>$(id).addEventListener('click',fn);
+const changes=(ids,fn)=>ids.split(' ').forEach(id=>$(id).addEventListener('input',fn));
+const num=id=>Number($(id).value);
+const fmt=(x,n=0)=>x.toLocaleString('ru-RU',{minimumFractionDigits:n,maximumFractionDigits:n});
+const tile=(a,b='',c='')=>'<div class="tile '+c+'">'+a+'<small>'+b+'</small></div>';
+const tr=(a,cls='')=>'<tr class="'+cls+'">'+a.map(v=>'<td>'+v+'</td>').join('')+'</tr>';
+const buttons=(el,items,fn)=>items.forEach(k=>{const b=document.createElement('button');b.textContent=k;b.onclick=()=>fn(k);$(el).append(b)});
+
+// Replay snapshots from the library, including the cold, not-yet-full state.
+const frames=JSON.parse($('frames').textContent);
+for(const k of Object.keys(frames))$('stream').add(new Option(k,k));
+let timer;
+function stop(){clearInterval(timer);timer=null;$('play').textContent='▶ Демо'}
+function replay(step){
+ const rows=frames[$('stream').value],n=Math.max(0,Math.min(rows.length,step));
+ $('pos').max=rows.length;$('pos').value=n;
+ const [key,hit,hits,slots]=rows[n-1]||['',false,0,[]],prev=rows[n-2]?.[3]||[];
+ const left=Math.max(0,Math.min(n-7,rows.length-14));
+ show('tape',rows.slice(left,left+14).map(([k],i)=>'<span class="'+(i+left===n-1?'now':i+left<n?'past':'')+'">'+k+'</span>').join(''));
+ show('event','Запрос '+n+' из '+rows.length+' · <b>'+(n?key+' · '+(hit?'попадание':'промах'):'Старт')+'</b>');
+ show('ratio',hits+' из '+n+' · <b>'+(n?fmt(100*hits/n,1)+'%':'—')+'</b>');
+ show('shelf',Array.from({length:5},(_,i)=>tile(slots[i]?.[0]||'·',slots[i]?'F = '+slots[i][1]:'пусто',(i?'':'amber ')+(slots[i]?.[0]===key?'on':''))).join(''));
+ let msg='Кэш пуст. Первая запись займёт окно.';
+ if(n){
+  const lost=prev.find(e=>!slots.some(q=>q[0]===e[0]))?.[0];
+  if(hit){
+   const before=prev.find(e=>e[0]===key)[1],after=slots.find(e=>e[0]===key)[1];
+   msg='Книга '+key+' уже здесь. '+(before===after?'F остаётся на пределе 15.':'F меняется с '+before+' до '+after+'.')+' Место осталось прежним.';
+  }
+  else if(!lost)msg='Есть свободное место. Ставим '+key+' в ячейку '+slots.length+'.';
+  else msg=key+' занимает окно. '+(lost===prev[0][0]?lost+' выходит из окна и покидает кэш.':prev[0][0]+' переходит в основную часть на место '+lost+'. Кэш вытесняет '+lost+'.');
+ }
+ $('message').textContent=msg;$('next').disabled=n===rows.length;$('back').disabled=n===0;
+ if(n===rows.length)stop();
+}
+function go(n){stop();replay(n)}
+click('play',()=>{if(timer)return stop();if($('next').disabled)replay(0);$('play').textContent='Пауза';timer=setInterval(()=>replay(num('pos')+1),1050)});
+click('restart',()=>go(0));click('back',()=>go(num('pos')-1));click('next',()=>go(num('pos')+1));
+changes('pos',()=>go(num('pos')));$('stream').onchange=()=>go(0);$('stream').value='На входе';go(5);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
+let wheel,cursor,serial;
+function ring(text){
+ show('ring',wheel.map(([k,f],i)=>tile((cursor===i?'→ ':'')+k,'F = '+f,i===cursor?'amber':'')).join(''));
+ $('ringMsg').textContent=text;
+}
+function resetRing(){wheel=[['A',1],['B',1],['C',1]];cursor=0;serial=0;ring('На выходе A. У новых ключей в этой схеме чистые клетки эскиза.')}
+click('ringHit',()=>{
+ const t=wheel[cursor];t[1]=Math.min(15,Math.max(t[1]+1,t[1]===1?3:5));
+ ring('Ключ '+t[0]+' учтён. Указатель остался на месте.');
+});
+click('ringMiss',()=>{
+ const old=wheel[cursor][0],k='N'+(++serial);
+ wheel[cursor]=[k,1];cursor=(cursor+1)%3;
+ ring(old+' выходит из окна. В его ячейку пришёл '+k+'. Следующим выйдет '+wheel[cursor][0]+'.');
+});
+click('ringZero',resetRing);resetRing();
+let target='A',deleted=false;
+function lookup(){
+ const rows=deleted?['A','D','C']:['A','B','C','D'],b=k=>'ACE'.includes(k)?0:1;
+ const lists=[[],[]]; rows.forEach((v,i)=>lists[b(v)].unshift(i));
+ const path=[];
+ for(const i of lists[b(target)]){path.push(i);if(rows[i]===target)break}
+ const ids=k=>lists[k].map(i=>rows[i]+' ('+(i+1)+')').join(' → ')+' → 0';
+ show('chains','<div class="fine">Корзина 1 → '+ids(0)+'<br>Корзина 2 → '+ids(1)+'</div><div class="row">'+rows.map((k,i)=>tile(k,'№ '+(i+1),k===target?'green':path.includes(i)?'amber':'')).join('')+'</div>');
+ show('found','Ищем '+target+' в корзине '+(b(target)+1)+'. Проверяем '+path.map(i=>rows[i]).join(' → ')+'. '+(rows.includes(target)?'Совпадение в ячейке '+(rows.indexOf(target)+1)+'.':'Дошли до нуля. Промах.')+(deleted?' Запись D переместилась из ячейки 4 в ячейку 2.':''));
+ $('erase').textContent=deleted?'Восстановить B':'Удалить B и убрать пробел';
+ for(const el of $('lookup').children)el.setAttribute('aria-pressed',el.textContent===target);
+}
+buttons('lookup',['A','B','C','D','E'],k=>{target=k;lookup()});click('erase',()=>{deleted=!deleted;lookup()});lookup();
+let counts=Array(6).fill(0);
+const indices={A:[0,1,2,3],B:[2,3,4,5]},minimum=k=>Math.min(...indices[k].map(i=>counts[i]));
+function sketch(action){
+ const old=counts.slice();
+ if(indices[action]){
+  const m=minimum(action);
+  for(const i of indices[action])if(counts[i]===m&&m<3)counts[i]++;
+ }else counts=counts.map(x=>action==='halve'?x>>1:0);
+ show('counters',counts.map((v,i)=>tile(v,i<2?'A':i<4?'A, B':'B',v!==old[i]?'green':'')).join(''));
+ show('estimate','Минимум A = '+minimum('A')+' · минимум B = '+minimum('B')+'. '+(indices[action]?'Если это вставка '+action+', её стартовый F = '+(2*minimum(action)-1)+'.':action==='halve'?'Каждая клетка поделена на два с округлением вниз.':'В начале все клетки пусты.'));
+}
+for(const k of ['A','B'])click('mark'+k,()=>sketch(k));
+for(const k of ['halve','zero'])click(k,()=>sketch(k));sketch('zero');
+function bin(a){if(a<4)return a;const p=Math.floor(Math.log2(a))-2;return 4*p+Math.floor(a/2**p)}
+function lower(i){return i<4?i:(4+i%4)*2**(Math.floor(i/4)-1)}
+let isHit=true;
+function ages(){
+ const a=num('age'),end=bin(a);$('ageOut').value=a;
+ for(const id of ['returned','evicted'])$(id).setAttribute('aria-pressed',(id==='returned')===isHit);
+ let s='';
+ for(let i=1;i<=end;i++){
+  const l=lower(i),r=lower(i+1)-1;
+  s+=tr([l===r?l:l+'–'+r,Math.min(a,r)-l+1,Number(i===end&&isHit)],i===end?isHit?'green':'amber':'');
+ }
+ show('bins',s);
+ show('ageMsg','В историю попадёт '+a+' шагов ожидания. '+(isHit?'Последняя группа получит одно попадание.':'Время учтено, попаданий нет. Узнать, когда этот ключ вернулся бы, по этой записи уже нельзя.'));
+}
+changes('age',ages);click('returned',()=>{isHit=true;ages()});click('evicted',()=>{isHit=false;ages()});ages();
+let start=0,steps=1;
+function horizons(){
+ const h=[1,0,num('peak'),1,1],w=[26,22,18,10,8];
+ $('peakOut').value=h[2];
+ Array.from($('startBins').children).forEach((el,i)=>{el.innerHTML='№ '+(i+1)+'<br>'+h[i]+'/'+w[i];el.setAttribute('aria-pressed',start===i);el.setAttribute('aria-label','С группы '+(i+1)+', попаданий '+h[i]+', шагов '+w[i]);el.style.flex=1});
+ let a=0,b=0,best=-1,to=start,table=[];
+ for(let i=start;i<h.length;i++){
+  a+=h[i];b+=w[i];if(a/b>best){best=a/b;to=i}
+  table.push([i+1,a+' / '+b,fmt(a/b,4)]);
+ }
+ show('horizons',table.map((v,i)=>tr(v,i+start===to?'green':'')).join(''));
+ show('best','С группы '+(start+1)+' выгодно ждать до конца группы '+(to+1)+'. Лучшая отдача I = <b>'+fmt(best,4)+'</b> попадания на шаг.'+(to>start?' Остановка сразу дала бы '+fmt(h[start]/w[start],4)+'.':''));
+ const stack=[];let merged=0;
+ for(let i=4;i>=5-steps;i--){
+  merged=0;let p={i,j:i,h:h[i],t:w[i]};
+  while(stack.length&&p.h*stack[0].t<=stack[0].h*p.t){
+   const q=stack.shift();p.h+=q.h;p.t+=q.t;p.j=q.j;merged++;
+  }
+  stack.unshift(p);
+ }
+ show('stackrow',stack.map((p,i)=>tile(p.h+'/'+p.t,'№ '+(p.i+1)+(p.i===p.j?'':'–'+(p.j+1)),i?'':'green')).join(''));
+ const z=stack[0];
+ show('stacknote',z?'Старт в группе '+(z.i+1)+'. Объединений на шаге — '+merged+'. Отдача первого блока '+fmt(z.h/z.t,4)+'.'+(z.i===start?' Это ответ из таблицы выше.':''):'Пока стек пуст.');
+ $('stackStep').disabled=steps===5;
+}
+buttons('startBins',[1,2,3,4,5],n=>{start=n-1;steps=0;horizons()});
+click('stackStep',()=>{steps++;horizons()});click('stackZero',()=>{steps=0;horizons()});changes('peak',horizons);horizons();
+function signals(s,x){
+ const g=((1-(1-s)**32)*(1-x))**4;
+ return [g,4*(s*s*x+g*(1-g)*(1-s)**2)];
+}
+function setup(s,x){$('s').value=s;$('x').value=x;rank()}
+let starts=[21,4,6,13];
+const region=Array.from({length:24},(_,i)=>({f:1+(3*i+Math.floor(i/3))%9,a:2+(31*i+8)%107}));
+function rank(){
+ const s=num('s'),x=num('x'),[g,b]=signals(s,x);
+ $('sText').value=fmt(s,3);$('xText').value=fmt(x,2);
+ show('protect','<span style="width:'+100*g+'%"></span><span style="flex:1"></span>');
+ show('signals','Защита G = <b>'+fmt(100*g,1)+'%</b> · вес ожидания '+fmt(100*(1-g),1)+'% · добавка к возрасту B = '+fmt(b,3)+' · штраф d = '+fmt(.5+2*g,3));
+ const f=num('freq'),a=num('wait');$('fText').value=f;$('aText').value=a;
+ const index=a=>.08/(1+bin(a)),score=(e,d=0)=>(1-g)*index(e.a)+(e.f-d)/(200+(.4+b)*e.a);
+ const entrant={f,a},initial=score(entrant,.5+2*g),visits=[];
+ let loser=-1,low=initial;
+ if(initial>0)starts.forEach((start,k)=>{
+  for(let n=0;n<(k===3?3:4);n++){
+   const j=(start+n)%24,v=score(region[j]);visits.push(j);
+   if(v<low){low=v;loser=j}
+  }
+ });
+ const label=v=>fmt(v*10000,1);
+ show('sampled',region.map((e,i)=>tile(i+1,label(score(e)),i===loser?'amber':visits.includes(i)?'green':'')).join(''));
+ show('winner','Кандидат из окна получил <b>'+label(initial)+'</b>. '+(loser<0?'Уходит сам кандидат.':'Он займёт место № '+(loser+1)+' с оценкой '+label(low)+'.')+' G = '+fmt(g,3)+', B = '+fmt(b,3)+'.');
+ show('sampleInfo',initial<=0?'Оценка кандидата неположительна. Выборку можно пропустить.':'Стартовые позиции — '+starts.map(n=>n+1).join(', ')+'. Из 15 проверок разных мест — '+new Set(visits).size+'.');
+ show('rankTable',[entrant,...region].map((e,i)=>tr([i||'Окно',e.f,e.a,fmt(index(e.a),5),label(i?score(e):initial)],i-1===loser?'amber':visits.includes(i-1)?'green':'')).join(''));
+}
+click('sample',()=>{starts=starts.map(()=>Math.floor(Math.random()*24));rank()});
+click('cycle',()=>setup(.12,.05));click('stars',()=>setup(.12,.7));click('spread',()=>setup(.009,.05));
+click('weak',()=>setup(.009,.05));click('strong',()=>setup(.12,.05));changes('s x freq wait',rank);rank();
+function memory(){
+ const n=num('capacity'),p=Math.min(64,Math.max(1,Math.floor(n/1024))),v=num('val'),f=num('bitsF'),next=num('bitsN');
+ $('bitsFOut').value=f;$('bitsNOut').value=next;
+ const bits=(a,w)=>a.toString(2).padStart(w,'0').match(/.{4}/g).join(' ');
+ show('packed','<span class="amber">'+bits(f,4)+'</span> <span class="green">'+bits(next,28)+'</span>');
+ let buckets=0;
+ for(let i=0;i<p;i++)buckets+=Math.ceil((Math.floor(n/p)+(i<n%p?1:0))/2);
+ const fields=['Ключи и метаданные','Значения','Корзины','Эскиз','История'],parts=[16*n,v*n,4*buckets,8*n,4096*p],sum=parts.reduce((a,b)=>a+b);
+ show('allocation',parts.map((x,i)=>'<span title="'+fields[i]+'" style="width:'+100*x/sum+'%">'+(x/sum>.085?fmt(100*x/sum)+'%':'')+'</span>').join(''));
+ show('bytes',parts.map((x,i)=>fields[i]+' — '+fmt(x)+' Б').join(' · '));
+ show('total','Разделов — '+p+'. Всего <b>'+fmt(sum/1048576,2)+' МиБ</b>, или <b>'+fmt(sum/n,2)+' байта на место</b>.');
+}
+changes('bitsF bitsN capacity val',memory);memory();
+const routes={A:0,B:0,C:1,D:2,E:3};
+let qs;
+function queues(text){
+ show('queues',qs.map((q,i)=>'<div class="flight"><b>Раздел '+(i+1)+'</b><span>'+(q.length?q.join(' → '):'свободен')+'</span></div>').join(''));
+ show('served',text+' Тактов до опустошения очередей — '+Math.max(...qs.map(q=>q.length))+'.');
+}
+function resetQ(){qs=[['A','B','A'],['C'],[],['E']];queues('A и B направляются в один раздел.')}
+buttons('arrivals',Object.keys(routes),k=>{const q=qs[routes[k]];if(q.length>=10)return queues('Для наглядности показано до 10 запросов на раздел.');q.push(k);queues('Добавлен '+k+'.')});
+click('serve',()=>{const out=qs.map(q=>q.shift()).filter(Boolean);queues(out.length?'Обслужены '+out.join(', ')+'.':'Запросов нет.')});click('queueReset',resetQ);resetQ();
+let users,cache,complete;
+function flight(){
+ show('flights',users.map((u,i)=>'<div class="flight"><b>Читатель '+(i+1)+'</b><span>'+u+'</span></div>').join(''));
+ show('flightResult','Обращений к хранилищу — <b>1</b>. В кэше '+cache+'. '+(complete?'Загрузка завершена.':'Лидер загружает версию 1 вне блокировки.'));
+ $('join').disabled=users.length>=8||complete;$('cancel').disabled=!users.includes('ждёт');
+ $('replace').disabled=complete||cache!=='пусто';$('resolve').disabled=$('fail').disabled=complete;
+}
+function resetF(){users=['загружает','ждёт','ждёт'];cache='пусто';complete=false;flight()}
+function finish(ok){
+ if(ok&&cache==='пусто')cache='версия 1';
+ users=users.map(v=>v==='отменил ожидание'?v:v==='получил версию 2'?v:ok?'получил версию 1':'получил ошибку');
+ complete=true;flight()
+}
+click('join',()=>{users.push(cache==='пусто'?'ждёт':'получил версию 2');flight()});
+click('cancel',()=>{users[users.lastIndexOf('ждёт')]='отменил ожидание';flight()});
+click('replace',()=>{cache='версия 2';flight()});click('resolve',()=>finish(true));click('fail',()=>finish(false));click('flightReset',resetF);resetF();
+</script></body></html>
