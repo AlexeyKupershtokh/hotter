@@ -11,16 +11,16 @@
 c.Set("visits", 42)
 visits, ok := c.GetIfPresent("visits")</pre>
 <a href="https://github.com/AlexeyKupershtokh/hotter#usage">API examples →</a></section>
-<section class="panel"><h2>31 traces, eight capacities each</h2>
+<section class="panel"><h2>40 traces, eight capacities each</h2>
 <p>Compare public Go APIs. Each cell averages cold-start hit ratios across all capacities and traces in a group.</p>
 SUMMARY_TABLE
-<p>Hotter uses its default settings. The two groups overlap because Mixed includes Corda and LOOP.</p>
-<p><a href="otter.html">9 Otter workloads →</a></p><p><a href="extra.html">22 additional workloads →</a></p>
+<p>Hotter uses its default settings. Mixed includes Corda and LOOP, which also appear separately.</p>
+<p><a href="otter.html">9 Otter workloads →</a></p><p><a href="extra.html">31 additional workloads →</a></p>
 <a href="measurements.html">All series and raw CSV →</a></section></div>
 <section class="prose" id="optimal-gap">
 <h2>Average gap to Optimal</h2>
 <p>Optimal knows which keys will be requested next. The gap is its hit rate minus each algorithm’s hit rate in percentage points (pp). Smaller gaps are better.</p>
-<p>Each of the 248 comparisons carries equal weight across 31 traces and eight capacities per trace.</p>
+<p>The mean gives equal weight to all 320 points across 40 traces and eight capacities per trace. The gap uses all 40 traces. Fido can retain extra entries pending eviction. See the <a href="measurements.html">measurement protocol</a>.</p>
 GAP_TABLE
 <details><summary>Gap by trace and dataset group (pp)</summary>
 <p>Each trace averages its eight capacities. Select a trace to see the individual measurements.</p>

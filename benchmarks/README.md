@@ -34,18 +34,24 @@ python benchmarks/site.py --run benchmarks/.work/full --out benchmarks/.work/ful
 | Suite | Measurements |
 | --- | --- |
 | `quick` | Generated Zipf, 8 capacities |
-| `api` | Public Hotter API across all 31 workloads |
+| `api` | Public Hotter API across the original 31 workloads |
 | `compare` | Hotter, Otter, Theine, Ristretto, Sturdyc, ARC, LRU and offline Optimal |
 | `speed` | Throughput and separate sampled latency passes with 1, 2, 4, 8 and 12 workers |
 | `memory` | Five retained heap measurements per size and implementation |
-| `all` | All 1,984 hit ratios, speed and memory |
+| `all` | The original 1,984 hit ratios, speed and memory |
 
 Use `--traces` with `api` or `compare` to select IDs in [grid.json](grid.json). Full runs process billions of events. Allow several GB of RAM and disk space and substantial time. Use `--jobs 1` to limit parallel replays. Avoid background load when measuring timing. The input cache is in `benchmarks/.work/data`. SHA-256 checks cover decoded little-endian uint64 IDs. Upstream changes and unavailable sources fail the run rather than substituting another trace.
+
+## Extend the hit-rate comparison
+
+The commands above cover the original 31 traces and eight series. The [comparison runner](comparison/README.md) adds five libraries to those 31 traces and runs all 13 series on [nine more streams](comparison/new.json). Together they give 4,160 points. The separate Fido reserve check stays outside the main tables.
+
+After the comparison run, use `python benchmarks/site.py --run ../results/hotter-comparison --out benchmarks/.work/extended` from the repository root. To update just the hit-rate snapshot, copy `otter.csv` and `extra.csv` from the preview's data folder into `docs/data/` and rebuild the site.
 
 ## Reading the results
 
 - [Public API](cmd/hitrate/main.go) uses GetIfPresent then Set on a miss. The published Hotter line uses the library defaults. The initial state is empty. Hash seeds and victim sampling are randomized. Each point is one observation and exact reproduction of the ratios is not expected.
-- [Inputs](inputs/) pin trace IDs, lengths, unique counts and checksums. The nine primary grids follow [Otter d280b15](https://github.com/maypok86/otter/tree/d280b153f762a84d38d6de9976dfbb33632eb008/benchmarks/simulator). Zipf uses seed 1. Corda and LOOP also appear separately. Additional grids use 1, 2, 3, 5, 7, 10, 15 and 20% of unique keys rounded down. The extra suite uses nine complete inputs and thirteen first-million prefixes. Inputs include [libCacheSim](https://github.com/1a1a11a/libCacheSim/tree/9fb64effd98517b3939f64b1da806be0ade518fa/data) and [CacheMon](https://github.com/cacheMon/cache_dataset) (CC BY 4.0). Only object IDs are decoded. Sizes and future-use hints are discarded.
+- [Inputs](inputs/) pin trace IDs, lengths, unique counts and checksums. The nine primary grids follow [Otter d280b15](https://github.com/maypok86/otter/tree/d280b153f762a84d38d6de9976dfbb33632eb008/benchmarks/simulator). Zipf uses seed 1. Corda and LOOP also appear separately. Additional grids use 1, 2, 3, 5, 7, 10, 15 and 20% of unique keys rounded down. The 31 additional workloads use eleven complete inputs and twenty first-million prefixes. Inputs include [libCacheSim](https://github.com/1a1a11a/libCacheSim/tree/9fb64effd98517b3939f64b1da806be0ade518fa/data) and [CacheMon](https://github.com/cacheMon/cache_dataset) (CC BY 4.0). Only object IDs are decoded. Sizes and future-use hints are discarded.
 - The isolated [lab](lab) uses Otter’s simulator import prefix to run its internal adapters unchanged from the pinned checkout. It is local to this benchmark and is not published as an Otter module. The offline optimal policy can bypass insertion. The default Otter executor is used for speed and heap, a synchronous one for hit ratios.
 - [Scaling code](lab/scaling_test.go) checks returned values. Timing passes rotate the policies four times. Latency is probed on one request per 16 in separate passes. For Windows amd64 the benchmark clock requires an invariant, synchronized TSC. Other platforms use Go monotonic time. The memory test compares HeapAlloc after two GCs before and after filling a fresh cache, with the cache kept live. This excludes separately allocated payload buffers.
 

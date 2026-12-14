@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hotter · Hit rate на 40 трассах</title>
+<style>{{css}}
+#overview{padding:21px 24px 16px;background:white;border:1px solid var(--rule);border-radius:14px;margin:12px 0 18px}
+#overview h1{margin-top:5px;font-size:30px}
+#overview table{font-size:15px;min-width:800px}
+#overview td{position:relative;font-variant-numeric:tabular-nums;padding:7px 12px}
+#overview th{padding:10px 12px}
+#overview td:nth-child(n+2):nth-child(-n+4){width:18%}
+#overview b{font-weight:550;position:relative}
+#overview .win b{font-weight:750}
+#overview i{display:inline-block;width:11px;height:11px;margin-right:10px;border-radius:2px}
+#overview tr:last-child td{border-top:1.5px solid #8195a6;font-style:italic}
+.meter{position:absolute;left:0;top:15%;bottom:15%;opacity:.18;border-radius:3px;max-width:100%}
+nav a.new{background:#e5f6ef;color:#075949}
+nav a.new.current{background:#c9ecde}
+#traces{scroll-margin:20px}
+.holder{max-height:490px}
+.holder thead th{position:sticky;top:0;z-index:2}
+.holder td:first-child{position:sticky;left:0;background:white;z-index:1}
+@media(max-width:650px){#overview{padding:12px}#overview h1{font-size:23px}}
+</style>
+<body><main>
+<div class="top"><a class="brand" href="#overview">Hotter</a><a href="#traces">Графики</a><a href="#method">Методика</a><a href="#think1">Новые трассы</a><button id="save">Скачать CSV</button></div>
+<section id="overview">
+<div class="strap">Hit rate · Go · 40 трасс × 8 ёмкостей</div>
+<h1>Как часто кэш возвращал запрошенный ключ</h1>
+<p>Среднее по всем точкам каждой группы. Все трассы имеют одинаковый вес. Чем выше hit rate, тем лучше.</p>
+<div class="scroll"><table><thead><tr><th>Алгоритм</th><th>Исходные 31</th><th>Новые 9</th><th>Все 40</th><th>До Optimal, п. п.</th><th>Победы из 320</th></tr></thead><tbody>{{rows}}</tbody></table></div>
+<p>Победа означает строго лучший результат среди 12 онлайн-алгоритмов при данной ёмкости. Ничьи не учитываются.<br>Optimal знает будущие обращения. Для Fido указана штатная ёмкость без вычета резерва. Ниже есть отдельная проверка.</p>
+</section>
+<details><summary>Средний hit rate по каждой трассе и победители</summary><div class="scroll holder"><table><thead><tr><th>Трасса</th><th>Лидер</th>{{traceHeads}}</tr></thead><tbody>{{traceRows}}</tbody></table></div></details>
+<details id="method" open><summary>Условия сравнения и источники</summary>
+<p>Для исходных 31 трассы пять новых реализаций прошли ту же сетку из 248 точек. Восемь прежних серий взяты из таблиц Hotter на ревизии 1a678b7. На девяти дополнительных трассах все серии измерены заново. Ещё по одному запуску на каждой точке пришлось на проверку резерва Fido. Один холодный старт на точку, значения uint64, вставка при промахе. Повторный запуск может дать другие результаты из-за случайного хеширования и семплирования. Доли попаданий считаются по запросам, размер объектов игнорируется.</p>
+<p><a href="https://github.com/floatdrop/evict/tree/v0.5.0">Evict v0.5.0</a> даёт TinyLFU, S3-FIFO и SIEVE. <a href="https://github.com/codeGROOVE-dev/fido/tree/v1.11.0">Fido v1.11.0</a> использует вариант S3-FIFO. Для 2Q взят <a href="https://github.com/hashicorp/golang-lru/tree/v2.0.7">HashiCorp v2.0.7</a>. Настройки библиотек по умолчанию, GOMAXPROCS=2 для новых прогонов. <a id="src">Конфигурация Otter</a> · <a id="docs">Исходные графики Otter</a>.</p>
+<p><b>Проверка Fido.</b> Помимо заданного лимита N библиотека может вернуть до max(8, ⌊N / 768⌋) отложенных значений. У Fido-limited сумма лимита и максимального резерва укладывается в бюджет. Среднее этого варианта равно {{limited}}%. Разница штатной версии с ним составляет {{reserve}} п. п. Максимум по модулю равен {{maximum}} п. п. на {{mt}} при ёмкости {{mc}}. Изменение N влияет и на внутренние очереди. При замене штатной версии на ограниченную у Fido будет {{limitedWins}} строгих побед, у Hotter — {{hotWins}}. Проверка не входит в основной рейтинг.</p>
+<p><b>Новые данные</b> взяты из <a href="https://github.com/cacheMon/cache_dataset">CacheMon</a> (CC BY 4.0). У ThinkAhead C2 и C3 взяты полные потоки из 840 814 и 914 240 запросов. У остальных семи взят первый миллион запросов. Ёмкости равны 1, 2, 3, 5, 7, 10, 15 и 20% от числа разных ключей с округлением вниз. Девять первых графиков повторяют сетку Otter. Остальные 22 исходные трассы используют ту же процентную сетку, что и новые. Mixed содержит Corda, LOOP и снова Corda.</p>
+<details><summary>Ссылки на исходные файлы новых трасс, включая крупные архивы</summary><p>{{links}}</p></details></details>
+<header id="traces"><div><h1>Hit rate по ёмкости</h1><p id="subtitle"></p></div><a href="#overview">К сводке ↑</a></header>
+<p>Зелёным отмечены новые трассы. Легенда переключает линии на всех графиках. Выберите точку для точных значений или включите разницу в процентных пунктах.</p>
+<nav aria-label="Трассы"></nav>
+<div class="tools"><div class="buttons"><button data-preset="all">Все 13</button><button data-preset="fresh">Hotter, Otter и пять новых</button><button data-preset="orig">Исходные 8</button><button data-preset="top">Hotter, Otter, TinyLFU, Optimal</button><button data-preset="wr">Hotter и Otter</button><button data-preset="reserve">Резерв Fido</button></div>
+<div class="line"><label><input id="delta" type="checkbox"> Δ, п. п. к</label><select aria-label="База" id="baseline">{{options}}</select></div></div>
+<div id="charts"></div><a href="#overview">К сводке ↑</a></main>

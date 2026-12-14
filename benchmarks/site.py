@@ -49,7 +49,10 @@ def load_csv(path):
 
 
 lines = {"Otter": "#5470c6", "Hotter": "#df4f16"}
-if args.run and not any(
+extended = args.run and (args.run / "original.csv").is_file()
+if extended and not (args.run / "extra.csv").is_file():
+    cli.error("the comparison run also needs extra.csv")
+if args.run and not extended and not any(
     (args.run / f).is_file() for f in ("hotter.csv", "baseline.csv", "scaling.csv", "heap.csv")
 ):
     cli.error("no replay results found in --run")
@@ -151,8 +154,23 @@ names.update(
     )
 )
 extents = {t: grid[t]["extent"] for t in more}
-series = "otter theine ristretto sturdyc arc lru optimal Hotter".split()
-colors = dict(zip(series, "5470c6 91cc75 fac858 ee6666 ea7ccc 9a60b4 6e7074 e14b0c".split()))
+original = main + more
+additional = json.loads((base / "comparison" / "new.json").read_text(encoding="utf-8"))
+if grid.keys() & additional.keys():
+    raise ValueError("Duplicate trace ID")
+for t, spec in additional.items():
+    names[t] = spec["name"]
+    extents[t] = "prefix" if spec["requests"] == 1_000_000 else "full"
+grid.update(additional)
+groups = [
+    ("Otter grid (9)", main),
+    ("Earlier extras (22)", more),
+    ("New (9)", list(additional)),
+    ("All 40", list(grid)),
+]
+more = more + list(additional)
+series = "otter theine ristretto sturdyc arc lru optimal tinylfu s3-fifo sieve fido 2q Hotter".split()
+colors = dict(zip(series, "5470c6 91cc75 fac858 ee6666 ea7ccc 9a60b4 6e7074 00827e 0062a1 855320 bd1668 394650 e14b0c".split()))
 labels = {
     "otter": "Otter",
     "theine": "Theine",
@@ -161,6 +179,11 @@ labels = {
     "arc": "ARC",
     "lru": "LRU",
     "optimal": "Optimal",
+    "tinylfu": "TinyLFU",
+    "s3-fifo": "S3-FIFO",
+    "sieve": "SIEVE",
+    "fido": "Fido",
+    "2q": "2Q",
 }
 
 
@@ -190,16 +213,25 @@ for f, traces in [("otter.csv", main), ("extra.csv", more)]:
     if {t for t, c, p in batch} != set(traces):
         raise ValueError(f"Unexpected traces in {f}")
     obs.update(batch)
+if extended:
+    for f, ts, ps in [
+        ("original.csv", original, ["tinylfu", "s3-fifo", "sieve", "fido", "2q"]),
+        ("extra.csv", additional, series),
+    ]:
+        batch = observations(load_csv(args.run / f))
+        if batch.keys() != {(t, c, p) for t in ts for c in grid[t]["caps"] for p in ps}:
+            raise ValueError(f"Incomplete comparison in {f}")
+        obs.update(batch)
 if args.run:
     for f in ["hotter.csv", "baseline.csv"]:
         if (args.run / f).exists():
             obs.update(observations(load_csv(args.run / f)))
 if (
-    len(grid) != 31
+    len(grid) != 40
     or any(len(g["caps"]) != 8 or len(set(g["caps"])) != 8 for g in grid.values())
-    or len(obs) != 1984
+    or len(obs) != len(grid) * 8 * len(series)
 ):
-    raise ValueError(f"Expected 31 traces × 8 capacities × 8 policies, found {len(obs)} points")
+    raise ValueError(f"Expected 40 traces × 8 capacities × 13 policies, found {len(obs)} points")
 
 
 def gallery(key, traces, ps):
@@ -255,7 +287,7 @@ def gallery(key, traces, ps):
     )
     heading = "Additional datasets" if extra else "Otter simulator traces"
     note = (
-        "Eight capacities at 1, 2, 3, 5, 7, 10, 15 and 20% of unique keys, rounded down. Nine full inputs and thirteen prefixes. Corda and LOOP also form Mixed. Optimal is an offline upper bound."
+        "Eight capacities at 1, 2, 3, 5, 7, 10, 15 and 20% of unique keys, rounded down. Eleven full inputs and twenty first-million prefixes. Corda and LOOP also form Mixed. Optimal is an offline upper bound."
         if extra
         else "The eight original capacities for each Otter trace, in slots. Mixed runs Corda, LOOP and Corda again without resetting the cache. Zipf uses seed 1. Optimal is an offline upper bound."
     )
@@ -267,7 +299,7 @@ def gallery(key, traces, ps):
 <nav aria-label="Traces"></nav>
 <div class="tools"><div class="buttons"><button data-preset="all">All {len(ps)}</button><button data-preset="orig">Original seven</button><button data-preset="wr">Otter + Hotter</button></div>
 <div class="line"><label><input id="delta" type="checkbox"> Difference in pp vs</label><select aria-label="Reference" id="baseline">{opts}</select></div></div>
-<div id="charts"></div><p>Each point is one cold start with equal entry limits. Hover or tap a capacity to inspect its hit ratio. Toggle a series in any legend to update every plot. Random sampling can change results on replay. The tables highlight the best online hit ratio.</p>
+<div id="charts"></div><p>Each point is one cold start at the requested capacity. Fido can serve additional pending evictions. See the protocol below. Hover or tap a capacity to inspect its hit ratio. Toggle a series in any legend to update every plot. Random sampling can change results on replay. The tables highlight the best online hit ratio.</p>
 <p><a id="src">Otter configs</a> · <a id="docs">Original charts</a> · <a href="measurements.html">Data and protocol</a></p>""",
         script,
     )
@@ -386,7 +418,7 @@ def summary(ts):
 
 columns = ["Traces", "Otter", "Hotter"]
 summaryTable = table(
-    columns, [[text, *summary(ts)] for text, ts in [("Otter grid", main), ("Additional", more)]]
+    columns, [[text, *summary(ts)] for text, ts in groups]
 )
 
 
@@ -403,16 +435,18 @@ def optimal_tables():
     # Every policy uses the same grid, so subtracting unrounded means gives
     # the mean of the paired differences, regardless of trace length.
     overall = table(
-        ["Algorithm", "Mean hit rate", "Gap (pp)"],
+        ["Algorithm", "Original 31", "New 9", "Mean hit rate", "Gap (pp)"],
         [
             [
                 labels.get(p, p),
+                f"{mean_hit_rate(original, p):.3f}%",
+                f"{mean_hit_rate(additional, p):.3f}%",
                 f"{rates[p]:.3f}%",
                 f"<strong>{rates['optimal'] - rates[p]:.3f}</strong>",
             ]
             for p in policies
         ]
-        + [["Optimal", f"{rates['optimal']:.3f}%", "0.000"]],
+        + [["Optimal", f"{mean_hit_rate(original, 'optimal'):.3f}%", f"{mean_hit_rate(additional, 'optimal'):.3f}%", f"{rates['optimal']:.3f}%", "0.000"]],
     )
 
     def gap_row(title, group):
@@ -421,7 +455,7 @@ def optimal_tables():
 
     breakdown = table(
         ["Traces", *(labels.get(p, p) for p in policies)],
-        [gap_row("Otter grid", main), gap_row("Additional", more)]
+        [gap_row(name, ts) for name, ts in groups]
         + [gap_row(trace_link(t), [t]) for t in traces],
     )
     return overall, breakdown
@@ -429,13 +463,17 @@ def optimal_tables():
 
 page(
     "measurements",
-    """<h1>Measurements</h1><p class="intro">Equal weight per capacity and trace. Hit ratios use the public libraries on the same input at equal entry limits. One cold run per point. Small differences may change across runs.</p>
+    """<h1>Measurements</h1><p class="intro">Equal weight per capacity and trace. Hit ratios use the public libraries on the same input at the requested capacities. One cold run per point. Small differences may change across runs.</p>
 <section class="prose"><h2>Public API results</h2>"""
     + summaryTable
     + "<br>"
-    + table(columns, [[trace_link(t), *summary([t])] for t in main + more])
+    + table(["Trace", *(labels.get(p, p) for p in series)], [
+        [trace_link(t), *(f"{mean_hit_rate([t], p):.3f}%" for p in series)] for t in main + more
+    ])
     + """<p><a href="data/otter.csv">Otter grid</a> · <a href="data/extra.csv">Extra datasets</a></p></section>
 <section class="prose"><h2>Protocol and provenance</h2><p>We call GetIfPresent and insert on a miss. Hotter uses the public API with default settings. Otter uses the original simulator adapter with a synchronous executor, adaptive W-TinyLFU and initial capacity equal to the limit. The benchmark counts requests, ignoring object size and future-use hints. Only Optimal looks ahead. It can skip an insertion if every cached key will be needed sooner.</p>
+<p>The original 31 traces retain the earlier eight series. We ran five more implementations on those traces and all 13 series on the nine new ones. <a href="https://github.com/floatdrop/evict/tree/v0.5.0">Evict v0.5.0</a> provides TinyLFU, S3-FIFO and SIEVE. The other two are <a href="https://github.com/codeGROOVE-dev/fido/tree/v1.11.0">Fido v1.11.0</a> and <a href="https://github.com/hashicorp/golang-lru/tree/v2.0.7">HashiCorp 2Q v2.0.7</a>. All five use default settings apart from capacity.</p>
+<p>Fido can still serve up to max(8, floor(capacity / 768)) entries from its <a href="https://github.com/codeGROOVE-dev/fido/blob/v1.11.0/s3fifo.go#L429-L432">pending eviction buffer</a>. This matters most at small capacities. The <a href="https://github.com/AlexeyKupershtokh/hotter/tree/main/benchmarks/comparison">comparison runner</a> includes a separate check that counts this buffer against the limit.</p>
 <p>Each series uses the same keys in the same order. Randomized hashes and sampling can change admission decisions. Capacity labels follow Otter’s equally spaced categories.</p>
 <p>Inputs come from <a href="https://github.com/maypok86/otter/tree/d280b153f762a84d38d6de9976dfbb33632eb008/benchmarks/simulator">Otter</a>, <a href="https://github.com/1a1a11a/libCacheSim/tree/9fb64effd98517b3939f64b1da806be0ade518fa/data">libCacheSim</a> and <a href="https://github.com/cacheMon/cache_dataset">CacheMon</a> (CC BY 4.0). The runner decodes object IDs and truncates selected streams to their first million requests. The traces remain with their providers.</p>
 <h2>Download the measurements</h2><p><a href="data/otter.csv">Original capacities</a> · <a href="data/extra.csv">Additional workloads</a> · <a href="data/scaling.csv">Timings</a> · <a href="data/pooled.csv">Latency passes</a> · <a href="data/heap.csv">Heap samples</a></p>

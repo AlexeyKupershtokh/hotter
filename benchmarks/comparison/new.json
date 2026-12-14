@@ -1,0 +1,155 @@
+{
+  "think1": {
+    "name": "ThinkAhead C1",
+    "url": "https://s3.amazonaws.com/cache-datasets/cache_dataset_oracleGeneral/2026-alibaba-thinkahead/c1.oracleGeneral.zst",
+    "requests": 1000000,
+    "distinct": 894758,
+    "caps": [
+      8947,
+      17895,
+      26842,
+      44737,
+      62633,
+      89475,
+      134213,
+      178951
+    ],
+    "u64le_sha256": "9815f593606bd2d6ec53c6527df0b71ad32239f0681be82a00824adb43af55a3"
+  },
+  "think2": {
+    "name": "ThinkAhead C2",
+    "url": "https://s3.amazonaws.com/cache-datasets/cache_dataset_oracleGeneral/2026-alibaba-thinkahead/c2.oracleGeneral.zst",
+    "requests": 840814,
+    "distinct": 691724,
+    "caps": [
+      6917,
+      13834,
+      20751,
+      34586,
+      48420,
+      69172,
+      103758,
+      138344
+    ],
+    "u64le_sha256": "d5280f79446960b16e2f15ced5f953f47aac2b79b7c2c02e8bfc29dc1235c7ad"
+  },
+  "think3": {
+    "name": "ThinkAhead C3",
+    "url": "https://s3.amazonaws.com/cache-datasets/cache_dataset_oracleGeneral/2026-alibaba-thinkahead/c3.oracleGeneral.zst",
+    "requests": 914240,
+    "distinct": 718870,
+    "caps": [
+      7188,
+      14377,
+      21566,
+      35943,
+      50320,
+      71887,
+      107830,
+      143774
+    ],
+    "u64le_sha256": "350e29ef24f3c02da73f803eae396ec46dc24cec3b624285071671295e12b4d7"
+  },
+  "kv24": {
+    "name": "Meta KV \u00b7 Jan 2024",
+    "url": "https://s3.amazonaws.com/cache-datasets/cache_dataset_oracleGeneral/2022_metaKV/202401_kv_traces_all_sort.csv.oracleGeneral.zst",
+    "requests": 1000000,
+    "distinct": 229511,
+    "caps": [
+      2295,
+      4590,
+      6885,
+      11475,
+      16065,
+      22951,
+      34426,
+      45902
+    ],
+    "u64le_sha256": "caae49f4548e5006a5b4ce3013ee7cefdd8fb94f22654e59168ffdeb56c5bfd9"
+  },
+  "wiki16": {
+    "name": "Wikipedia \u00b7 2016u",
+    "url": "https://s3.amazonaws.com/cache-datasets/cache_dataset_oracleGeneral/2019_wiki/wiki_2016u.oracleGeneral.zst",
+    "requests": 1000000,
+    "distinct": 406817,
+    "caps": [
+      4068,
+      8136,
+      12204,
+      20340,
+      28477,
+      40681,
+      61022,
+      81363
+    ],
+    "u64le_sha256": "5d5860f5adf665c938d85199d72b7e118fe91f471f5cd37ad4897e64aa4fab61"
+  },
+  "msrproxy": {
+    "name": "MSR \u00b7 PRXY 0",
+    "url": "https://s3.amazonaws.com/cache-datasets/cache_dataset_oracleGeneral/2007_msr/msr_prxy_0.oracleGeneral.zst",
+    "requests": 1000000,
+    "distinct": 34085,
+    "caps": [
+      340,
+      681,
+      1022,
+      1704,
+      2385,
+      3408,
+      5112,
+      6817
+    ],
+    "u64le_sha256": "f716cbd9406deaac9dd761b6f08cf0518e3576721cb9ecaa2dfb5d15d610a67e"
+  },
+  "msrusr": {
+    "name": "MSR \u00b7 USR 1",
+    "url": "https://s3.amazonaws.com/cache-datasets/cache_dataset_oracleGeneral/2007_msr/msr_usr_1.oracleGeneral.zst",
+    "requests": 1000000,
+    "distinct": 862340,
+    "caps": [
+      8623,
+      17246,
+      25870,
+      43117,
+      60363,
+      86234,
+      129351,
+      172468
+    ],
+    "u64le_sha256": "90c3bf4fafb5000d6536c505d90acdf397f1f2f013538baa89758ffcae77afd0"
+  },
+  "rnha": {
+    "name": "Meta CDN \u00b7 RNHA",
+    "url": "https://s3.amazonaws.com/cache-datasets/cache_dataset_oracleGeneral/2022_metaCDN/meta_rnha.oracleGeneral.zst",
+    "requests": 1000000,
+    "distinct": 608143,
+    "caps": [
+      6081,
+      12162,
+      18244,
+      30407,
+      42570,
+      60814,
+      91221,
+      121628
+    ],
+    "u64le_sha256": "0519030ce8cf6272d2a04351a51de86cac03c011584db0875f11e1b7ee1f33d4"
+  },
+  "tw1": {
+    "name": "Twitter \u00b7 Cluster 1",
+    "url": "https://s3.amazonaws.com/cache-datasets/cache_dataset_oracleGeneral/2020_twitter/cluster1.oracleGeneral.sample10.zst",
+    "requests": 1000000,
+    "distinct": 1749,
+    "caps": [
+      17,
+      34,
+      52,
+      87,
+      122,
+      174,
+      262,
+      349
+    ],
+    "u64le_sha256": "ce99b8deddc0ccaeabde83a5260441a4314861207f99d2427c55349591b1a983"
+  }
+}
