@@ -79,7 +79,7 @@ function draw(card){
  for(const i of order){
   if(!selected.has(i))continue;
   const c=P[i].color,points=xs.map((x,j)=>[x,y(value(t,i,j))]);
-  const dash={"S3-FIFO":"6 3",SIEVE:"3 3",VoteCache:"5 3"}[P[i].id];
+  const dash=P[i].id==="optimal"?"6 3":"";
   out+='<g data-line="'+i+'"><polyline points="'+points.map(pair=>pair.join(",")).join(" ")+'" fill="none" stroke="'+c+'" stroke-width="'+widthOf(i)+'"'+(dash?' stroke-dasharray="'+dash+'"':"")+'/>';
   for(const [x,v] of points){
    if(P[i].id==="Hotter")out+='<circle cx="'+x+'" cy="'+v+'" r="4.3" fill="'+c+'" stroke="white" stroke-width="1"/>';

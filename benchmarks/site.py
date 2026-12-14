@@ -67,8 +67,8 @@ if set(grid)!=set(main+more):raise ValueError("trace set mismatch")
 names=dict(zip(main,"Zipf S3 DS1 P8 Glimpse OLTP Scarab Mixed P3".split()))
 names.update(dict(zip(more,["Alibaba 119","Tencent 10011","CloudPhysics W87","Twitter 10","Meta CDN","Meta KV","MSR proj1","Meta Storage 3","MSR prn1","MSR proj0","Meta Storage 2","Wikipedia U","Tencent Photo 2","MSR hm0","MSR prn0","Meta Storage 1","Wikipedia T","Tencent Photo 1","Twitter 52","CloudPhysics IO","Corda","LOOP"])))
 extents={r["trace"]:r["extent"] for r in rows("smooth/extra/summary.csv")}
-series="otter theine ristretto sturdyc arc lru optimal SIEVE S3-FIFO VoteCache Hotter".split()
-colors=dict(zip(series,"5470c6 91cc75 fac858 ee6666 ea7ccc 9a60b4 6e7074 91813d 2f4554 a44277 e14b0c".split()))
+series="otter theine ristretto sturdyc arc lru optimal Hotter".split()
+colors=dict(zip(series,"5470c6 91cc75 fac858 ee6666 ea7ccc 9a60b4 6e7074 e14b0c".split()))
 labels={"otter":"Otter","theine":"Theine","ristretto":"Ristretto","sturdyc":"Sturdyc","arc":"ARC","lru":"LRU","optimal":"Optimal"}
 obs={}
 for path in ["smooth/runs.csv","smooth/extra/runs.csv","hotter.csv"]:
@@ -104,7 +104,7 @@ def gallery(key,traces,ps):
 <p><a id="src">Otter configs</a> · <a id="docs">Original charts</a> · <a href="measurements.html">Data and protocol</a></p>''',script)
 
 gallery("otter",main,series)
-gallery("extra",more,"otter SIEVE Hotter".split())
+gallery("extra",more,"otter Hotter".split())
 
 # Throughput uses pooled wall time within each pass. Percentiles use latency passes.
 rates=defaultdict(list)
