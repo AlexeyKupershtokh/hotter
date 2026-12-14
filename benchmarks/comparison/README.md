@@ -1,6 +1,6 @@
 # Hit rate on 40 traces
 
-This isolated module adds [Evict](https://github.com/floatdrop/evict/tree/v0.5.0) policies Evict/TinyLFU, S3-FIFO and SIEVE, [Fido](https://github.com/codeGROOVE-dev/fido/tree/v1.11.0) and [HashiCorp 2Q](https://github.com/hashicorp/golang-lru/tree/v2.0.7). It only measures hit rate. The module path lets Go reuse the internal Otter simulator adapters from the project's pinned checkout.
+This isolated module adds [Evict](https://github.com/floatdrop/evict/tree/v0.5.0) policies Evict/TinyLFU, Evict/S3-FIFO and SIEVE, [Fido](https://github.com/codeGROOVE-dev/fido/tree/v1.11.0) and [HashiCorp 2Q](https://github.com/hashicorp/golang-lru/tree/v2.0.7). It only measures hit rate. The module path lets Go reuse the internal Otter simulator adapters from the project's pinned checkout.
 
 ## Reproduce
 

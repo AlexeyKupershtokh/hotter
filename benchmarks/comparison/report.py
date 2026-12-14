@@ -44,14 +44,14 @@ hot = d["series"].pop()
 
 # Existing replay logs use short adapter names.
 def display_name(policy):
-    return "Evict/TinyLFU" if policy == "TinyLFU" else policy
+    return f"Evict/{policy}" if policy in ("TinyLFU", "S3-FIFO") else policy
 
 
 candidates = [display_name(p) for p in new]
 check = "Fido-limited"
 extraColors = {
     "Evict/TinyLFU": "#00827e",
-    "S3-FIFO": "#0062a1",
+    "Evict/S3-FIFO": "#0062a1",
     "SIEVE": "#855320",
     "Fido": "#bd1668",
     "2Q": "#394650",

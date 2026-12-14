@@ -19,7 +19,8 @@ with sync_playwright() as pw:
     assert page.locator("article").count() == 40
     assert page.locator("nav a.new").count() == 9
     assert page.locator("article .trace-note a[href]").count() == 40
-    assert page.locator("article .legend button", has_text="Evict/TinyLFU").count() == 40
+    for label in ("Evict/TinyLFU", "Evict/S3-FIFO"):
+        assert page.locator("article .legend button", has_text=label).count() == 40
     assert page.locator("article [data-line]").count() == 520
     assert page.locator("article [data-pos]").count() == 320
     print(page.locator("#subtitle").inner_text())
@@ -57,7 +58,12 @@ with sync_playwright() as pw:
     with page.expect_download() as ev:
         page.locator("#ds1 .export").click()
     svg = ev.value.path().read_text(encoding="utf-8")
-    assert "<polyline" in svg and "Evict/TinyLFU" in svg and "ERP" in svg
+    assert (
+        "<polyline" in svg
+        and "Evict/TinyLFU" in svg
+        and "Evict/S3-FIFO" in svg
+        and "ERP" in svg
+    )
     page.set_viewport_size({"width": 370, "height": 780})
     page.wait_for_timeout(200)
     print("Mobile width", page.evaluate("document.documentElement.scrollWidth"))
