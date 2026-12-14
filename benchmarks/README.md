@@ -18,7 +18,7 @@ python benchmarks/replay.py quick --output benchmarks/.work/zipf
 python benchmarks/site.py --run benchmarks/.work/zipf --out benchmarks/.work/preview
 ```
 
-Open `benchmarks/.work/preview/otter.html#zipf`. This replaces just 24 Zipf points in a local copy. No external trace or Python package is needed. Use a new output directory for each run. Each chart uses the published rows for cells outside the selected replay.
+Open `benchmarks/.work/preview/otter.html#zipf`. This refreshes the eight displayed Hotter points for Zipf in a local copy. No external trace or Python package is needed. Use a new output directory for each run. Each chart uses the published rows for cells outside the selected replay.
 
 ## Replay the comparisons
 
@@ -33,9 +33,9 @@ python benchmarks/site.py --run benchmarks/.work/full --out benchmarks/.work/ful
 
 | Suite | Measurements |
 | --- | --- |
-| `quick` | Generated Zipf, 8 capacities, 3 public Hotter configurations |
-| `api` | 744 public Hotter points across 31 workloads |
-| `compare` | Public API plus 2,208 policy and library reference points |
+| `quick` | Generated Zipf, 8 capacities |
+| `api` | Public Hotter API across all 31 workloads |
+| `compare` | Hotter and the reference implementations |
 | `speed` | Throughput and separate sampled latency passes with 1, 2, 4, 8 and 12 workers |
 | `memory` | Five retained heap measurements per size and implementation |
 | `repeats` | Repeated policy simulations on Mixed, P3, Glimpse and DS1 |
@@ -45,8 +45,8 @@ Use `--traces` with `api` or `compare` to select IDs in [grid.json](grid.json). 
 
 ## Reading the results
 
-- [Public API](cmd/hitrate/main.go) uses GetIfPresent then Set on a miss. Hotter is the default sharded Lite+ configuration. One and SmoothAPI use one shard. The initial state is empty. Hash seeds and victim sampling are randomized. Each point is one observation and exact reproduction of the ratios is not expected.
+- [Public API](cmd/hitrate/main.go) uses GetIfPresent then Set on a miss. The published Hotter line uses the library defaults. The initial state is empty. Hash seeds and victim sampling are randomized. Each point is one observation and exact reproduction of the ratios is not expected.
 - [Inputs](inputs/) pin trace IDs, lengths, unique counts and checksums. The nine primary grids follow [Otter d280b15](https://github.com/maypok86/otter/tree/d280b153f762a84d38d6de9976dfbb33632eb008/benchmarks/simulator). Zipf uses seed 1. Corda and LOOP also appear separately. Additional grids use 1, 2, 3, 5, 7, 10, 15 and 20% of unique keys rounded down. The extra suite uses nine complete inputs and thirteen first-million prefixes. Inputs include [libCacheSim](https://github.com/1a1a11a/libCacheSim/tree/9fb64effd98517b3939f64b1da806be0ade518fa/data) and [CacheMon](https://github.com/cacheMon/cache_dataset) (CC BY 4.0). Only object IDs are decoded. Sizes and future-use hints are discarded.
-- The isolated [lab](lab) uses Otter’s simulator import prefix to run its internal adapters unchanged from the pinned checkout. It is local to this benchmark and is not published as an Otter module. The offline optimal policy can bypass insertion. WaitRank simulations use deterministic input and sampling seeds. The default Otter executor is used for speed and heap, a synchronous one for hit ratios.
+- The isolated [lab](lab) uses Otter’s simulator import prefix to run its internal adapters unchanged from the pinned checkout. It is local to this benchmark and is not published as an Otter module. The offline optimal policy can bypass insertion.  The default Otter executor is used for speed and heap, a synchronous one for hit ratios.
 - [Scaling code](lab/scaling_test.go) checks returned values. Timing passes rotate the policies four times. Latency is probed on one request per 16 in separate passes. For Windows amd64 the benchmark clock requires an invariant, synchronized TSC. Other platforms use Go monotonic time. The memory test compares HeapAlloc after two GCs before and after filling a fresh cache, with the cache kept live. This excludes separately allocated payload buffers.
-- The original CSV archive includes early prototypes, tuning and superseded summaries. The commands reproduce the current chart suites, not every exploratory experiment. The historical repeat file omits DS1 seed 1, which is in `smooth/fresh/runs.csv`. The current repeat command includes all seeds. The HTML generator reads raw integer hits and primary timing and heap observations. Archived derived CSVs are retained for provenance.
+- The original CSV archive includes early prototypes, tuning and superseded summaries. The commands reproduce the current chart suites, not every exploratory experiment. Additional research series remain in the [raw archive](archive) and are omitted from the public comparison. The HTML generator reads raw integer hits and primary timing and heap observations. The generator always reads from the archive and writes the public selection to docs/data. Archived derived CSVs are retained for provenance.

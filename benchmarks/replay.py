@@ -95,7 +95,7 @@ def build():
 
 def comparisons(exe,dest,names,jobs):
     for path in ["smooth/runs.csv","smooth/extra/runs.csv"]:
-        with (here.parent/"docs/data"/path).open() as f:
+        with (here/"archive"/path).open() as f:
             tasks=[(r["trace"],r["policy"],r["capacity"]) for r in csv.DictReader(f) if r["trace"] in names]
         if not tasks: continue
         def cell(task):

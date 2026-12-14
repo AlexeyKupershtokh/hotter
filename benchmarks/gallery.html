@@ -8,10 +8,9 @@ const whole=x=>fmt(x,0);
 const url="https://github.com/maypok86/otter/tree/"+D.revision;
 $("src").href=url+"/benchmarks/simulator/configs";$("docs").href=url+"/docs/results/hit-ratio";
 $("subtitle").textContent=D.traces.length+" traces · 8 capacities each · "+P.length+" series · "+whole(D.traces.length*P.length*8)+" measurements";
-const api=all.slice(-3);
-const presets={all,orig:D.extra?[0,...all.slice(1,6)]:all.slice(0,7),wr:[0,...api],trio:[0,all.length-1,all.length-3]};
+const presets={all,orig:all.slice(0,7),wr:[0,all.length-1]};
 const order=all;
-const widthOf=i=>({Hotter:3.6,SmoothAPI:3.1,One:2.8,Smooth:2.6,Adaptive:3.1,LitePlus:2.8,WaitRank2:2.8}[P[i].id]||2);
+const widthOf=i=>P[i].id==="Hotter"?3.6:2;
 const reference=()=>Number($("baseline")?.value||0);
 let selected=new Set(all);
 const charts=[];
@@ -80,13 +79,10 @@ function draw(card){
  for(const i of order){
   if(!selected.has(i))continue;
   const c=P[i].color,points=xs.map((x,j)=>[x,y(value(t,i,j))]);
-  const dash={9:"6 3",10:"3 3",11:"5 3",12:"7 3",13:"2 3"}[i];
+  const dash={"S3-FIFO":"6 3",SIEVE:"3 3",VoteCache:"5 3"}[P[i].id];
   out+='<g data-line="'+i+'"><polyline points="'+points.map(pair=>pair.join(",")).join(" ")+'" fill="none" stroke="'+c+'" stroke-width="'+widthOf(i)+'"'+(dash?' stroke-dasharray="'+dash+'"':"")+'/>';
   for(const [x,v] of points){
    if(P[i].id==="Hotter")out+='<circle cx="'+x+'" cy="'+v+'" r="4.3" fill="'+c+'" stroke="white" stroke-width="1"/>';
-   else if(P[i].id==="Adaptive")out+='<path d="M'+x+" "+(v-5)+'l5 5 -5 5 -5 -5Z" fill="'+c+'" stroke="white" stroke-width="1"/>';
-   else if(P[i].id==="LitePlus")out+='<rect x="'+(x-3.1)+'" y="'+(v-3.1)+'" width="6.2" height="6.2" fill="'+c+'"/>';
-   else if(P[i].id==="WaitRank2")out+='<path d="M'+x+" "+(v-4.5)+'l4.4 8h-8.8Z" fill="'+c+'"/>';
    else out+='<circle cx="'+x+'" cy="'+v+'" r="2.6" fill="white" stroke="'+c+'" stroke-width="1.3"/>';
   }
   out+='</g>';

@@ -1,5 +1,4 @@
-// Package hotter provides a bounded concurrent cache with WaitRank Lite+,
-// its Adaptive and Smooth variants, and WaitRank v2 eviction policies.
+// Package hotter provides a bounded concurrent cache with WaitRank eviction.
 //
 // Each shard owns its policy, keys, values and mutex. A lookup that finds a
 // key updates its history synchronously. A failed lookup records no event
@@ -23,9 +22,9 @@ const (
 	LitePlus Policy = iota
 	// WaitRankV2 uses four-bit counters and independent victim samples.
 	WaitRankV2
-	// Adaptive uses the Lite+ layout and protects residents during long loops.
+	// Adaptive protects residents during long loops.
 	Adaptive
-	// Smooth continuously adjusts protection using concentration and saturation.
+	// Adjust protection continuously using concentration and saturation.
 	Smooth
 )
 
@@ -34,7 +33,6 @@ type Options[K comparable, V any] struct {
 	// MaximumSize is the total number of entries, divided evenly across shards.
 	MaximumSize int
 	// Shards defaults to one per 1024 slots, at least one and at most 64.
-	// Set to one for a single global eviction policy.
 	Shards int
 	// Policy defaults to LitePlus.
 	Policy Policy

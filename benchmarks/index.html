@@ -1,24 +1,23 @@
 <div class="hero"><div class="strap">Hotter &nbsp; / &nbsp; An in-memory cache for Go</div>
 <h1>Keep your hot data <span>hotter.</span></h1>
-<p class="intro">A bounded, concurrent cache with compact storage and four WaitRank eviction policies. Inspired by the brilliant <a href="https://github.com/maypok86/otter">Otter</a> library by Alexey Mayshev and contributors.</p>
+<p class="intro">A bounded, concurrent cache with compact storage and WaitRank eviction. Inspired by the brilliant <a href="https://github.com/maypok86/otter">Otter</a> library by Alexey Mayshev and contributors.</p>
 <a class="call" href="otter.html">Explore hit ratios →</a> &nbsp; <a href="guide.html">How WaitRank works</a></div>
 <div class="split">
-<section class="panel"><h2>Start with the default</h2><p>Go 1.24+ · 64-bit · standard library only</p>
+<section class="panel"><h2>Get started</h2><p>Go 1.24+ · 64-bit · standard library only</p>
 <pre>go get github.com/AlexeyKupershtokh/hotter@main</pre>
 <pre>c := hotter.Must(&amp;hotter.Options[string, int]{
     MaximumSize: 100_000,
 })
 c.Set("visits", 42)
 visits, ok := c.GetIfPresent("visits")</pre>
-<p>Choose <code>Policy: hotter.Smooth</code> for continuous protection on workloads with repeated scans. Test it on your traffic first.</p>
 <a href="https://github.com/AlexeyKupershtokh/hotter#usage">API examples →</a></section>
 <section class="panel"><h2>31 traces, eight capacities each</h2>
 <p>Compare public Go APIs. Each cell averages cold-start hit ratios across all capacities and traces in a group.</p>
 SUMMARY_TABLE
-<p>Default uses automatic sharding. “· 1” means one shard. The two groups overlap because Mixed includes Corda and LOOP.</p>
+<p>Hotter uses its default settings. The two groups overlap because Mixed includes Corda and LOOP.</p>
 <p><a href="otter.html">9 Otter workloads →</a></p><p><a href="extra.html">22 additional workloads →</a></p>
 <a href="measurements.html">All series and raw CSV →</a></section></div>
 <section class="prose"><h2>When to try Hotter</h2>
-<p>Hotter reserves space up front and updates the policy under a lock per shard. A hit changes a few counters without moving the key. A miss can reuse an existing slot. This works particularly well with small, pointer-free keys and values and frequent replacements.</p>
+<p>Hotter reserves space up front and updates the policy under a lock per partition. A hit changes a few counters without moving the key. A miss can reuse an existing slot. This works particularly well with small, pointer-free keys and values and frequent replacements.</p>
 <p>Readers of a single hot key share a lock. Otter led the all-hit and single-key benchmarks. Choose a cache with expiration or refresh support if you need those features. Hotter bounds the entry count and has no built-in TTL, weight limit or background refresh.</p>
 <a href="performance.html">Throughput, latency and live heap →</a></section>
