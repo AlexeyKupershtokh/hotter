@@ -32,40 +32,38 @@ old = json.loads((here.parent / "grid.json").read_text())
 fresh = json.loads((here / "new.json").read_text())
 assert len(old) == 31 and len(fresh) == 9 and not old.keys() & fresh.keys()
 grid = old | fresh
-d["traces"] = [t for t in d["traces"] if t["id"] in old]
 d["series"] = [p for p in d["series"] if p["name"] in controls]
 for t in d["traces"]:
-    assert t["caps"] == old[t["id"]]["caps"] and t["n"] == old[t["id"]]["requests"]
-    t.pop("hits")
-for name, v in fresh.items():
-    d["traces"].append(
-        {
-            "id": name,
-            "name": v["name"],
-            "caps": v["caps"],
-            "n": v["requests"],
-            "info": "New · "
-            + ("Full input" if v["requests"] < 1000000 else "First million requests"),
-        }
-    )
+    spec = grid[t["id"]]
+    assert t["caps"] == spec["caps"] and t["n"] == spec["requests"]
+    if t["id"] in fresh:
+        t["info"] = "New · " + t["info"]
 assert len(d["traces"]) == len(grid) == len({t["id"] for t in d["traces"]})
 hot = d["series"].pop()
+
+
+# Existing replay logs use short adapter names.
+def display_name(policy):
+    return "Evict/TinyLFU" if policy == "TinyLFU" else policy
+
+
+candidates = [display_name(p) for p in new]
 check = "Fido-limited"
 extraColors = {
-    "TinyLFU": "#00827e",
+    "Evict/TinyLFU": "#00827e",
     "S3-FIFO": "#0062a1",
     "SIEVE": "#855320",
     "Fido": "#bd1668",
     "2Q": "#394650",
     check: "#d18dbe",
 }
-assert list(extraColors) == new + [check]
+assert list(extraColors) == candidates + [check]
 d["series"] += [{"id": p, "name": p, "color": c} for p, c in extraColors.items()] + [
     hot
 ]
 policies = [p["name"] for p in d["series"]]
 colors = {p["name"]: p["color"] for p in d["series"]}
-assert set(policies) == set(controls + new + [check])
+assert set(policies) == set(controls + candidates + [check])
 regular = [p for p in policies if p != check]
 online = [p for p in regular if p != "Optimal"]
 hits = {}
@@ -78,7 +76,7 @@ for path, source in [
     (out / "reserve.csv", "reserve"),
 ]:
     for row in read(path):
-        t, p = row["trace"], row["policy"]
+        t, p = row["trace"], display_name(row["policy"])
         if source == "archive" and (t not in old or p not in controls):
             continue
         c, n, h = [int(row[x]) for x in ["capacity", "requests", "hits"]]

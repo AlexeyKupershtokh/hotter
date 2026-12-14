@@ -114,6 +114,14 @@ function create(t){
  el.id=t.id;
  const orig='<small>'+t.info+'</small>';
  el.innerHTML='<div class="shot"><h2><a href="#'+t.id+'">'+t.name+'</a></h2><svg class="plot" role="img"></svg><div class="legend"></div></div><div class="lower"><div class="line"><label>Capacity <select aria-label="Capacity '+t.name+'">'+t.caps.map((c,j)=>'<option value="'+j+'">'+whole(c)+'</option>').join("")+'</select></label><small>'+whole(t.n)+' requests per point</small><button class="export">Download SVG</button></div><div class="readout"></div><div class="more"><details class="exact"><summary>All values by capacity</summary><div class="scroll"><table></table></div></details>'+orig+'</div></div>';
+ const note=document.createElement("p"),source=document.createElement("a");
+ note.className="trace-note";
+ note.style.cssText="max-width:96ch;margin:6px auto 0;text-align:center;text-wrap:balance";
+ source.href=t.sourceUrl;
+ source.style.whiteSpace="nowrap";
+ source.textContent=t.sourceName+" ↗";
+ note.append(t.description+" · ",source);
+ el.querySelector("h2").after(note);
  $("charts").append(el);
  const get=s=>el.querySelector(s),card={t,el,svg:get(".plot"),picker:get("select"),legend:get(".legend"),readout:get(".readout"),j:3};
  card.picker.onchange=()=>show(card,+card.picker.value);
@@ -139,15 +147,25 @@ function exportSVG(card){
  clone.querySelectorAll(".guide,[data-pos]").forEach(e=>e.remove());
  clone.querySelectorAll("[data-line]").forEach(e=>e.setAttribute("opacity",1));
  const cols=Math.max(1,Math.floor(w/180)),cell=w/cols;
+ const ctx=document.createElement("canvas").getContext("2d");
+ ctx.font="13px Arial";
+ const lines=[""];
+ for(const word of card.t.description.split(" ")){
+  const next=(lines.at(-1)+" "+word).trim();
+  if(ctx.measureText(next).width>w-26)lines.push(word);
+  else lines[lines.length-1]=next;
+ }
+ const offset=lines.length*18;
+ const note=lines.map((s,i)=>'<text x="'+w/2+'" y="'+(50+i*18)+'" text-anchor="middle" style="font-size:13px">'+s.replaceAll("&","&amp;").replaceAll("<","&lt;")+'</text>').join("");
  let labels="",k=0;
  for(const [i,p] of P.entries()){
   if(!selected.has(i))continue;
-  const x=7+(k%cols)*cell,y=h+69+Math.floor(k/cols)*24;
+  const x=7+(k%cols)*cell,y=h+offset+69+Math.floor(k/cols)*24;
   labels+='<rect x="'+x+'" y="'+(y-10)+'" width="17" height="10" fill="'+p.color+'"/><text x="'+(x+22)+'" y="'+y+'">'+p.name+'</text>';
   k++;
  }
- const H=h+66+Math.ceil(k/cols)*24;
- return '<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+H+'" viewBox="0 0 '+w+' '+H+'"><style>text{font-family:Arial,sans-serif;font-size:'+(w<650?11:14)+'px;fill:#464646}.guides{stroke:#e0e6f2}.axis{stroke:#6e7079}</style><rect width="100%" height="100%" fill="white"/><text x="'+w/2+'" y="29" text-anchor="middle" style="font-size:21px">'+card.t.name+'</text><g transform="translate(0 39)">'+clone.innerHTML+'</g>'+labels+'</svg>';
+ const H=h+offset+66+Math.ceil(k/cols)*24;
+ return '<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+H+'" viewBox="0 0 '+w+' '+H+'"><style>text{font-family:Arial,sans-serif;font-size:'+(w<650?11:14)+'px;fill:#464646}.guides{stroke:#e0e6f2}.axis{stroke:#6e7079}</style><rect width="100%" height="100%" fill="white"/><text x="'+w/2+'" y="29" text-anchor="middle" style="font-size:21px">'+card.t.name+'</text>'+note+'<g transform="translate(0 '+(39+offset)+')">'+clone.innerHTML+'</g>'+labels+'</svg>';
 }
 for(const t of D.traces)charts.push(create(t));
 document.querySelectorAll("[data-preset]").forEach(b=>b.onclick=()=>choose(presets[b.dataset.preset]));

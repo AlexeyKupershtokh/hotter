@@ -18,6 +18,8 @@ with sync_playwright() as pw:
     assert not errors, errors
     assert page.locator("article").count() == 40
     assert page.locator("nav a.new").count() == 9
+    assert page.locator("article .trace-note a[href]").count() == 40
+    assert page.locator("article .legend button", has_text="Evict/TinyLFU").count() == 40
     assert page.locator("article [data-line]").count() == 520
     assert page.locator("article [data-pos]").count() == 320
     print(page.locator("#subtitle").inner_text())
@@ -54,7 +56,8 @@ with sync_playwright() as pw:
     assert len(ev.value.path().read_text().splitlines()) == 4481
     with page.expect_download() as ev:
         page.locator("#ds1 .export").click()
-    assert "<polyline" in ev.value.path().read_text()
+    svg = ev.value.path().read_text(encoding="utf-8")
+    assert "<polyline" in svg and "Evict/TinyLFU" in svg and "ERP" in svg
     page.set_viewport_size({"width": 370, "height": 780})
     page.wait_for_timeout(200)
     print("Mobile width", page.evaluate("document.documentElement.scrollWidth"))

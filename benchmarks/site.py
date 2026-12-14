@@ -179,7 +179,7 @@ labels = {
     "arc": "ARC",
     "lru": "LRU",
     "optimal": "Optimal",
-    "tinylfu": "TinyLFU",
+    "tinylfu": "Evict/TinyLFU",
     "s3-fifo": "S3-FIFO",
     "sieve": "SIEVE",
     "fido": "Fido",
@@ -187,12 +187,19 @@ labels = {
 }
 
 
+policy_ids = {name: key for key, name in labels.items()}
+notes = json.loads((base / "trace-notes.json").read_text(encoding="utf-8"))
+if notes["traces"].keys() != grid.keys():
+    raise ValueError("Expected one description per trace")
+
+
 def observations(records):
     result = {}
     for r in records:
         t = r["trace"]
         c, n, h = int(r["capacity"]), int(r["requests"]), int(r["hits"])
-        p = "Hotter" if r["policy"] == "Hotter" else r["policy"].lower()
+        name = r["policy"]
+        p = "Hotter" if name == "Hotter" else policy_ids.get(name, name.lower())
         k = t, c, p
         if (
             k in result
@@ -239,6 +246,7 @@ def gallery(key, traces, ps):
     entries = []
     for t in traces:
         caps, n = grid[t]["caps"], grid[t]["requests"]
+        source_name, description = notes["traces"][t]
         matrix = [[obs[t, c, p] for c in caps] for p in ps]
         top = max(10, math.ceil(max(map(max, matrix)) * 10 / n) * 10)
         desc = (
@@ -256,6 +264,9 @@ def gallery(key, traces, ps):
                 top=top,
                 tick=5 if top <= 40 else 10,
                 info=desc,
+                description=description,
+                sourceName=source_name,
+                sourceUrl=notes["sources"][source_name],
             )
         )
     payload = dict(
@@ -472,7 +483,7 @@ page(
     ])
     + """<p><a href="data/otter.csv">Otter grid</a> · <a href="data/extra.csv">Extra datasets</a></p></section>
 <section class="prose"><h2>Protocol and provenance</h2><p>We call GetIfPresent and insert on a miss. Hotter uses the public API with default settings. Otter uses the original simulator adapter with a synchronous executor, adaptive W-TinyLFU and initial capacity equal to the limit. The benchmark counts requests, ignoring object size and future-use hints. Only Optimal looks ahead. It can skip an insertion if every cached key will be needed sooner.</p>
-<p>The original 31 traces retain the earlier eight series. We ran five more implementations on those traces and all 13 series on the nine new ones. <a href="https://github.com/floatdrop/evict/tree/v0.5.0">Evict v0.5.0</a> provides TinyLFU, S3-FIFO and SIEVE. The other two are <a href="https://github.com/codeGROOVE-dev/fido/tree/v1.11.0">Fido v1.11.0</a> and <a href="https://github.com/hashicorp/golang-lru/tree/v2.0.7">HashiCorp 2Q v2.0.7</a>. All five use default settings apart from capacity.</p>
+<p>The original 31 traces retain the earlier eight series. We ran five more implementations on those traces and all 13 series on the nine new ones. <a href="https://github.com/floatdrop/evict/tree/v0.5.0">Evict v0.5.0</a> provides Evict/TinyLFU, S3-FIFO and SIEVE. Evict/TinyLFU combines adaptive window sizing and TinyLFU admission with FIFO queues that give frequently accessed entries additional chances. The other two are <a href="https://github.com/codeGROOVE-dev/fido/tree/v1.11.0">Fido v1.11.0</a> and <a href="https://github.com/hashicorp/golang-lru/tree/v2.0.7">HashiCorp 2Q v2.0.7</a>. All five use default settings apart from capacity.</p>
 <p>Fido can still serve up to max(8, floor(capacity / 768)) entries from its <a href="https://github.com/codeGROOVE-dev/fido/blob/v1.11.0/s3fifo.go#L429-L432">pending eviction buffer</a>. This matters most at small capacities. The <a href="https://github.com/AlexeyKupershtokh/hotter/tree/main/benchmarks/comparison">comparison runner</a> includes a separate check that counts this buffer against the limit.</p>
 <p>Each series uses the same keys in the same order. Randomized hashes and sampling can change admission decisions. Capacity labels follow Otter’s equally spaced categories.</p>
 <p>Inputs come from <a href="https://github.com/maypok86/otter/tree/d280b153f762a84d38d6de9976dfbb33632eb008/benchmarks/simulator">Otter</a>, <a href="https://github.com/1a1a11a/libCacheSim/tree/9fb64effd98517b3939f64b1da806be0ade518fa/data">libCacheSim</a> and <a href="https://github.com/cacheMon/cache_dataset">CacheMon</a> (CC BY 4.0). The runner decodes object IDs and truncates selected streams to their first million requests. The traces remain with their providers.</p>
