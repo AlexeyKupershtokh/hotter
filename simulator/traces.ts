@@ -192,6 +192,8 @@ export function moments(all: Replay) {
   mark('Переход в основную область', (e) => e.promoted !== undefined)
   mark('Деление счётчиков', (e) => e.aged)
   mark('Пересчёт модели', (e) => e.fit)
+  mark('Предел count', (e) => e.hit && e.prevCount === 15)
+  mark('Два вида старения', (e) => e.fit && e.aged)
   mark('Ложная частота', (e) => !!e.firstSeen && Math.min(...e.before) > 0)
   mark('Возврат со следом', (e) => !!e.returned && Math.min(...e.before) > 0)
   mark('Преимущество Hotter', (e) => e.hit && !e.lruHit)

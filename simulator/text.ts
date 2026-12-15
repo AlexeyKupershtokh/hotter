@@ -1,7 +1,52 @@
 import { scenarios, type Scenario } from './traces.ts'
 export let en = false
 export const t = (ru: string, english: string) => (en ? english : ru)
-export const key = (k: number) => 'K' + String(k).padStart(2, '0')
+// The display family is fixed for the entire trace, independent of the current cache state.
+export function families(kind: Scenario, capacity: number) {
+  const single = (prefix: string, label: string) => ({
+    prefix: (_k: number) => prefix,
+    legend: [[prefix, label]],
+  })
+  const split = (limit: number, first: string, a: string, second: string, b: string) => ({
+    prefix: (k: number) => (k <= limit ? first : second),
+    legend: [
+      [first, a],
+      [second, b],
+    ],
+  })
+  const core = Math.floor(capacity / 3)
+  const hot = t('горячее ядро', 'hot set')
+  switch (kind) {
+    case 'scan':
+      return split(core, 'H', hot, 'B', t('перебор', 'scan'))
+    case 'hot':
+      return split(core, 'H', hot, 'R', t('редкие', 'rare'))
+    case 'change':
+      return split(capacity, 'A', t('первый набор', 'first set'), 'B', t('второй набор', 'second set'))
+    case 'memory':
+    case 'cmsAge':
+    case 'decay':
+    case 'rankAge':
+      return split(1, 'K', t('наблюдаемый', 'tracked'), 'F', t('фон', 'background'))
+    case 'cycle':
+      return single('C', t('цикл', 'loop'))
+    case 'collision':
+      return single('U', t('уникальные', 'unique'))
+    case 'random':
+      return single('R', t('случайные', 'random'))
+    case 'skew':
+      return single('S', t('только P0', 'P0 only'))
+    case 'custom':
+      return single('K', t('своя трасса', 'custom'))
+  }
+}
+let prefix = (k: number) => 'K'
+export function selectFamilies(kind: Scenario, capacity: number) {
+  const family = families(kind, capacity)
+  prefix = family.prefix
+  return family.legend
+}
+export const key = (k: number) => prefix(k) + String(k).padStart(2, '0')
 export const pct = (n: number, d: number) =>
   d ? ((100 * n) / d).toFixed(1).replace('.', t(',', '.')) + '%' : '—'
 export const fmt = (n: number) => Number(n.toFixed(5)).toString()
@@ -45,6 +90,8 @@ const english: typeof scenarios = {
 }
 export const description = (kind: Scenario) => (en ? english : scenarios)[kind]
 const dict: Record<string, string> = {
+  'Цвета и буквы': 'Colors & keys',
+  'Зачем нужны блоки': 'Why these blocks?',
   'Разогрев K01': 'Warm up K01',
   'Короткие интервалы': 'Short intervals',
   Чередование: 'Alternating keys',
@@ -94,6 +141,8 @@ const dict: Record<string, string> = {
   'Переход в основную область': 'Promotion to main',
   'Деление счётчиков': 'Counters halved',
   'Пересчёт модели': 'Model update',
+  'Предел count': 'Slot count limit',
+  'Два вида старения': 'Both aging events',
   'Ложная частота': 'False frequency',
   'Возврат со следом': 'Return with history',
   'Преимущество Hotter': 'Hotter wins',

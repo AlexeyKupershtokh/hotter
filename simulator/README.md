@@ -4,6 +4,10 @@ Open [the built page](../docs/simulator.html) locally in a modern browser. It in
 
 The initial view shows step 595 of the hot-key trace. Replay it to follow the key through seven stages. Use the short slider to scrub through one request and the lower slider to navigate the trace. Each row shows one partition. The purple outlines track counters of the most recently evicted key that is still absent. The animated substeps use a snapshot of the previous state. Totals and inspector tables report the completed request. The default configuration has four independent 12-slot partitions using Smooth, each with one FIFO slot, 384 two-bit counters, and 128 history bins. For this small capacity the Go constructor would automatically choose one partition. Four are selected explicitly to show partition skew. The teal threshold of five applies only to rendering.
 
+Select **Why these blocks?** to see the problem each structure addresses. **Colors & keys** explains colors by area and the current workload’s key families. In a scan, H identifies hot keys and B marks the one-off scan. The prefix stays with the numeric key and has no effect on hashing, admission or replay.
+
+Each event button below the diagram pauses playback at the corresponding stage. The [halving event](https://alexeykupershtokh.github.io/hotter/simulator.html?scenario=cmsAge&lesson=3&event=halve&lang=en) isolates the division from the subsequent counter update. The [history event](https://alexeykupershtokh.github.io/hotter/simulator.html?scenario=decay&lesson=3&event=decay&lang=en) shows the old weights before the current interval is added.
+
 ## Walkthrough links
 
 Use [CMS aging](https://alexeykupershtokh.github.io/hotter/simulator.html?scenario=cmsAge&lesson=3&lang=en), [history decay](https://alexeykupershtokh.github.io/hotter/simulator.html?scenario=decay&lesson=3&lang=en) or [age and rank](https://alexeykupershtokh.github.io/hotter/simulator.html?scenario=rankAge&lesson=3&lang=en) to jump to the relevant event. The frequency chart is computed from slot counts for display. The age histogram and frequency sketch are shared by keys in the same partition.

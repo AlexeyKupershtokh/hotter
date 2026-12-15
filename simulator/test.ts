@@ -141,3 +141,45 @@ assert.deepEqual(windowStay(hot.events, 2, 0, 595), {
 })
 assert.equal(windowStay(hot.events, 1, 0, 595)?.until, 596)
 console.log('OK FIFO residence and promotion')
+
+import { requestEvents } from './events.ts'
+import { families, selectFamilies, key } from './text.ts'
+import { catalog, reasons } from './purpose.ts'
+const note = (replay: Replay, id: string) => requestEvents(replay).find((n) => n.id === id)
+assert.equal(note(ages('cmsAge').seek(96), 'halve')?.data, 'K01 [3 3 3 3] → [1 1 1 1]')
+assert.match(note(ages('cmsAge').seek(96), 'cms')!.data, /1 1 1 1 → 2 2 2 2/)
+assert.equal(note(ages('decay').seek(128), 'decay')?.data, 'hits[1] 126 → 110.25')
+assert.ok(note(ages('memory').seek(14), 'return'))
+assert.ok(note(ages('rankAge').seek(193), 'age'))
+const both = new Replay(
+  { ...defaults, shards: 1, refresh: 32, period: 32 },
+  { keys: Array(32).fill(1), phases: [] },
+).seek(32)
+for (const id of ['decay', 'halve', 'q', 'guard', 'fit', 'sat', 'sat-hit', 'interval'])
+  assert.ok(note(both, id), id)
+const s = both.model.shards[0]
+// CMS starts count at 1, 3, 5. It reaches 15 at step 13, so steps 14 through 31 contribute 18.
+assert.equal(note(both, 'sat')!.data, 'sat 18 → 15.75')
+assert.equal(note(both, 'sat-hit')!.data, 'sat 15.75 → 16.75')
+assert.equal(s.saturated, 16.75)
+assert.equal(s.hist.hits[1], 30 * 0.875 + 1)
+assert.equal(note(both, 'decay')!.data, 'hits[1] 30 → 26.25')
+assert.equal(catalog(s).length, Object.keys(reasons()).length + 4)
+for (const row of catalog(s)) assert.ok(row.every(Boolean))
+for (const kind of Object.keys(scenarios) as Scenario[]) {
+  const { prefix, legend } = families(kind, defaults.capacity)
+  const replay = ages(kind)
+  for (const k of replay.trace.keys) assert.ok(legend.some(([letter]) => letter === prefix(k)))
+  for (const { step } of lessons(kind, defaults, replay.trace)) {
+    const notes = requestEvents(replay.seek(step))
+    assert.ok(notes.length > 0)
+    assert.doesNotMatch(JSON.stringify(notes), /NaN|undefined/)
+  }
+}
+selectFamilies('scan', 48)
+assert.deepEqual([key(1), key(16), key(49)], ['H01', 'H16', 'B49'])
+selectFamilies('hot', 48)
+assert.deepEqual([key(1), key(17)], ['H01', 'R17'])
+selectFamilies('change', 48)
+assert.deepEqual([key(1), key(49)], ['A01', 'B49'])
+console.log('OK event boundaries, purpose guide and key families')

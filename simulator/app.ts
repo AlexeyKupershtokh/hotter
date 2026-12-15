@@ -1,7 +1,8 @@
+import { catalog } from './purpose.ts'
 import { Flow } from './flow.ts'
 import { defaults, type Config } from './model.ts'
 import { generate, Replay, scenarios, moments, type Scenario } from './traces.ts'
-import { description, key, language, t, translate } from './text.ts'
+import { description, key, language, t, translate, selectFamilies } from './text.ts'
 import { stops, stage } from './teaching.ts'
 import { detail, tabs } from './detail.ts'
 import { lessons } from './lessons.ts'
@@ -70,6 +71,12 @@ function init(step = 0, walk = false) {
   else go(step)
 }
 function labels() {
+  html(
+    'families',
+    selectFamilies(kind, cfg.capacity)
+      .map(([prefix, label]) => '<b>' + prefix + '</b> ' + label)
+      .join(' · '),
+  )
   html(
     'scenario',
     Object.keys(scenarios)
@@ -329,6 +336,7 @@ click('end', () => go(total()))
 click('guide', () => showLesson(lesson < 0 ? 0 : -1))
 for (const id of ['ru', 'en'])
   click(id, () => {
+    const selectedEvent = flow.selectedEvent
     const moving = !!flow.frame
     const fraction = Number(flow.scrub.value) / 1000
     language(id === 'en')
@@ -337,6 +345,7 @@ for (const id of ['ru', 'en'])
     if (fraction < 1) {
       flow.progress = fraction
       if (moving) flow.resume((interval() * 0.97) / parseFloat(select('speed').value))
+      else if (selectedEvent) flow.selectEvent(selectedEvent)
       else flow.draw()
       syncPlay()
     }
@@ -459,17 +468,143 @@ function settings(c: Config) {
   }
 }
 click('settings', () => settings(cfg))
+click('purposes', () => {
+  const items = catalog(run.model.shards[part()])
+  dialog(
+    t('Зачем нужны блоки', 'Why these blocks?'),
+    '<div class="catalog">' +
+      items
+        .map(
+          ([title, why, how], i) =>
+            '<details name="block" ' +
+            (i === 0 ? 'open' : '') +
+            '><summary>' +
+            title +
+            '</summary><p class="why">' +
+            why +
+            '</p><p>' +
+            how +
+            '</p></details>',
+        )
+        .join('') +
+      '</div>',
+  )
+})
+click('colors', () => {
+  const row = (col: string, title: string, body: string) =>
+    '<p class="swatch"><i style="background:' +
+    col +
+    '"></i><span><b>' +
+    title +
+    '</b> ' +
+    body +
+    '</span></p>'
+  dialog(
+    t('Цвета и буквы', 'Colors & keys'),
+    '<div class="keyLegend">' +
+      $('families').innerHTML +
+      '</div><p>' +
+      t(
+        'Буква показывает семейство в этой нагрузке. Номер — исходный ключ. Например, ',
+        'The letter identifies the workload family. The number is the original key. For example, ',
+      ) +
+      key(run.trace.keys[0]) +
+      ' = ' +
+      run.trace.keys[0] +
+      t(
+        '. Буква сохраняется при перемещениях и не влияет на хеш.',
+        '. Moving a key keeps its prefix. Hashing uses only the number.',
+      ) +
+      '</p>' +
+      '<h3>' +
+      t('Слоты и частоты', 'Slots and counts') +
+      '</h3>' +
+      row(
+        '#ff985c',
+        'FIFO',
+        t(
+          'Оранжевая заливка у всех слотов окна при любом count. Треугольник показывает курсор.',
+          'Orange fill marks every window slot regardless of count. The triangle marks the cursor.',
+        ),
+      ) +
+      row(
+        '#98baff',
+        'Main · 1–4',
+        t('Голубые слоты содержат ключи с небольшим count.', 'Blue slots hold keys with low counts.'),
+      ) +
+      row(
+        '#56e9bd',
+        'Main · 5–15',
+        t(
+          'Мятный выделяет высокий count. Порог 5 нужен только для наглядности. Справа та же шкала включает и FIFO.',
+          'Mint highlights high counts. The threshold of 5 is visual only. The chart on the right includes FIFO too.',
+        ),
+      ) +
+      row(
+        '#fff',
+        t('Белая рамка', 'White outline'),
+        t(
+          'Активный слот, ключ под наблюдением или выделенная группа. Золотые рамки показывают кандидатов, оранжевые — цепочку поиска.',
+          'Active slot, tracked key or selected group. Gold borders mark candidates and orange marks the lookup chain.',
+        ),
+      ) +
+      '<h3>' +
+      t('Скетч и интервалы', 'Sketch and intervals') +
+      '</h3>' +
+      row(
+        'linear-gradient(90deg,#263548,#56e9bd)',
+        'CMS',
+        t(
+          'Тёмный означает ноль. Чем ярче зелёный, тем больше счётчик. Оранжевый при делении отмечает изменённые ячейки.',
+          'Dark means zero. Brighter green indicates larger counters. Orange during halving marks changed cells.',
+        ),
+      ) +
+      row(
+        '#cf9bff',
+        t('След', 'Trace'),
+        t(
+          'Фиолетовые рамки отмечают адреса вытесненного ключа, белые — наблюдаемого. Линии от четырёх адресов показывают ячейки запроса.',
+          'Purple outlines mark an evicted key’s addresses, white marks a tracked key. Lines connect the four addresses to their cells.',
+        ),
+      ) +
+      row(
+        'linear-gradient(#98baff 25%,#56e9bd 25% 50%,#ffc079 50% 75%,#cf9bff 75%)',
+        t('Интервалы', 'Intervals'),
+        t(
+          'Голубой — ends, мятный — hits, жёлтый — partial, фиолетовый — value. Оранжевый выделяет текущую корзину.',
+          'Blue is ends, mint is hits, yellow is partial and purple is value. Orange marks the current bin.',
+        ),
+      ) +
+      '<h3>' +
+      t('Движение ключей', 'Key movement') +
+      '</h3><p>' +
+      t(
+        'Поиск начинается оранжевым. После проверки мятный путь означает попадание, оранжевый — промах. Мятный пунктир ведёт из FIFO в Main, фиолетовый отмечает вытеснение и запись интервала.',
+        'Lookup starts in orange. After lookup a mint path indicates a hit and orange indicates a miss. Mint dashes lead from FIFO to Main. Purple marks eviction and interval recording.',
+      ) +
+      '</p><h3>' +
+      t('Лента запросов', 'Request tape') +
+      '</h3>' +
+      row('#50e5b2', 'HIT', t('Попадание.', 'Key found.')) +
+      row('#ff887d', 'MISS', t('Промах.', 'Key absent.')) +
+      row(
+        '#ff864f',
+        t('Текущий шаг', 'Current step'),
+        t('Серые ключи ещё не обработаны.', 'Gray keys are upcoming.'),
+      ),
+  )
+})
 click('help', () =>
   dialog(
     t('Как это работает', 'How it works'),
     t(
       `<h3>Начните с разбора</h3><p>Страница открывается на шаге 595 после прогрева. Выберите нагрузку или нажмите «Разбор» для пошагового объяснения. Стрелки ← и → двигают трассу, пробел запускает и ставит на паузу. Карандаш открывает редактор ключей.</p>
-  <h3>Как читать схему</h3><p>Каждая строка — отдельная партиция. Нажмите ↻ рядом с коротким ползунком для повтора одного запроса. Передвигайте ползунок, чтобы рассмотреть его по частям. В head слева указан индекс, справа — указатель на слот плюс один. В скетче четыре строки показывают адреса и значения последнего запроса партиции. Фиолетовая рамка отмечает позиции последнего вытесненного ключа, которого ещё нет в кэше. Его имя берётся из журнала симулятора. Первые 32 корзины истории показаны крупнее. Наведите курсор на ячейку или нажмите её.</p><h3>Пояснения</h3><p>Кнопки ‹ и › останавливают запрос на соседнем этапе. Короткий ползунок позволяет изучить отдельный переход. Кнопка «Пояснения» включает или скрывает таблицу, которая следует за ключом. Общие итоги и таблицы под схемой показывают состояние после всего запроса.</p><h3>Где частота ключа?</h3><p>У записи есть собственный count от 1 до 15. У партиции общие скетч частот и гистограмма интервалов. Столбцы справа показывают распределение count по занятым слотам. Их вычисляет симулятор.</p>
+  <h3>Как читать схему</h3><p>Каждая строка — отдельная партиция. Нажмите ↻ рядом с коротким ползунком для повтора одного запроса. Передвигайте ползунок, чтобы рассмотреть его по частям. В head слева указан индекс, справа — указатель на слот плюс один. В скетче четыре строки показывают адреса и значения последнего запроса партиции. Фиолетовая рамка отмечает позиции последнего вытесненного ключа, которого ещё нет в кэше. Его имя берётся из журнала симулятора. Первые 32 корзины истории показаны крупнее. Наведите курсор на ячейку или нажмите её.</p><h3>Пояснения</h3><p>Под схемой нажмите на событие, чтобы остановиться на нём и увидеть, почему изменились значения. Кнопка «Зачем нужны блоки» открывает справочник. Кнопки ‹ и › останавливают запрос на соседнем этапе. Короткий ползунок позволяет изучить отдельный переход. Кнопка «Пояснения» включает или скрывает таблицу, которая следует за ключом. Общие итоги и таблицы под схемой показывают состояние после всего запроса.</p><h3>Где частота ключа?</h3><p>У записи есть собственный count от 1 до 15. У партиции общие скетч частот и гистограмма интервалов. Столбцы справа показывают распределение count по занятым слотам. Их вычисляет симулятор.</p>
   <h3>Hotter standalone</h3><p>Один запрос — GetIfPresent и Set при промахе. При заполнении кандидат из окна конкурирует с выборкой резидентов. Скетч помнит приблизительную частоту даже после удаления. Возвраты считает отдельный журнал симулятора.</p>
   <h3>Что сравниваем</h3><p>Процент попаданий рассчитан с начала трассы. LRU использует всю ёмкость без разбиения.</p>
   <p>Исполнение последовательное, значение равно ключу. Вместо случайного Go maphash используется воспроизводимый 64-битный хеш. Блокировки и параллельные загрузки не моделируются.</p>`,
       `<h3>Start with a walkthrough</h3><p>The initial view shows step 595 after warm-up. Choose a workload or click Walkthrough for a guided replay. Use ← and → to step, space to play or pause. The pencil opens the trace editor.</p>
-  <h3>Reading the flow</h3><p>Each row is one partition. Press ↻ beside the short slider to replay one request. Drag that slider to inspect each stage. Each head cell shows an index and a one-based slot pointer. The sketch shows the last four addresses and values for the partition. Purple outlines follow the last evicted key still absent, identified by the replay log. The first 32 history bins are enlarged. Hover or click a cell to inspect.</p><h3>Step through a request</h3><p>Use ‹ and › to pause at each stage. Explain toggles the table following the key. Totals and the inspector below the diagram show the completed request.</p><h3>Where is frequency stored?</h3><p>Each slot stores a count of 1 to 15. A partition shares its frequency sketch and interval histogram. The simulator computes the rightmost chart from occupied slots.</p>
+  <h3>Reading the flow</h3><p>Each row is one partition. Press ↻ beside the short slider to replay one request. Drag that slider to inspect each stage. Each head cell shows an index and a one-based slot pointer. The sketch shows the last four addresses and values for the partition. Purple outlines follow the last evicted key still absent, identified by the replay log. The first 32 history bins are enlarged. Hover or click a cell to inspect.</p><h3>Step through a request</h3><p>Select an event below the diagram to pause there and see why values changed. Open “Why these blocks?” for a guide to the structures. Use ‹ and › to pause at each stage. Explain toggles the table following the key. Totals and the inspector below the diagram show the completed request.</p><h3>Where is frequency stored?</h3><p>Each slot stores a count of 1 to 15. A partition shares its frequency sketch and interval histogram. The simulator computes the rightmost chart from occupied slots.</p>
   <h3>Hotter standalone</h3><p>Each request calls GetIfPresent and, on a miss, Set. When full, the window candidate competes against sampled residents. The sketch retains approximate frequency after eviction. The simulator logs exact returns separately.</p>
   <h3>Comparison</h3><p>The percentage covers the full replay so far. LRU uses the same capacity without partitioning.</p>
   <p>Execution is sequential. Values equal keys. A repeatable 64-bit hash replaces randomized Go maphash. Locks and concurrent loads are outside this simulation.</p>`,
@@ -486,3 +621,4 @@ if (requested && requested !== 'custom' && Object.hasOwn(scenarios, requested)) 
   const stop = Number(query.get('lesson'))
   showLesson(Number.isInteger(stop) && stop > 0 && stop <= guide!.length ? stop - 1 : 0)
 } else init(595)
+if (query.has('event')) flow.selectEvent(query.get('event')!)

@@ -1,3 +1,5 @@
+import { requestEvents, type Note } from './events.ts'
+import { reasons, topic } from './purpose.ts'
 import { fifoSummary, counts, explain, explainStage, stage } from './teaching.ts'
 import { bin, lower, type Event, type Shard } from './model.ts'
 import { Replay } from './traces.ts'
@@ -55,7 +57,84 @@ export class Flow {
   notes = true
   finished!: () => void
   pause!: () => void
+  private events: Note[] = []
+  private activeEvent = ''
+  selectedEvent = ''
   private cardKey = ''
+  private renderEvents() {
+    this.events = requestEvents(this.r)
+    this.activeEvent = this.selectedEvent = ''
+    const e = this.r.last
+    $('eventChoices').innerHTML = e
+      ? '<strong>P' +
+        e.shard +
+        ' · t ' +
+        this.r.model.shards[e.shard].now +
+        '</strong>' +
+        this.events
+          .map((n) => '<button data-event="' + n.id + '" aria-pressed="false">' + n.label + '</button>')
+          .join('')
+      : ''
+    $('eventNote').textContent = e
+      ? ''
+      : t(
+          'Выберите запрос. Здесь появятся его события и изменения счётчиков.',
+          'Choose a request to see its events and counter changes.',
+        )
+  }
+  selectEvent(id: string) {
+    const n = this.events.find((x) => x.id === id)
+    if (!n) return
+    this.pause()
+    this.jump(n.at)
+    this.selectedEvent = id
+    this.showEvent(n.at)
+    const area = $('flowArea')
+    if (area.scrollWidth > area.clientWidth) {
+      const focus: Record<string, number> = {
+        chain: 240,
+        halve: 813,
+        return: 813,
+        cms: 813,
+        false: 813,
+        fit: 1090,
+        decay: 1090,
+        interval: 1090,
+        guard: 1280,
+        protect: 1280,
+        q: 1280,
+        sat: 1280,
+        'sat-hit': 1280,
+        age: 1280,
+        fifo: 355,
+      }
+      area.scrollLeft = ((focus[n.id] ?? 500) * this.el.clientWidth) / W - area.clientWidth / 2
+      this.draw()
+    }
+  }
+  private showEvent(v: number) {
+    if (!this.events.length) return
+    const n =
+      this.events.find((n) => n.id === this.selectedEvent) ??
+      this.events.reduce((a, b) => {
+        const weight = (e: Note) => e.priority + (v < 1 && stage(v) === stage(e.at) ? 20 : 0)
+        return weight(b) > weight(a) ? b : a
+      })
+    if (this.activeEvent === n.id) return
+    this.activeEvent = n.id
+    const list = $('eventChoices')
+    for (const button of list.querySelectorAll('button')) {
+      const active = button.dataset.event === n.id
+      button.setAttribute('aria-pressed', String(active))
+      if (
+        active &&
+        (button.offsetLeft < list.scrollLeft ||
+          button.offsetLeft + button.offsetWidth > list.scrollLeft + list.clientWidth)
+      )
+        list.scrollLeft = button.offsetLeft - 12
+    }
+    $('eventNote').innerHTML = '<b>' + n.data + '</b> ' + n.why
+  }
   private focusAt?: Pt
 
   clearHint() {
@@ -66,6 +145,7 @@ export class Flow {
     if (!this.frame) this.draw()
   }
   jump(v: number) {
+    this.selectedEvent = ''
     this.clearHint()
     this.duration = 0
     this.progress = v
@@ -108,9 +188,18 @@ export class Flow {
             this.r.step - Number(active && Number(this.scrub.value) < 770),
           )
         : ''
+    const why = reasons()[topic(p[0], o.text)]
     node.hidden = false
+    node.classList.toggle('pinned', !!this.pinned)
     node.innerHTML =
-      '<strong>' + title + '</strong><p>' + body + '</p>' + (values ? '<div>' + values + '</div>' : '')
+      '<strong>' +
+      title +
+      '</strong><p class="why">' +
+      why +
+      '</p><p>' +
+      body +
+      '</p>' +
+      (values ? '<div>' + values + '</div>' : '')
     if (stay) {
       const summary = document.createElement('p')
       summary.textContent = stay
@@ -150,6 +239,11 @@ export class Flow {
     this.position(panel, p, this.r.last!.shard < this.r.cfg.shards / 2 ? 1 : -1)
   }
   constructor() {
+    $('eventChoices').onclick = (e) => {
+      const id = (e.target as HTMLElement).closest('button')?.dataset.event
+      if (id) this.selectEvent(id)
+    }
+    $('hint').onclick = () => this.clearHint()
     this.scrub.oninput = () => {
       const v = Number(this.scrub.value) / 1000
       this.pause()
@@ -204,6 +298,7 @@ export class Flow {
     this.draw()
   }
   resume(ms: number) {
+    this.selectedEvent = ''
     this.clearHint()
     this.duration = ms
     this.start = performance.now() - this.progress * ms
@@ -211,6 +306,7 @@ export class Flow {
   }
   render(r: Replay, ms: number) {
     this.r = r
+    this.renderEvents()
     this.cardKey = ''
     this.focusAt = undefined
     $('follow').style.visibility = 'visible'
@@ -261,9 +357,9 @@ export class Flow {
       amber +
       '"></i> FIFO <i style="background:' +
       blue +
-      '"></i> Main <i style="background:' +
+      '"></i> Main 1–4 <i style="background:' +
       mint +
-      '"></i> count ≥ 5 <i style="background:' +
+      '"></i> Main ≥ 5 <i style="background:' +
       purple +
       '"></i> ' +
       t('След вытеснения', 'Eviction trace')
@@ -485,7 +581,7 @@ export class Flow {
           ' · cursor ' +
           data.cursor +
           ' · recent ' +
-          data.recent +
+          (e?.fit && v >= 0.37 && v < 0.83 ? 0 : v < 0.83 ? prev.recent : s.recent) +
           ' · refresh ' +
           s.refresh +
           ' · period ' +
@@ -804,7 +900,16 @@ export class Flow {
         ['q', num(rank.q)],
         ['guard', num(rank.guard)],
         ['boost', num(rank.boost)],
-        ['sat', num(rank.saturated)],
+        [
+          'sat',
+          num(
+            e?.fit && v >= 0.37 && v < 0.83
+              ? prev.saturated * 0.875
+              : e && v < 0.83
+                ? prev.saturated
+                : rank.saturated,
+          ),
+        ],
       ]
       if (s.policy === 'Adaptive') stats[1] = ['protect', rank.protect ? '1' : '0']
       stats.forEach(([k, n], i) => {
@@ -820,17 +925,17 @@ export class Flow {
         'P' +
           id +
           ' · S ' +
-          fmt(hist.concentration) +
+          fmt(rank.concentration) +
           ' · X ' +
-          fmt(hist.saturation) +
+          fmt(rank.saturation) +
           ' · d ' +
-          fmt(hist.penalty) +
+          fmt(rank.penalty) +
           ' · q ' +
-          fmt(hist.q) +
+          fmt(rank.q) +
           ' · guard ' +
-          fmt(hist.guard) +
+          fmt(rank.guard) +
           ' · boost ' +
-          fmt(hist.boost),
+          fmt(rank.boost),
       )
       stats.forEach(([k, n], i) =>
         zone(
@@ -956,6 +1061,7 @@ export class Flow {
         this.tip(o, this.focusAt)
       }
     }
+    this.showEvent(v)
     this.follow(v, anchor ?? source)
     const msg = outcome
     if ($('motion').textContent !== msg) $('motion').textContent = msg || t('Начало трассы', 'Start of trace')
@@ -966,12 +1072,12 @@ export class Flow {
         a.bucket +
         '] → ' +
         (a.chain.map((i) => '#' + i).join(' → ') || '∅') +
-        '   |   ' +
-        a.before.join(' ') +
-        ' → ' +
-        a.after.join(' ') +
-        '   |   f = ' +
-        a.frequency
+        '   |   CMS ' +
+        (v < 0.48
+          ? a.aged && v >= 0.37
+            ? '÷2 · ' + a.positions.map((j) => r.before!.read(j)).join(' ') + ' → ' + a.before.join(' ')
+            : a.positions.map((j) => r.before!.read(j)).join(' ')
+          : a.before.join(' ') + ' → ' + a.after.join(' ') + '   |   f = ' + a.frequency)
       : ''
     if ($('flowMsg').textContent !== foot) $('flowMsg').textContent = foot
   }
