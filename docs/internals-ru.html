@@ -1,0 +1,750 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Цена ожидания. Как Hotter выбирает, кого вытеснить</title>
+<meta name="description" content="От интервалов между запросами до выбора жертвы в Go. Связанные гистограммы, верхняя оболочка, монотонный стек и адаптивная защита Hotter.">
+<style>
+:root{--ink:#152f30;--muted:#486363;--line:#c9d8d1;--bg:#f7f8f2;--teal:#007361;--mint:#d8f1e8;--rust:#a64019;--peach:#ffebdb;--blue:#455da4;--sky:#e5edfc;--glow:#91f0ca;--amber:#ffb77a;--mono:ui-monospace,Consolas,"Liberation Mono",monospace}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--bg);font:18px/1.61 system-ui,-apple-system,"Segoe UI",sans-serif}
+h1,h2,h3,p,figure,pre{margin:0}
+a{color:var(--teal);text-underline-offset:.2em;text-decoration-thickness:1px}
+a:hover{color:var(--rust)}
+code,.eq,.eyebrow,.tag,output,.stat b,td:not(:first-child){font-family:var(--mono)}
+code{font-size:.92em;overflow-wrap:anywhere}
+header{background:#102e2e;color:#f6faf3;border-bottom:5px solid var(--glow)}
+.wrap{width:min(1120px,91%);margin:auto}
+.top,.row,.legend,.choices,.chap,.scale{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.top,.row,.scale{justify-content:space-between}
+.top{border-bottom:1px solid #ffffff36;padding:23px 0}
+.top a{color:var(--glow);font-size:15px}
+.top a:first-child{color:white;font-weight:800;font-size:21px;text-decoration:none;letter-spacing:-.04em}
+.top a:first-child:before{content:"";display:inline-block;width:19px;height:17px;margin-right:10px;background:linear-gradient(to right,#91f0ca 25%,transparent 25% 38%,#91f0ca 38% 63%,transparent 63% 75%,#91f0ca 75%);clip-path:polygon(0 60%,38% 60%,38% 30%,75% 30%,75% 0,100% 0,100% 100%,0 100%)}
+.intro{display:grid;grid-template-columns:1fr 1.15fr;align-items:center;gap:6%;padding:66px 0 70px}
+.eyebrow,.tag{font-size:13px;font-weight:bold;letter-spacing:.085em;text-transform:uppercase;color:var(--teal)}
+header .eyebrow{color:var(--glow)}
+h1,h2{font-family:Georgia,"Times New Roman",serif;font-weight:normal;line-height:1.04;letter-spacing:-.035em;text-wrap:balance}
+h1{font-size:clamp(54px,6.1vw,83px);margin:18px 0 24px}
+h1 i{display:block;color:var(--glow)}
+.lead{font-size:clamp(18px,1.52vw,22px);line-height:1.49;color:#e3f0e9}
+header figure{background:#193c3b;border:1px solid #416462;color:white;padding:23px;border-radius:16px}
+header .legend,header figcaption{color:#d9ebe5}
+header button{background:#244847;color:#edf8f2;border-color:#587975}
+header button:hover,header button[aria-pressed=true]{background:var(--glow);color:#163c34}
+header output{color:var(--glow)}
+nav{background:#edf1e9;border-bottom:1px solid var(--line)}
+.chap{padding:17px 0;font-size:15px;justify-content:center;gap:8px 26px}
+.chap a{text-decoration:none;font-weight:600}
+main{width:min(968px,92%);margin:auto}
+section{padding:55px 0 24px;scroll-margin-top:12px}
+section+section{border-top:1px solid var(--line);margin-top:24px}
+section>p,section>h2,section>h3,section>ol,section>ul,section>.eyebrow,section>.eq,section>aside,details,footer{width:min(100%,760px);margin-inline:auto}
+h2{font-size:clamp(35px,4.6vw,52px);margin:14px auto 23px}
+h3{font-size:23px;margin-top:30px;margin-bottom:12px;line-height:1.27;letter-spacing:-.018em}
+section>p,li{margin-bottom:16px}
+section a{overflow-wrap:anywhere}
+section figure{margin:28px 0;background:white;box-shadow:0 6px 26px #0e382e08;border:1px solid var(--line);border-radius:16px;padding:clamp(15px,3vw,30px)}
+figure{font-size:16px;line-height:1.46;font-variant-numeric:tabular-nums}
+figure h3{margin:6px 0 16px;font-size:clamp(20px,3vw,25px)}
+figcaption,small,.fine,.legend,.scale{font-size:14px;line-height:1.52;color:var(--muted)}
+figcaption{border-top:1px solid var(--line);margin-top:19px;padding-top:13px}
+header figcaption{border:0;margin-top:10px;padding:0}
+.legend{gap:7px 19px;margin:6px 0 10px}
+.legend span:before{content:"";display:inline-block;margin-right:7px;background:var(--c,var(--teal));width:12px;height:12px;border-radius:3px}
+.legend .dash:before{height:0;width:18px;border-top:2px dashed var(--amber);background:transparent;vertical-align:middle}
+output{color:var(--teal);font-weight:bold}
+button,input{font:inherit;cursor:pointer}
+button{color:var(--ink);background:#fff;font-size:14px;line-height:1.3;font-weight:600;padding:9px 13px;border:1px solid #afc6be;border-radius:8px;min-height:39px}
+button:hover,button[aria-pressed=true]{background:var(--mint);border-color:var(--teal);color:#00483e}
+:focus-visible{outline:3px solid #bf681c;outline-offset:3px}
+header :focus-visible{outline-color:var(--amber)}
+.controls{margin:15px 0}
+input[type=range]{display:block;width:100%;margin:5px 0 0;accent-color:var(--teal);height:27px}
+header input{accent-color:var(--glow)}
+.choices{gap:7px}
+.eq{padding:15px 18px;font-size:16px;line-height:1.65;border-radius:8px;background:#e8efe9;margin-block:19px;overflow-wrap:anywhere;white-space:pre-wrap}
+
+aside{padding:5px 0 5px 20px;margin-block:22px;border-left:4px solid var(--teal);font-size:17px}
+details{border-block:1px solid var(--line);padding:14px 0;margin-block:22px;font-size:16px}
+summary{cursor:pointer;font-weight:650;color:var(--teal)}
+details p,details .scroll{margin-top:15px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{text-align:right;border-bottom:1px solid var(--line);white-space:nowrap;padding:6px}
+td:first-child,th:first-child{text-align:left}
+tr.active{background:var(--mint)}
+.stats,.two{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:15px 0}
+.two{grid-template-columns:repeat(2,minmax(0,1fr));gap:25px}
+.stat,.note{background:#f0f4ee;padding:13px 15px;border-radius:9px;font-size:15px}
+.stat b{font-size:21px;display:block;font-weight:600;line-height:1.4}
+.note{background:var(--mint);margin-top:14px}
+.warm{background:var(--peach);color:#803516}
+.cool{background:var(--mint);color:#01574c}
+.plot{width:100%;min-width:0}
+.plot svg{display:block;width:100%;font-size:13px;font-family:var(--mono);font-variant-numeric:tabular-nums}
+.plot text{fill:var(--muted)}
+header .plot text{fill:#c4dfd9}
+.plot[data-pick] svg{cursor:crosshair}
+button:disabled{opacity:.55;cursor:default}
+.stack{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 15px}
+.block{padding:9px 12px;border-radius:6px;background:#edf2ed;color:var(--muted);font:14px/1.45 var(--mono);border:1px solid #dfe7df}
+.block.join{background:var(--sky);color:#314b8d;border-color:#9cadd2}
+.block.best{background:var(--mint);color:#005045;border-color:#6db9a4}
+.block b{display:block}
+
+
+
+.slots{display:grid;grid-template-columns:repeat(16,1fr);gap:4px;margin:18px 0}
+.slots div,.bits div{border-radius:5px;font:14px/2.5 var(--mono);text-align:center;background:#edf2ee}
+.slots .sample{background:var(--sky);color:#2e478c}
+.slots .window{background:var(--peach);color:#94421a}
+.slots .weak{background:var(--mint);color:#005a49}
+.slots .out{outline:2px dashed var(--rust);outline-offset:-2px}
+.bits{display:grid;gap:3px;margin:8px 0}
+.bits div{overflow:hidden}
+.bits .clock{background:var(--sky)}
+.bits .freq{background:#ffd6b8;color:#843400}
+.bits .next{background:var(--mint)}
+footer{padding:32px 0 60px;font-size:15px;border-top:1px solid var(--line);margin-top:24px}
+@media(max-width:850px){
+.intro{grid-template-columns:1fr;gap:28px;padding:42px 0}.lead{max-width:640px}h1 i{display:inline}
+.two{grid-template-columns:1fr;gap:12px}.slots{grid-template-columns:repeat(8,1fr)}
+}
+@media(max-width:570px){
+body{font-size:17px}.top{padding:14px 0}.top a{font-size:13px}.intro{padding:32px 0}
+h1{font-size:clamp(42px,11vw,57px)}header figure{padding:14px}.eyebrow,.tag{font-size:12px}
+.chap{justify-content:flex-start;gap:8px 17px;font-size:14px}section{padding:37px 0 10px}
+.stats{grid-template-columns:1fr;gap:5px}.stat{display:flex;align-items:center;justify-content:space-between;gap:5px;padding:8px 10px}.stat b{font-size:17px}
+figure{font-size:15px}section figure{margin-inline:-4px}.plot svg{font-size:11px}
+.rankWrap thead{display:none}.rankWrap tbody{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.rankWrap td{display:flex;justify-content:space-between;padding:5px 3px;font-size:12px}
+.rankWrap td:before{content:attr(data-field);font-family:system-ui}
+.rankWrap td:last-child{font-weight:bold}
+.eq{font-size:14px;padding:12px}.bits div{font-size:12px}
+button{font-size:13px;padding:8px 10px}.legend{font-size:13px}ul,ol{padding-left:22px}
+}
+@media print{body{font-size:12pt}header,figure,.block,.stat,.slots div{print-color-adjust:exact}nav,button,input{display:none!important}.intro{display:block}figure{break-inside:avoid}details>*{display:block}}
+</style>
+</head>
+<body>
+<header id="start">
+<div class="wrap">
+<div class="top"><a href="index.html">Hotter</a><a href="https://github.com/AlexeyKupershtokh/hotter/tree/107e5b33e3716ccf4199fa214ec4b7951cfa0730">Код на Go ↗</a></div>
+<div class="intro">
+<div>
+<div class="eyebrow">Инженерный разбор &nbsp; / &nbsp; 02</div>
+<h1>Цена <i>ожидания</i></h1>
+<p class="lead">Два ключа набрали одинаковую частоту. Один запросили совсем недавно, второй молчит уже 19 тактов. Почему Hotter иногда выгоднее сохранить второй?</p>
+</div>
+<figure>
+<strong>Кого вытеснит Hotter?</strong>
+<div class="legend"><span style="--c:var(--glow)">B · в основной области</span><span class="dash">A · на выходе из окна</span></div>
+<div id="hero" class="plot" data-pick></div>
+<div class="controls"><label class="row">Возраст B на следующем такте <output data-age></output><input type="range" min="2" max="63" value="20" data-age-input></label></div>
+<div class="choices"><button data-set="16">До пика</button><button data-set="20">На пике</button><button data-set="24">После</button></div>
+<figcaption id="introResult" aria-live="polite"></figcaption>
+</figure>
+</div>
+</div>
+</header>
+<nav aria-label="Содержание"><div class="wrap chap">
+<a href="#time">Интервалы</a><a href="#hist">Гистограммы</a><a href="#index">Геометрия</a><a href="#stack">Стек</a><a href="#guard">Защита</a><a href="#score">Ранг</a><a href="#cost">Память</a><a href="#sources">Источники</a>
+</div></nav>
+<main>
+<noscript><p>Для интерактивных схем включите JavaScript. Формулы и ход рассуждений можно читать и без него.</p></noscript>
+<section id="time">
+<div class="eyebrow">01 &nbsp; / &nbsp; Время запроса</div>
+<h2>Когда молчание полезно</h2>
+<p>Представьте цикл из 20 ключей. Сразу после обращения к ключу его можно долго не ждать. А к концу оборота следующий запрос почти неизбежен. Число прошлых обращений за эти 19 шагов осталось прежним. Изменилась <strong>цена ещё одного шага ожидания</strong>.</p>
+<p>Hotter оценивает эту цену по общей истории раздела кэша. У каждого ключа есть и личный сигнал — небольшой счётчик частоты. Эти две оценки встречаются при вытеснении. Чем ниже итоговый ранг, тем раньше запись уступит место.</p>
+<aside>Все связанные графики используют один учебный снимок счётчиков, составленный вручную. В разделе 64 места. Ключ A выходит из короткой очереди FIFO. Его возраст на следующем такте равен 2. Ключ B — слабейший из проверенных в основной области. У обоих частота 3. Двигайте ползунок возраста B и следите, как пересчитываются графики. Все числа получены из формул Hotter на этой странице.</aside>
+<p>Здесь разобрана самостоятельная библиотека Hotter. Если вы впервые встречаете понятия окна и основной области, начните с <a href="inside-ru.html">вводного разбора</a>.</p>
+<h3>Что тикает внутри раздела</h3>
+<p>Каждый раздел ведёт собственные часы <code>now</code>. Вставка и обращение к найденному ключу с обновлением статистики продвигают их на один такт. Неудачный <code>GetIfPresent</code> оставляет часы на месте. Поэтому за промах и последующий <code>Set</code> кэш платит одним тактом. Простое чтение через <code>GetEntryQuietly</code> тоже не меняет статистику.</p>
+<figure>
+<div class="tag">Рис. 1 &nbsp; / &nbsp; Один законченный интервал</div>
+<h3>Сколько времени запись занимала место?</h3>
+<div id="interval" class="plot"></div>
+<div class="controls"><label class="row">Длительность интервала <output id="ageEnd"></output><input id="finish" type="range" min="1" max="40" value="21"></label></div>
+<div class="choices"><button id="hit" aria-pressed="true">Ключ запросили</button><button id="evict" aria-pressed="false">Ключ вытеснили</button></div>
+<div id="changes" class="stats"></div>
+<p id="explainEnd" class="note"></p>
+<figcaption>Это отдельная демонстрация <code>finish</code>. Два исхода различаются одним счётчиком. Ручное удаление через <code>Invalidate</code> сюда не попадает.</figcaption>
+</figure>
+<p>После вставки или попадания кэш запоминает <code>last = now</code>. Когда запрос или вытеснение завершает интервал, его длина равна <code>now − last</code>. При выборе жертвы текущий такт уже занят вставкой другого ключа, так что ближайшее возможное попадание будет в возрасте <strong>a = now − last + 1</strong>. Отсюда единица в функции <code>score</code>.</p>
+<h3>128 ячеек на четыре миллиарда тактов</h3>
+<p>Первые семь возрастов имеют отдельные ячейки. Дальше на каждое удвоение времени приходятся четыре группы. Например, 8–9, 10–11, 12–13, 14–15. В следующей четвёрке ширина уже равна четырём. У возраста 21 индекс 13, нижняя граница 20. Из этой группы запись успела занять два такта — 20 и 21.</p>
+<details><summary>Как найти группу и её границы без таблицы</summary>
+<p>Для t &lt; 4 индекс b(t) равен t. Иначе <code>d = bits.Len(t) − 3</code>, а <code>b(t) = 4d + (t &gt;&gt; d)</code>. При t = 21 получаем d = 2 и b = 8 + 5 = 13.</p>
+<p>Нижняя граница Lᵢ равна i для i &lt; 4, иначе <code>(4 + i mod 4) × 2^(⌊i/4⌋ − 1)</code>. Ширина wᵢ = Lᵢ₊₁ − Lᵢ. Группа 0 служебная. Для наибольшего 32-битного возраста 2³² − 1 получаем индекс 4 × 29 + 7 = 123. В массиве есть ещё четыре резервные группы 124–127. Их формальная правая граница равна 2³³, хотя интервалы такой длины здесь не возникают.</p></details>
+</section>
+<section id="hist">
+<div class="eyebrow">02 &nbsp; / &nbsp; Наблюдения и стоимость</div>
+<h2>Что скрывает гистограмма попаданий</h2>
+<p>Пусть 12 интервалов закончились попаданием в возрасте 20–23. Много это или мало? Если до 20-го такта дожили тысячи записей, результат скромный. Если два десятка — продолжать ожидание может быть очень выгодно. Нужен знаменатель, который учитывает всё занятое время.</p>
+<p>Для каждой группы i кэш собирает три величины. <strong>Hᵢ</strong> считает попадания, <strong>Eᵢ</strong> — все завершения, включая вытеснения. <strong>Pᵢ</strong> накапливает такты внутри последней группы каждого завершённого интервала. Достаточно изменить три числа в одной ячейке. Остальные вклады можно восстановить позже.</p>
+<figure>
+<div class="tag">Рис. 2 &nbsp; / &nbsp; Три гистограммы на общей оси</div>
+<h3>Кто вернулся и сколько места это стоило</h3>
+<div class="legend"><span>Попадания H</span><span style="--c:var(--rust)">Вытеснения E − H</span><span style="--c:var(--blue)">Такты P</span><span style="--c:#839b95">Полные группы</span><span style="--c:#d7b558">Добавка w</span></div>
+<div class="plot" id="histogram" data-pick></div>
+<div class="controls"><label class="row">Возраст B <output data-age></output><input type="range" min="2" max="63" value="20" data-age-input></label></div>
+<div id="histStats" class="stats"></div>
+<p class="note" id="exposure"></p>
+<figcaption>На оси X стоят нижние границы групп. Ширина столбцов одинакова, длительность групп разная. Верхняя панель показывает число событий, две нижние — такты. Нажмите на столбец, чтобы выбрать группу. Первый столбец дан для контекста, минимальный возраст при вытеснении равен двум.</figcaption>
+</figure>
+<p>Будем идти от больших возрастов к малым. Каждый интервал, завершившийся правее i, прошёл всю группу i. Обозначим число таких интервалов через Dᵢ. Интервалы, которые закончились в самой группе, уже внесли свой вклад в Pᵢ.</p>
+<div class="eq">Dᵢ = ∑(Eⱼ при j &gt; i)
+Tᵢ = Dᵢ × wᵢ + Pᵢ + wᵢ</div>
+<p>Последнее слагаемое эквивалентно ещё одному полному проходу без попадания. Оно оставляет знаменатель положительным даже в пустой группе и уменьшает влияние единичных попаданий. При большом числе наблюдений его доля мала.</p>
+<p><strong>Проверим вручную.</strong> В исходном примере до группы 20–23 дошли 20 интервалов. Шесть закончились позже. Остальные 14 дали 31 тактов внутри группы. С учётом добавки получаем 6 × 4 + 31 + 4 = 59 тактов. На них пришлось 12 попаданий. Локальная отдача равна 12/59 ≈ 0,203.</p>
+<details><summary>Посмотреть числа для всех показанных групп</summary>
+<p>Учебный вход первого пересчёта — 48 попаданий и 15 вытеснений. Ещё 64 вставки заполняют раздел. Гистограммы заданы вручную для разбора формул. Они не описывают измеренный рабочий трафик. В таблице — текущая версия примера с учётом настроек ниже.</p>
+<div class="scroll"><table><thead><tr><th>Возраст</th><th>H</th><th>E</th><th>P</th><th>D</th><th>w</th><th>T</th><th>H/T</th><th>V</th></tr></thead><tbody id="data"></tbody></table></div>
+<p>После 63 в примере нет событий. В каждой оставшейся группе T равно её ширине, H и V нулевые. Модель всё равно обрабатывает все 127 групп с индексами от 1 до 127.</p>
+</details>
+<aside><strong>Граница наблюдаемого.</strong> Вытеснение завершает наблюдение. Мы знаем, что до этого момента попадания не было. Когда ключ вернулся бы при бесконечной ёмкости, кэш не знает. В статистику попадают завершённые интервалы, а ещё живые записи внесут вклад позже. Сама политика меняет доступные ей данные.</aside>
+</section>
+<section id="index">
+<div class="eyebrow">03 &nbsp; / &nbsp; Геометрия ожидания</div>
+<h2>Лучший срок виден по наклону</h2>
+<p>Ключу исполнится 16 тактов. У группы 16–19 одно попадание за 86 тактов. Выгода кажется ничтожной. Но сразу за ней стоит пик из 12 попаданий. Если дать ключу шанс дождаться конца следующей группы, отдача уже равна <strong>13 / (86 + 59) ≈ 0,08966</strong>. Если захватить ещё и 24–27, получится 15/167 ≈ 0,08982. Последняя дробь чуть больше предыдущей.</p>
+<p>Так появляется <strong>индекс ожидания V</strong>. Для каждого стартового возраста перебираем возможные конечные группы. Ищем наибольшее число попаданий на единицу суммарного времени. Усреднять отдельные доли H/T с равными весами было бы ошибкой — у групп разная стоимость.</p>
+<div class="eq">Vᵢ = max по j ≥ i  (Hᵢ + … + Hⱼ) / (Tᵢ + … + Tⱼ)</div>
+<figure>
+<div class="tag">Рис. 3 &nbsp; / &nbsp; Выбор горизонта</div>
+<h3>Найдите самый крутой луч из начала координат</h3>
+<div class="choices"><button data-set="16">Разобрать возраст 16</button><button data-set="20">20</button><button data-set="24">24</button></div>
+<div class="controls"><label class="row">Стартовый возраст B <output data-age></output><input type="range" min="2" max="63" value="20" data-age-input></label></div>
+<div class="legend"><span style="--c:#819591">Накопленные суммы</span><span style="--c:var(--rust)">Ваш горизонт</span><span>Лучший наклон</span></div>
+<div class="plot" id="rays"></div>
+<div class="controls"><label class="row">Ждать до конца группы <output id="until"></output><input id="horizon" type="range" min="13" max="19" value="13"></label></div>
+<div id="rayStats" class="stats"></div>
+<button id="best">Выбрать лучший горизонт</button>
+<p id="slope" class="note"></p>
+<figcaption>Одна точка соответствует одной конечной группе. По горизонтали — сумма T, по вертикали — сумма H. Наклон прямой к точке и есть отдача. За пределами рисунка, после возраста 63, добавляется только время без попаданий.</figcaption>
+</figure>
+<p>Геометрически мы проводим верхнюю опорную прямую через начало координат. Все точки лежат на ней или ниже. Первая грань верхней выпуклой оболочки задаёт нужный наклон. Для следующего стартового возраста мы переносим начало координат, и оптимальный срок может измениться.</p>
+<p>В коде рассчитанная величина хранится на уровне группы. В 16 и 19 тактов ключ получает одну и ту же оценку V. Это плата за компактность. Срок, найденный при расчёте индекса, тоже не становится таймером. При следующем вытеснении кэш заново сравнит ранги доступных кандидатов.</p>
+</section>
+<section id="stack">
+<div class="eyebrow">04 &nbsp; / &nbsp; Реализация fit</div>
+<h2>Все горизонты за один проход</h2>
+<p>У 127 стартовых групп 8 128 возможных отрезков. Вместо отдельного поиска максимума для каждой группы сохраним правую часть графика как цепочку блоков с убывающими наклонами. Один блок хранит пару сумм <code>(H, T)</code>. При движении влево кладём новую пару перед готовой цепочкой.</p>
+<figure>
+<div class="tag">Рис. 4 &nbsp; / &nbsp; Монотонный стек</div>
+<h3>Какие соседние блоки склеятся?</h3>
+<div class="choices"><button data-set="16">Начать с 16</button><button id="left">← Группа левее</button><button id="right">Правее →</button></div>
+<div class="controls"><label class="row">Группа с возрастом B <output data-age></output><input type="range" min="2" max="63" value="20" data-age-input></label></div>
+<p class="fine">До слияния · новая группа слева, за ней вершина стека · в блоках H / T</p>
+<div class="stack" id="before"></div>
+<p class="fine">После слияния · первый блок даёт V для выбранного возраста</p>
+<div class="stack" id="after"></div>
+<div id="merge" class="note"></div>
+<figcaption>Синим выделены участники операции. Все нулевые группы справа, включая четыре резервные, сворачиваются в один блок с нулевым наклоном. Индекс для каждого старта запоминается сразу, даже если позже его блок войдёт в более крупный.</figcaption>
+</figure>
+<p>Если отдача левого блока A не выше отдачи правого B, то A вместе с B даёт как минимум столько же, сколько A в одиночку. Граница между ними больше не нужна. Складываем пары и снова проверяем нового соседа. При равенстве тоже объединяем. Код сравнивает наклоны перекрёстным умножением.</p>
+<div class="eq">Hₐ × Tᵦ ≤ Hᵦ × Tₐ
+(A, B) → (Hₐ + Hᵦ, Tₐ + Tᵦ)</div>
+<details><summary>Почему слияние безопасно и для более ранних стартов</summary>
+<p>Возьмём любой префикс P перед A. Если средняя отдача P выше отдачи A, можно остановиться на P. Иначе отдача P + A не превосходит отдачу A, значит добавление B её не уменьшит. В обоих случаях окончание ровно на границе A и B избыточно. Это рассуждение применяется к каждому удалённому из стека стыку.</p>
+<p>Оставшиеся блоки имеют строго убывающие наклоны. Добавить второй блок к первому означает понизить среднюю отдачу, так что достаточно наклона первого. Каждая группа попадает в стек один раз, каждый удалённый блок снимается один раз. Время и временная память — O(B) для B групп.</p></details>
+<p>После использования каждой группы <code>fit</code> умножает H, E и P на 7/8. В следующем пересчёте старые наблюдения будут весить меньше. Через пять пересчётов у события останется примерно половина исходного веса. Добавка w в знаменателе каждый раз вносится заново.</p>
+</section>
+<section id="guard">
+<div class="eyebrow">05 &nbsp; / &nbsp; Обратная связь</div>
+<h2>Когда пик вводит в заблуждение</h2>
+<p>Представим последовательный проход по циклу, который чуть длиннее кэша. Если каждый новый ключ выталкивает следующий нужный, к началу нового оборота кэш может потерять всё полезное. Оставив часть прежних записей на месте, можно пережить проход. Но если те же пики создаёт небольшая группа очень популярных ключей, слишком сильная защита помешает новым ключам попасть в кэш.</p>
+<p>Hotter смотрит на два признака. Они вычисляются после старения счётчиков. Пусть C — вместимость раздела, W = max(1, ⌊C/100⌋) — размер окна. Обозначим через M сумму попаданий по группам строго правее группы W.</p>
+<div class="eq">S = min(1, ∑ Hᵢ² / max(1, M²))
+    сумма по i &gt; max(b(W), b(⌊C/4⌋))
+
+X = min(1, насыщенные попадания / max(1, ∑ Hᵢ))</div>
+<p><strong>Концентрация S.</strong> При M ≥ 1 это вероятность, что два независимых выбора из попаданий за окном попадут в одну и ту же дальнюю группу. Масса для знаменателя берётся из более широкого диапазона, чем для числителя. При C = 64 группа 16–19 ещё не даёт квадрата в числителе, а 20–23 уже даёт.</p>
+<p><strong>Насыщение X.</strong> Учитываются обращения, при которых счётчик записи <em>уже</em> был равен 15 до обновления. Переход с 14 на 15 в эту статистику не входит. Знаменатель включает все попадания. Счётчик насыщения стареет с тем же коэффициентом 7/8.</p>
+<figure>
+<div class="tag">Рис. 5 &nbsp; / &nbsp; Две функции от S и X</div>
+<h3>Как меняется защита основной области</h3>
+<div class="two">
+<div><strong>G · степень защиты</strong><div id="mapG" class="plot"></div><div class="scale"><span>Светлее · 0</span><span>Темнее · 1</span></div></div>
+<div><strong>U · усиление старения</strong><div id="mapU" class="plot"></div><div class="scale"><span>Светлее · 0</span><span>Темнее · 4</span></div></div>
+</div>
+<div class="two">
+<div><label class="row">Попадания в 20–23 <output id="groupCount"></output><input id="amount" type="range" min="0" max="12" value="12"></label><small>Остальные из этих 12 попаданий распределяются между соседними и дальними группами.</small></div>
+<div><label class="row">Насыщенные попадания <output id="satCount"></output><input id="saturated" type="range" min="0" max="48" value="2"></label><small>Меняется только счётчик насыщения. Всего в примере 48 попаданий.</small></div>
+</div>
+<div class="stats" id="feedback"></div>
+<button data-reset>Вернуть исходный пример</button>
+<figcaption>Оси обеих карт идут от 0 до 1. Цвет соответствует квадратному корню из доли от максимума, чтобы были видны малые значения. Кружок отмечает состояние учебной модели. Ползунки меняют входные счётчики и пересчитывают все связанные графики, в том числе <a href="#hist">гистограммы</a>. Карты показывают значения функций во всей области аргументов.</figcaption>
+</figure>
+<div class="eq">G = ((1 − (1 − S)³²) × (1 − X))⁴
+
+U = 4 × (S²X + G(1 − G)(1 − S)²)</div>
+<p>Величина 1 − (1 − S)³² соответствует хотя бы одному совпадению в 32 независимых пробах с вероятностью S. В коде случайных проб для этого нет. Достаточно пять раз возвести 1 − S в квадрат. Четвёртая степень в G усиливает различие между слабым и сильным сигналами.</p>
+<p>При большой концентрации и малом X растёт G. Кэш ослабляет общую оценку ожидания и повышает штраф за вход из окна. Когда концентрация и насыщение велики одновременно, растёт первое слагаемое U. Второе слагаемое заметно при промежуточной защите. Оба ускоряют убывание личного вклада с возрастом при положительном числителе.</p>
+<aside>Выбор степеней и коэффициентов — инженерная эвристика. У функций есть проверяемые крайние случаи. При S = 0 обе поправки равны нулю. При X = 1 защита исчезает, а усиление равно 4S². Оптимальность этих формул из геометрии индекса не следует.</aside>
+</section>
+<section id="score">
+<div class="eyebrow">06 &nbsp; / &nbsp; От счётчика до жертвы</div>
+<h2>У каждого ключа есть свой голос</h2>
+<p>Запись, которую недавно вытеснили, может быстро появиться снова. У кэша осталась приблизительная статистика даже для отсутствующих ключей. За неё отвечает массив двухбитных счётчиков. Из хеша ключа получаются четыре адреса. Маленький счётчик по каждому адресу разделяют многие ключи.</p>
+<figure>
+<div class="tag">Рис. 6 &nbsp; / &nbsp; Консервативное обновление</div>
+<h3>Изменятся только минимальные счётчики</h3>
+<div id="counters" class="plot"></div>
+<div class="choices"><button id="observe">Ещё обращение</button><button id="halve">Состарить вдвое</button><button id="restore">Сначала</button></div>
+<p class="note" id="minimum"></p>
+<figcaption>Отдельный пример для четырёх различных позиций. Слева в каждой паре показано текущее значение, справа — результат следующего обращения. Состарить вручную можно для демонстрации операции, которая в Go выполняется раз в 8C тактов.</figcaption>
+</figure>
+<p>Пусть m — минимум после обновления. Оценка <code>2m − 1</code> принимает значения 1, 3 или 5. При вставке она задаёт начальную частоту f. При попадании кэш выбирает <code>min(15, max(f + 1, 2m − 1))</code>. Счётчик в записи может вырасти до 15 и переживает старение массива. Совпадения адресов у разных ключей способны завысить начальную оценку.</p>
+<h3>Что сравнивают при вставке</h3>
+<p>В формуле ниже V — исходная оценка из стека. При пересчёте Hotter сразу записывает в таблицу произведение (1 − G)V. Поэтому в момент сравнения остаётся прочитать одно число из массива и прибавить личный вклад.</p>
+<div class="eq">ранг(a, f) = (1 − G) × V[b(a)]
+           + (f − d) / (8C + (q + U) × a)
+
+d = 0,5 + 2G  для выходящего из окна
+d = 0         для основной области</div>
+<p>Доля попаданий q сглажена по эпохам. Раз в R = max(128, ⌊C/4⌋) тактов кэш считает <code>q ← (7q + recent/R) / 8</code> и обнуляет <code>recent</code>. При первом пересчёте в нашем примере q = (48/128)/8 = 0,046875. Пересчёт выполняется в начале такта до учёта текущего события. Поэтому к первому пересчёту завершено 127 обновлений.</p>
+<figure>
+<div class="tag">Рис. 7 &nbsp; / &nbsp; Разложение ранга</div>
+<h3>Почему победитель меняется дважды</h3>
+<div class="legend"><span>Общая оценка (1 − G)V</span><span style="--c:var(--blue)">Личный вклад</span></div>
+<div id="ranking" class="plot"></div>
+<div class="controls"><label class="row">Возраст B <output data-age></output><input type="range" min="2" max="63" value="20" data-age-input></label></div>
+<div class="choices"><button data-set="16">16 тактов</button><button data-set="20">20 тактов</button><button data-set="24">24 такта</button><button data-reset>Исходный пример</button></div>
+<div class="scroll rankWrap"><table><thead><tr><th>Ключ</th><th>a</th><th>f</th><th>d</th><th>Общий</th><th>Личный</th><th>Ранг</th></tr></thead><tbody id="rankTable"></tbody></table></div>
+<p class="note" id="verdict" aria-live="polite"></p>
+<figcaption>В таблице приведены исходные масштабы. Ранг измеряет относительную привлекательность записи. Трактовать его как вероятность следующего попадания нельзя.</figcaption>
+</figure>
+<p>Посмотрите на асимметрию. У A и B совпадает f, но A платит за вход. Если его итоговый ранг неположителен, на этом всё заканчивается. В основной области частоты положительны, штрафа нет, так что жертву с меньшим рангом найти невозможно. При положительном ранге начинается выборка.</p>
+<figure>
+<div class="tag">Рис. 8 &nbsp; / &nbsp; Одна вставка в полный раздел</div>
+<h3>Четыре старта и до 15 сравнений</h3>
+<div class="legend"><span style="--c:#efaf80">Окно</span><span style="--c:#b5c6eb">Выборка</span><span id="weakLabel">B · слабейший в выборке</span></div>
+<div class="slots" id="sample"></div>
+<div class="choices"><button id="pre" aria-pressed="true">До вставки</button><button id="post" aria-pressed="false">После вставки Z</button></div>
+<p class="note" id="moves"></p>
+<figcaption>Номера слотов с нуля. Старты в этом примере — 5, 17, 38 и 63. Последний блок идёт через край к слотам 1 и 2. B в слоте 18 считается минимумом среди проверенных резидентов. Пунктир отмечает место жертвы до вставки.</figcaption>
+</figure>
+<p>Размеры блоков — 4 + 4 + 4 + 3. Случайные старты могут совпасть, а соседние блоки — пересечься. Это экономит обращения к генератору случайных чисел и позволяет читать соседние слоты подряд. Платой за локальность служат коррелированные пробы. Глобальный минимум может вообще не попасть в выборку.</p>
+<p>Первый кандидат на удаление — ключ под курсором FIFO. Лишь строго меньший ранг сменит жертву. Если кандидат из окна победил, он переезжает в освободившийся слот основной области. Новая запись всегда занимает позицию курсора. Затем курсор смещается на шаг по кольцу. При C = 64 размер окна равен единице, и курсор возвращается на то же место.</p>
+</section>
+<section id="cost">
+<div class="eyebrow">07 &nbsp; / &nbsp; Стоимость в Go</div>
+<h2>Куда уходят байты и такты</h2>
+<p>При выборе жертвы Hotter сравнивает до 16 записей. В библиотеке ключи и метаданные лежат в плотном массиве <code>entries</code>, значения — в отдельном <code>values</code>. При вычислении ранга значения вообще не нужны. Сами слоты хеш-таблицы одновременно служат окном и основной областью.</p>
+<figure>
+<div class="tag">Рис. 9 &nbsp; / &nbsp; Раскладка памяти на 64-битной платформе</div>
+<h3>Один слот с ключом uint64</h3>
+<div class="bits" style="grid-template-columns:2fr 1fr 1fr"><div>key · 64</div><div class="clock">last · 32</div><div class="next">link · 32</div></div>
+<div class="fine">Поле link крупным планом</div>
+<div class="bits" style="grid-template-columns:1fr 7fr"><div class="freq">f · 4</div><div class="next">следующая позиция + 1 · 28 бит</div></div>
+<p class="fine">Старшие четыре бита заняты частотой. В младших 28 битах ноль завершает цепочку коллизий. Индекс 0 кодируется единицей.</p>
+<div class="controls"><label class="row">Ёмкость раздела C <output id="capacity"></output><input id="capacityExp" type="range" min="6" max="20" value="10"></label></div>
+<div id="memory" class="plot"></div>
+<p class="note" id="budget"></p>
+<figcaption>Расчёт для ключа и значения типа uint64. Учитываются четыре выделенных массива и четыре массива истории внутри структуры. За пределами расчёта остались прочие поля раздела, заголовки срезов, выравнивание аллокатора и незавершённые загрузки.</figcaption>
+</figure>
+<p>На C слотов приходится ⌈C/2⌉ голов цепочек типа <code>uint32</code> и 8C байт эскиза частот, то есть 32C двухбитных счётчиков. В истории четыре массива по 128 чисел <code>float64</code>, всего 4 096 байт. При чётном C и двух <code>uint64</code> сумма равна <strong>34C + 4 096 байт</strong>. При C = 64 только история обходится в 64 байта на место. Вот почему дробить маленький кэш на много разделов дорого.</p>
+<p>По умолчанию для полной ёмкости N библиотека выбирает min(64, max(1, ⌊N/1024⌋)) разделов. <code>maphash.Comparable</code> с затравкой кэша определяет маршрут. Для выбора локальной цепочки хеш перемешивается снова, иначе старшие биты, уже выбравшие раздел, дадут перекос. Конкурентный доступ к разделу защищает общий для его операций <code>sync.Mutex</code>.</p>
+<figure>
+<div class="tag">Рис. 10 &nbsp; / &nbsp; Периодическое обслуживание</div>
+<h3>Что попадает в задержку одного запроса</h3>
+<div class="plot" id="schedule"></div>
+<div class="legend"><span>Пересчёт 127 групп</span><span style="--c:var(--rust)">Старение 8C байт</span></div>
+<p class="fine" id="periods"></p>
+<figcaption>Для рисунка выбрана ёмкость из примера с памятью. Каждый штрих — начало работы на соответствующем такте. Высота штриха условна. Показан один период старения эскиза.</figcaption>
+</figure>
+<p>На обычном попадании нет перестановок в списках. После поиска достаточно обновить четыре позиции эскиза, одну группу истории и поля слота. Переупаковка счётчиков выполняется одной операцией на байт <code>(b &gt;&gt; 1) &amp; 0x55</code>. В среднем за 8C тактов приходится пройти 8C байт, но весь проход выполняется разом, пока удерживается замок.</p>
+<p>Для хранения времени достаточно младших 32 бит. Возраст считается вычитанием по модулю 2³². Каждые 2³¹ тактов код просматривает занятые слоты и ограничивает возраст самых старых записей величиной 2³¹ − 1. Так древняя запись после оборота часов не покажется недавней.</p>
+<aside><strong>Где заканчивается O(1).</strong> Стоимость ожидаемо постоянна при равномерном хеше и с учётом амортизации. Длинные цепочки коллизий, копирование крупных значений, редкие полные проходы и конкуренция за один раздел влияют на задержку отдельных запросов. Политика сама по себе не даёт верхней границы этой задержки.</aside>
+<h3 id="otter">Что меняется при переносе в Otter</h3>
+<p>В <a href="https://github.com/maypok86/otter/pull/305">предложенной интеграции с Otter</a> математическая модель работает поверх существующих узлов, буферов событий и механизма обслуживания Otter. Политика хранит ссылки на узлы. Ей приходится учитывать веса, изменение лимита и порядок доставки событий. Расчёт 34C + 4 096 для самостоятельной библиотеки к этой реализации неприменим.</p>
+<p>В документации к PR можно сопоставить две политики внутри Otter по <a href="https://github.com/AlexeyKupershtokh/otter/blob/4e6f497fd5b5fc10b02c36d75684aa8c24be3d1e/docs/performance/hit-ratio.md">доле попаданий</a>, <a href="https://github.com/AlexeyKupershtokh/otter/blob/4e6f497fd5b5fc10b02c36d75684aa8c24be3d1e/docs/performance/throughput.md">пропускной способности</a> и <a href="https://github.com/AlexeyKupershtokh/otter/blob/4e6f497fd5b5fc10b02c36d75684aa8c24be3d1e/docs/performance/memory-consumption.md">памяти</a>. На графиках они подписаны <code>otter</code> и <code>otter-hotter</code>.</p>
+</section>
+<section id="sources">
+<div class="eyebrow">08 &nbsp; / &nbsp; Сверка с кодом</div>
+<h2>Откуда взялись идеи</h2>
+<p>Наклон верхней оболочки даёт точное решение узкой задачи на заданной гистограмме. Выбор общей истории для разных ключей, двухбитный эскиз, защита G, усиление U и выборка блоков определяют, насколько полезно это решение для реального кэша. Весь алгоритм остаётся приближённым.</p>
+<ul>
+<li>В проектном отчёте Грософа и Кордвелл <a href="https://www.cs.cmu.edu/afs/cs/academic/class/15740-s18/www/report/adaptive_caching">Reuse-Based Adaptive Caching</a> разобрана связь распределения повторных обращений с индексом Гиттинса. Отсюда мотив выбора горизонта ожидания.</li>
+<li>Работа <a href="https://www.usenix.org/conference/nsdi18/presentation/beckmann">LHD: Improving Cache Hit Rate by Maximizing Hit Density</a> связывает полезность записи с числом попаданий на занятый ресурс и рассматривает выборку при вытеснении.</li>
+<li><a href="https://arxiv.org/abs/1512.00727">TinyLFU</a> показывает, как компактная статистика частоты помогает решать, стоит ли впускать запись в кэш. В Hotter похожий сигнал участвует и в сравнении резидентов.</li>
+<li>В <a href="https://www.cs.cmu.edu/~rvinayak/papers/s3-fifo-sosp-2023-fifo-queues-are-all-you-need-for-cache-eviction.pdf">FIFO Queues Are All You Need for Cache Eviction</a> малая FIFO-очередь помогает отсеивать одноразовые обращения. В Hotter за окном следует область с выборкой по рангу.</li>
+</ul>
+<h3>Путь по исходникам</h3>
+<p>Ссылки закреплены за версией <code>107e5b3</code>. Порядок чтения повторяет движение данных.</p>
+<ol>
+<li><a href="https://github.com/AlexeyKupershtokh/hotter/blob/107e5b33e3716ccf4199fa214ec4b7951cfa0730/cache.go#L56-L118">New, route, GetIfPresent</a> — деление ёмкости, маршрутизация и захват замка.</li>
+<li><a href="https://github.com/AlexeyKupershtokh/hotter/blob/107e5b33e3716ccf4199fa214ec4b7951cfa0730/policy.go#L73-L145">observe и touch</a> — такты, пересчёт, старение и частота.</li>
+<li><a href="https://github.com/AlexeyKupershtokh/hotter/blob/107e5b33e3716ccf4199fa214ec4b7951cfa0730/history.go#L64-L113">bin, lower, finish и fit</a> — интервалы, стоимость и стек.</li>
+<li><a href="https://github.com/AlexeyKupershtokh/hotter/blob/107e5b33e3716ccf4199fa214ec4b7951cfa0730/history.go#L13-L39">Расчёт G и U</a> — концентрация, насыщение и масштабирование индекса.</li>
+<li><a href="https://github.com/AlexeyKupershtokh/hotter/blob/107e5b33e3716ccf4199fa214ec4b7951cfa0730/policy.go#L168-L231">score, victim и insert</a> — окончательное сравнение и перемещение слотов.</li>
+</ol>
+</section>
+<footer class="row"><a href="#start">↑ К началу статьи</a><a href="https://github.com/AlexeyKupershtokh/hotter">Hotter на GitHub ↗</a></footer>
+</main>
+<script>
+'use strict';
+const C = 64, W = 1, R = 128, K = 128;
+function bin(t) {
+  if (t < 4) return t;
+  const d = Math.floor(Math.log2(t)) - 2;
+  return 4*d + Math.floor(t / 2**d);
+}
+const lo = i => i < 4 ? i : (4 + i%4) * 2**(Math.floor(i/4)-1);
+const width = i => lo(i+1) - lo(i);
+const span = i => width(i) === 1 ? String(lo(i)) : lo(i)+'–'+(lo(i+1)-1);
+// A worked snapshot at the first refresh. Each number is one completed interval.
+const hits = [1,1,1,1,1,1,1,1,1, 2,2,2,2,2,2, 3,3,3,3, 4,4, 5,5, 6,7,8,8,9,10,12,14,
+              16,24,27,30,35];
+const cluster = [20,20,20,21,21,21,21,22,22,22,23,23];
+const spread  = [17,24,25,28,29,32,36,40,44,48,55,61];
+const evicted = [1,1,1,1,2,2,3,7,9,10,16,20,21,24,40];
+const N = hits.length + cluster.length;
+const last = bin(63);
+function model(k, saturated) {
+  const B = Array.from({length:K}, (_,i)=>({i, h:0, e:0, p:0, t:0, v:0}));
+  function finish(age, isHit) {
+    const b = B[bin(age)];
+    b.e++;
+    b.p += age - lo(b.i) + 1;
+    if (isHit) b.h++;
+  }
+  hits.concat(cluster.slice(0,k),spread.slice(k)).forEach(t=>finish(t,true));
+  evicted.forEach(t=>finish(t,false));
+  const stack = [];
+  let longer=0, mass=0, pairs=0, total=0;
+  for (let i=K-1; i>=1; i--) {
+    const b = B[i];
+    b.longer=longer;
+    b.t = (longer+1)*width(i) + b.p;
+    longer+=b.e;
+    const h = b.h*7/8;
+    total+=h;
+    if (i>bin(W)) {
+      mass+=h;
+      if (i>bin(Math.floor(C/4))) pairs+=h*h;
+    }
+    const p={i, j:i, h:b.h, t:b.t};
+    // Retain the pre-merge stack for the diagram only. Go reuses one stack.
+    b.before = [{...p}, ...stack.slice().reverse()];
+    while(stack.length && p.h*stack.at(-1).t <= stack.at(-1).h*p.t) {
+      const q=stack.pop();
+      p.h+=q.h;
+      p.t+=q.t;
+      p.j=q.j;
+    }
+    stack.push(p);
+    b.v=p.h/p.t;
+    b.end=p.j;
+  }
+  const s=Math.min(1,pairs/Math.max(1,mass*mass));
+  const x=Math.min(1,saturated*7/8/Math.max(1,total));
+  const {g,u}=protect(s,x);
+  return {B,s,x,g,u,q:N/R/8, mass, pairs};
+}
+function protect(s,x) {
+  const g=((1-(1-s)**32)*(1-x))**4;
+  return {g,u:4*(s*s*x+g*(1-g)*(1-s)**2)};
+}
+function rank(m, a, f, entrant) {
+  const d=entrant ? .5+2*m.g : 0;
+  const shared=(1-m.g)*m.B[bin(a)].v;
+  const own=(f-d)/(8*C+(m.q+m.u)*a);
+  return {shared, own, score:shared+own,d};
+}
+const $ = id => document.getElementById(id);
+const all = sel => Array.from(document.querySelectorAll(sel));
+const fmt = (v,p=0) => v.toLocaleString('ru-RU',{minimumFractionDigits:p,maximumFractionDigits:p});
+const put = (id,t) => { $(id).textContent=t };
+const html = (id,t) => { $(id).innerHTML=t };
+const stat = (label,v,cls='') => '<div class="stat '+cls+'">'+label+'<b>'+v+'</b></div>';
+const color = {green:'#007361',orange:'#a64019',blue:'#455da4',gray:'#839b95',gold:'#d7b558',
+  pale:'#e1f3ea',light:'#edf2ee',grid:'#d6e0db',mint:'#91f0ca',amber:'#ffb77a',ink:'#152f30'};
+const {green,orange,blue,gray,gold,pale,light,grid,mint,amber,ink} = color;
+const line = (x,y,u,v,c=grid,s=1,dash='') => '<line x1="'+x+'" y1="'+y+'" x2="'+u+'" y2="'+v+'" stroke="'+c+'" stroke-width="'+s+'" stroke-dasharray="'+(dash||'none')+'"/>';
+const rect = (x,y,w,h,c,r=0) => '<rect x="'+x+'" y="'+y+'" width="'+Math.max(0,w)+'" height="'+Math.max(0,h)+'" fill="'+c+'" rx="'+r+'"/>';
+const dot = (x,y,r,c,edge='none',sw=1.5) => '<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'" stroke="'+edge+'" stroke-width="'+sw+'"/>';
+const txt = (x,y,t,anchor='middle',c='') => '<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" style="'+(c?'fill:'+c:'')+'">'+t+'</text>';
+const curve = (points,c,sw=2) => '<polyline points="'+points.map(p=>p.join(',')).join(' ')+'" fill="none" stroke="'+c+'" stroke-linejoin="round" stroke-width="'+sw+'"/>';
+const size = id => Math.max(205,Math.floor($(id).clientWidth));
+const plot = (id,w,h,title,body) => html(id,'<svg role="img" aria-label="'+title+'" viewBox="0 0 '+w+' '+h+'">'+body+'</svg>');
+const radio = (id,checked) => $(id).setAttribute('aria-pressed',String(checked));
+const clamp = (x,min,max) => Math.max(min,Math.min(x,max));
+function onPick(id,w,read){
+  $(id).onclick = e => {
+    const box=$(id).getBoundingClientRect();
+    setAge(read((e.clientX-box.left)*w/box.width));
+  };
+}
+
+let age=20, isHit=true, after=false, cells=[1,2,1,3];
+function opening(m,A,B) {
+  const w=size('hero'), left=34, right=w-14, y0=184;
+  const scores=Array.from({length:62},(_,i)=>rank(m,i+2,3,false).score*1000);
+  const maxY=Math.ceil(Math.max(1,...scores,A.score*1000)/20)*20;
+  const x=n=>left+(right-left)*(n-2)/61, y=v=>y0-145*v/maxY;
+  let z=txt(0,15,'Ранг × 1 000','start')+txt(w,15,'Возраст B →','end');
+  for(let i=0;i<=2;i++){
+    const v=i*maxY/2;
+    z+=line(left,y(v),right,y(v),'#416462')+txt(left-6,y(v)+4,v,'end');
+  }
+  for(const t of [2,16,32,48,63]) z+=txt(x(t),y0+18,t);
+  const path=[];
+  scores.forEach((v,i)=>{
+    if(i) path.push([x(i+2),y(scores[i-1])]);
+    path.push([x(i+2),y(v)]);
+  });
+  z+=line(x(age),y0,x(age),30,'#8fb9ae',1,'3 3')+
+     line(left,y(1000*A.score),right,y(1000*A.score),amber,2,'6 4')+curve(path,mint,2.5)+
+     dot(x(age),y(1000*B.score),5,mint,ink,2)+dot(x(age),y(1000*A.score),4,amber,ink,1);
+  plot('hero',w,209,'Ранг B при возрасте от 2 до 63 тактов и постоянный ранг A',z);
+  onPick('hero',w,p=>Math.round(2+(p-left)*61/(right-left)));
+  put('introResult','Ранг × 1 000 у A равен '+fmt(1000*A.score,2)+', у B — '+fmt(1000*B.score,2)+'. Уступит место '+(B.score<A.score?'B':'A')+'.');
+}
+function interval(){
+  const t=+$('finish').value,i=bin(t),w=size('interval'),pad=14,dx=(w-2*pad)/40;
+  const x=n=>pad+n*dx;
+  let z=txt(pad,16,'Такты до завершения','start');
+  for(let j=1;j<=40;j++){
+    z+=rect(x(j-1)+.5,34,dx-1,35,j>t?light:j<lo(i)?gray:blue,1);
+    if([1,8,16,24,32,40].includes(j)) z+=txt(x(j-.5),89,j);
+  }
+  z+=line(x(t-.5),26,x(t-.5),72,ink,1.5)+dot(x(t-.5),33,5,isHit?green:orange,'white');
+  z+=txt(pad,121,'Группы возрастов','start');
+  for(let j=1;j<=bin(40);j++){
+    const a=x(lo(j)-1),b=x(Math.min(40,lo(j+1)-1));
+    z+=rect(a+.5,135,b-a-1,26,j===i?blue:j<i?gray:light,2);
+    if(b-a>=(span(j).length*7+5) && j<bin(40)) z+=txt((a+b)/2,153,span(j),'middle',j<=i?'white':ink);
+  }
+  plot('interval',w,169,'Такты и их объединение в группы. Последняя занятая группа выделена синим',z);
+  put('ageEnd',t);
+  html('changes',stat('Завершения E['+i+']','+1')+stat('Попадания H['+i+']',isHit?'+1':'+0',isHit?'cool':'warm')+stat('Такты P['+i+']','+'+(t-lo(i)+1)));
+  put('explainEnd','Группа '+span(i)+'. Тактов до её начала — '+(lo(i)-1)+'. Внутри группы учитываем '+t+' − '+lo(i)+' + 1 = '+(t-lo(i)+1)+'.');
+  radio('hit',isHit);radio('evict',!isHit);
+}
+function histograms(m,b) {
+  const w=size('histogram'),left=30,dx=(w-left-3)/last;
+  const x=i=>left+(i-1)*dx, bw=dx*.78;
+  let z=rect(x(b.i),0,dx,431,pale,3);
+  const rows=[
+    ['Завершения · E',[(r)=>r.h,(r)=>r.e-r.h],[green,orange],r=>r.e],
+    ['В последней группе · P',[r=>r.p],[blue],r=>r.p],
+    ['Всё время · T',[r=>r.longer*width(r.i),r=>r.p,r=>width(r.i)],[gray,blue,gold],r=>r.t]
+  ];
+  const bins=m.B.slice(1,last+1);
+  rows.forEach(([name,parts,colors,total],k)=>{
+    const floor=129+k*140,lim=Math.ceil(Math.max(...bins.map(total))/4)*4;
+    const h=v=>94*v/lim;
+    z+=txt(0,floor-111,name,'start',ink);
+    for(const n of [0,lim/2,lim])z+=line(left,floor-h(n),w,floor-h(n))+txt(left-6,floor-h(n)+4,n,'end');
+    for(const r of bins) {
+      let y=floor;
+      parts.forEach((fn,n)=>{
+        const v=h(fn(r)); y-=v;
+        z+=rect(x(r.i)+dx*.11,y,bw,v,colors[n]);
+      });
+      if(r.i===b.i) z+=txt(x(r.i)+dx/2,y-5,total(r),'middle',ink);
+    }
+  });
+  for(let i=1;i<=last;i++)if(dx>=24||i%2===1)z+=txt(x(i)+dx/2,428,lo(i));
+  z+=txt(w,450,'Начало группы, такты →','end');
+  plot('histogram',w,455,'Завершения, такты в конечной группе и полное время по группам',z);
+  onPick('histogram',w,p=>lo(clamp(1+Math.floor((p-left)/dx),2,last)));
+  html('histStats',stat('Попадания / все исходы',b.h+' / '+b.e,'cool')+stat('Такты в конце',b.p)+stat('Завершились позже',b.longer));
+  const u=width(b.i);
+  put('exposure','Группа '+span(b.i)+'. T = '+b.longer+' × '+u+' + '+b.p+' + '+u+' = '+b.t+'. Отдача одной группы H/T = '+fmt(b.h/b.t,5)+'.');
+  html('data',bins.map(r=>'<tr class="'+(r.i===b.i?'active':'')+'">'+[span(r.i),r.h,r.e,r.p,r.longer,width(r.i),r.t,fmt(r.h/r.t,5),fmt(r.v,5)].map(x=>'<td>'+x+'</td>').join('')+'</tr>').join(''));
+}
+function rays(m,b,reset){
+  const slider=$('horizon');
+  slider.min=b.i; slider.max=last;
+  if(reset) slider.value=b.i;
+  slider.disabled=b.i===last;
+  const j=+slider.value;
+  let H=0,T=0;
+  const pts=m.B.slice(b.i,last+1).map(r=>{
+    H+=r.h; T+=r.t;
+    return {i:r.i,H,T,v:H/T};
+  });
+  const chosen=pts[j-b.i], best=pts[Math.min(b.end,last)-b.i];
+  const w=size('rays'), left=32, right=w-16, floor=236;
+  const maxY=Math.max(2,Math.ceil(H/2)*2);
+  const x=v=>left+(right-left)*v/T,y=v=>floor-193*v/maxY;
+  let z=txt(0,16,'Σ H · попадания','start',ink)+txt(w,281,'Σ T · такты →','end',ink);
+  for(const h of [0,maxY/2,maxY])z+=line(left,y(h),right,y(h))+txt(left-6,y(h)+4,h,'end');
+  for(let n=0;n<=4;n++) {
+    const t=Math.round(n*T/4);
+    z+=line(x(t),43,x(t),floor)+txt(x(t),258,t);
+  }
+  z+=curve([[left,floor],...pts.map(p=>[x(p.T),y(p.H)])],gray);
+  for(const p of pts)z+=dot(x(p.T),y(p.H),3,gray);
+  z+=line(left,floor,x(chosen.T),y(chosen.H),orange,3)+dot(x(chosen.T),y(chosen.H),6,'white',orange,2);
+  const end=best.v?Math.min(T,maxY/best.v):T;
+  z+=line(left,floor,x(end),y(end*best.v),green,2.5,'6 4')+dot(x(best.T),y(best.H),4,green);
+  plot('rays',w,288,'Накопленные попадания против затраченных тактов и наклоны лучей',z);
+  put('until',span(j));
+  html('rayStats',stat('Выбрано',chosen.H+' / '+chosen.T)+stat('Ваш наклон',fmt(chosen.v,5),'warm')+stat('Максимум V',fmt(b.v,5),'cool'));
+  put('slope',b.v===0?'В этой и всех последующих группах нет попаданий. Любой горизонт даёт ноль.':
+    (chosen.v===b.v?'Найден максимум. ':'Можно получить больший наклон. ')+'Лучший горизонт заканчивается на такте '+(lo(best.i+1)-1)+'. Отдача равна '+best.H+' / '+best.T+' = '+fmt(best.v,5)+'.');
+}
+function stackView(b) {
+  const q=b.before, n=q.filter(p=>p.j<=b.end).length;
+  const result=q.slice(0,n).reduce((a,p)=>({i:b.i,j:p.j,h:a.h+p.h,t:a.t+p.t}),{h:0,t:0});
+  function block(p,cls) {
+    const name=lo(p.i)+(lo(p.i)===lo(p.j+1)-1?'':'–'+(p.j===127?'(2³³−1)':lo(p.j+1)-1));
+    return '<div class="block '+cls+'"><b>'+name+'</b>'+p.h+' / '+fmt(p.t)+'</div>';
+  }
+  html('before',q.map((p,i)=>block(p,i<n?'join':'')).join(''));
+  html('after',block(result,'best')+q.slice(n).map(p=>block(p,'')).join(''));
+  const trace=[];
+  let h=q[0].h,t=q[0].t;
+  for(let i=1;i<q.length;i++) {
+    const p=q[i], join=i<n;
+    trace.push(h+'/'+fmt(t)+(join?' ≤ ':' > ')+p.h+'/'+fmt(p.t)+(join?' — объединяем.':' — стоп.'));
+    if(!join)break;
+    h+=p.h; t+=p.t;
+  }
+  put('merge',trace.join(' ')+' V = '+fmt(b.v,5)+'.');
+  $('left').disabled=b.i<=2;
+  $('right').disabled=b.i>=last;
+}
+function heatmap(id,field,title) {
+  const w=size(id), l=41, top=20, rw=w-l-12, rh=Math.min(207,Math.floor(rw*.65));
+  const x=s=>l+rw*s,y=v=>top+(1-v)*rh;
+  const rgb=field==='g'?[0,96,77]:[55,65,150];
+  let z='';
+  const steps=46;
+  for(let a=0;a<steps;a++)for(let b=0;b<steps;b++) {
+    const v=protect((a+.5)/steps,(b+.5)/steps)[field]/(field==='g'?1:4);
+    const c='rgb('+rgb.map(k=>Math.round(241+(k-241)*Math.sqrt(v))).join(',')+')';
+    z+=rect(x(a/steps),y((b+1)/steps),rw/steps+.5,rh/steps+.5,c);
+  }
+  for(const n of [0,.5,1]) {
+    z+=txt(l-7,y(n)+4,fmt(n,+(n===.5)),'end')+txt(x(n),y(0)+18,fmt(n,+(n===.5)));
+  }
+  z+=txt(1,11,'X ↑','start',ink)+txt(w,top+rh+38,'S →','end',ink)+'<g class="marker">'+dot(0,0,6,'none','white',4)+dot(0,0,6,'none',ink,2)+dot(0,0,2,'#ed7a30')+'</g>';
+  plot(id,w,top+rh+42,title,z);
+  return m=>$(id).querySelector('.marker').setAttribute('transform','translate('+x(m.s)+' '+y(m.x)+')');
+}
+let moveG,moveU;
+function feedback(m){
+  moveG(m);moveU(m);
+  put('groupCount',$('amount').value+' / 12');
+  put('satCount',$('saturated').value+' / 48');
+  html('feedback',stat('S и X',fmt(m.s,4)+' · '+fmt(m.x,4))+stat('Защита G',fmt(m.g,5),'cool')+stat('Усиление U',fmt(m.u,5)));
+}
+function counters(){
+  const w=size('counters'),dx=w/4,bw=Math.min(32,.32*dx);
+  const min=Math.min(...cells),next=cells.map(v=>v===min?Math.min(3,v+1):v);
+  let z='';
+  for(let i=0;i<4;i++){
+    const x=dx*(i+.5);
+    [cells[i],next[i]].forEach((v,k)=>{
+      const left=x+(k===0?-bw-2:2);
+      for(let p=0;p<3;p++)z+=rect(left,105-30*p,bw,27,p>=v?light:k===0?gray:v>cells[i]?orange:green,3);
+      z+=txt(left+bw/2,33,v,'middle',k===1&&v>cells[i]?orange:ink);
+    });
+    z+=txt(x,155,'№ '+(i+1));
+  }
+  plot('counters',w,173,'Четыре счётчика до и после обращения, рост выделен оранжевым',z);
+  put('minimum','Минимум '+min+' → '+Math.min(...next)+'. Оценка после обращения равна '+(2*Math.min(...next)-1)+'. '+(min===3?'Все четыре счётчика уже насыщены.':'Оранжевым показаны изменившиеся позиции.'));
+  $('observe').onclick=()=>{cells=next;counters()};
+}
+function ranking(A,B) {
+  const w=size('ranking'),l=29, scale=(w-l-54)/Math.max(A.score,B.score);
+  let z='',rows='';
+  const loser=A.score<=B.score?'A':'B';
+  [A,B].forEach((r,i)=>{
+    const name=i?'B':'A', y=12+i*49;
+    z+=txt(0,y+21,name,'start',ink)+rect(l,y,r.shared*scale,31,green)+rect(l+r.shared*scale,y,r.own*scale,31,blue)+txt(l+scale*r.score+5,y+21,fmt(r.score*1000,1),'start',ink);
+    rows+='<tr class="'+(name===loser?'':'active')+'">'+[name,i?age:2,3,fmt(r.d,3),fmt(r.shared,6),fmt(r.own,6),fmt(r.score,6)].map((x,j)=>'<td data-field="'+['Ключ','a','f','d','Общий','Личный','Ранг'][j]+'">'+x+'</td>').join('')+'</tr>';
+  });
+  z+=txt(w,115,'Ранг × 1 000','end');
+  plot('ranking',w,123,'Вклад общей истории и личной частоты в ранг двух кандидатов',z);
+  html('rankTable',rows);
+  put('verdict','Вытесняем '+loser+'. '+(loser==='B'?'A переезжает из окна в основную область.':'B остаётся на месте. Новичок Z займёт место A в окне.'));
+  const sample=[5,6,7,8,17,18,19,20,38,39,40,41,63,1,2];
+  const slots=[];
+  for(let i=0;i<C;i++){
+    let cls=i===0?'window':i===18?'weak':sample.includes(i)?'sample':'';
+    let value=i===0?(after?'Z':'A'):i===18?(after&&loser==='B'?'A':'B'):i;
+    if(!after&&i===(loser==='B'?18:0))cls+=' out';
+    slots.push('<div class="'+cls+'" title="Слот '+i+'">'+value+'</div>');
+  }
+  html('sample',slots.join(''));
+  put('weakLabel',after?'Слот 18 после вставки':'B · слабейший в выборке');
+  radio('pre',!after);radio('post',after);
+  put('moves',after?(loser==='B'?'Слот 18 получил A. В слоте 0 теперь Z.':'Новый Z заменил A в слоте 0. Слот 18 сохранил B.'):'В слоте 0 стоит A, в слоте 18 — B. Уступит место '+loser+'.');
+}
+function cost() {
+  const c=2**(+$('capacityExp').value), w=size('memory');
+  put('capacity',fmt(c));
+  const data=[['entries',16*c,green],['values',8*c,blue],['head',4*Math.ceil(c/2),gray],['sketch',8*c,orange],['history',4096,gold]];
+  const max=Math.max(...data.map(r=>r[1]));
+  const total=data.reduce((sum,r)=>sum+r[1],0);
+  let z='',unit=w<470?27:0;
+  data.forEach(([name,bytes,col],i)=>{
+    const y=i*(32+unit)+15,x=unit?0:84;
+    z+=txt(0,y+5,name,'start',ink)+txt(w,y+5,fmt(bytes)+' Б','end');
+    z+=rect(x,y-9+(unit?24:0),(w-x-(unit?0:115))*bytes/max,18,col,2);
+  });
+  plot('memory',w,data.length*(32+unit),'Объём массивов и истории в байтах',z);
+  put('budget','Всего '+fmt(total)+' Б. На одно место приходится '+fmt(total/c,3)+' Б, из них на историю — '+fmt(4096/c,3)+' Б.');
+  const per=8*c, r=Math.max(128,Math.floor(c/4)), step=(w-20)*r/per;
+  z=txt(8,18,'fit','start',ink)+line(10,59,w-10,59)+line(10,101,w-10,101);
+  for(let i=1;i<=Math.floor(per/r);i++)z+=line(10+step*i,27,10+step*i,59,green,3);
+  z+=txt(8,91,'sketch','start',ink)+line(w-10,68,w-10,101,orange,4)+txt(8,124,'0','start')+txt(w-8,124,fmt(per)+' тактов','end');
+  plot('schedule',w,138,'Частота пересчёта таблицы и старения эскиза',z);
+  put('periods','Интервал между пересчётами таблицы — '+fmt(r)+' тактов. За период старения эскиза ('+fmt(per)+' тактов) таблица пересчитывается '+Math.floor(per/r)+' раз.');
+}
+
+function state(){return model(+$('amount').value,+$('saturated').value)}
+function render(reset=true) {
+  const m=state(), b=m.B[bin(age)],A=rank(m,2,3,true),B=rank(m,age,3,false);
+  all('[data-age-input]').forEach(el=>el.value=age);
+  all('[data-age]').forEach(el=>el.textContent=age);
+  all('[data-set]').forEach(el=>el.setAttribute('aria-pressed',String(+el.dataset.set===age)));
+  opening(m,A,B);
+  histograms(m,b);
+  rays(m,b,reset);
+  stackView(b);
+  feedback(m);
+  ranking(A,B);
+}
+function setAge(t) {age=clamp(t,2,63);render()}
+function draw() {
+  moveG=heatmap('mapG','g','Защита по концентрации и насыщению');
+  moveU=heatmap('mapU','u','Усиление старения по концентрации и насыщению');
+  interval();counters();cost();render(false);
+}
+all('[data-age-input]').forEach(el=>el.oninput=()=>setAge(+el.value));
+all('[data-set]').forEach(el=>el.onclick=()=>setAge(+el.dataset.set));
+all('[data-reset]').forEach(el=>el.onclick=()=>{
+  $('amount').value=12;$('saturated').value=2;after=false;setAge(20);
+});
+$('finish').oninput=interval;
+$('hit').onclick=()=>{isHit=true;interval()};
+$('evict').onclick=()=>{isHit=false;interval()};
+$('horizon').oninput=()=>{const m=state();rays(m,m.B[bin(age)],false)};
+$('best').onclick=()=>{const m=state(),b=m.B[bin(age)];$('horizon').value=Math.min(last,b.end);rays(m,b,false)};
+$('left').onclick=()=>setAge(lo(bin(age)-1));
+$('right').onclick=()=>setAge(lo(bin(age)+1));
+$('amount').oninput=$('saturated').oninput=()=>render();
+$('halve').onclick=()=>{cells=cells.map(v=>v>>1);counters()};
+$('restore').onclick=()=>{cells=[1,2,1,3];counters()};
+$('pre').onclick=()=>{after=false;render(false)};
+$('post').onclick=()=>{after=true;render(false)};
+$('capacityExp').oninput=cost;
+let previousWidth=window.innerWidth;
+window.addEventListener('resize',()=>{
+  if(window.innerWidth!==previousWidth){previousWidth=window.innerWidth;draw()}
+});
+draw();
+</script>
+</body>
+</html>
