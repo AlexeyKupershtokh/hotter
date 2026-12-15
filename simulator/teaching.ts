@@ -1,4 +1,4 @@
-import { bin, mix, lower, type Shard } from './model.ts'
+import { bin, mix, lower, type Shard, type Event } from './model.ts'
 import type { Replay } from './traces.ts'
 import { key, t, fmt } from './text.ts'
 
@@ -6,6 +6,53 @@ export function counts(s: Shard) {
   const values = new Uint32Array(16)
   for (const e of s.entries) values[e.count]++
   return values
+}
+
+// A read-only timeline annotation. Policy decisions never consult later events.
+export function windowStay(events: Event[], id: number, slot: number, current: number) {
+  const fills = (e: Event) => !e.hit && e.shard === id && e.slot === slot
+  let start = current - 1
+  while (start >= 0 && !fills(events[start])) start--
+  if (start < 0) return
+  let end = current,
+    hits = 0,
+    other = 0,
+    localInserts = 0
+  while (end < events.length && !fills(events[end])) {
+    const e = events[end++]
+    if (e.shard !== id) other++
+    else if (e.hit) hits++
+    else localInserts++
+  }
+  return { since: start + 1, until: end < events.length ? end + 1 : undefined, hits, other, localInserts }
+}
+export function fifoSummary(events: Event[], id: number, slot: number, current: number) {
+  const stay = windowStay(events, id, slot, current)
+  if (!stay) return ''
+  const { since, until, hits, other, localInserts } = stay
+  const next = until ? events[until - 1] : undefined
+  return (
+    t('В окне с шага ', 'In FIFO since step ') +
+    since +
+    '. ' +
+    (next
+      ? t('На шаге ', 'At step ') +
+        until +
+        (next.promoted !== undefined
+          ? t(' ключ перейдёт в Main.', ' the key moves to Main.')
+          : t(' ключ будет вытеснен.', ' the key is evicted.'))
+      : t('До конца трассы останется здесь.', 'Stays here until the end.')) +
+    t(' До этого момента попаданий в P', ' Until then, hits in P') +
+    id +
+    ' — ' +
+    hits +
+    t(', запросов к другим партициям — ', ', requests to other partitions — ') +
+    other +
+    (localInserts
+      ? t(', вставок в другие слоты — ', ', insertions into other slots — ') + localInserts
+      : '') +
+    '.'
+  )
 }
 
 export function explain(x: number, detail: string, s: Shard) {
@@ -31,14 +78,14 @@ export function explain(x: number, detail: string, s: Shard) {
   if (x < 412)
     return info(
       t('Окно FIFO · курсор ▸', 'FIFO window · cursor ▸'),
-      'При полной партиции новый ключ входит в окно. Ключ под курсором может перейти в основную область, если выиграет по рангу. Курсор сдвигается по кругу. Авто = max(1, ⌊' +
+      'Курсор сдвигается только при вставке в полную партицию. Попадания и заполнение свободных слотов его не двигают. Ключ под курсором либо переходит в Main, либо вытесняется. Авто = max(1, ⌊' +
         s.cap +
         ' / 100⌋) = ' +
         Math.max(1, Math.floor(s.cap / 100)) +
         '. Сейчас слотов в окне — ' +
         s.window +
         '.',
-      'Once full, a partition puts arrivals in its window. The cursor entry can move to Main if it wins on rank. The cursor advances cyclically. Auto = max(1, ⌊' +
+      'Only insertion into a full partition advances the cursor. Hits and filling free slots leave it in place. The cursor entry moves to Main or leaves the cache. Auto = max(1, ⌊' +
         s.cap +
         ' / 100⌋) = ' +
         Math.max(1, Math.floor(s.cap / 100)) +

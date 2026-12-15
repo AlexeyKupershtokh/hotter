@@ -1,4 +1,4 @@
-import { counts, explain, explainStage, stage } from './teaching.ts'
+import { fifoSummary, counts, explain, explainStage, stage } from './teaching.ts'
 import { bin, lower, type Event, type Shard } from './model.ts'
 import { Replay } from './traces.ts'
 import { fmt, key, pct, t } from './text.ts'
@@ -37,6 +37,7 @@ const W = 1520
 export class Flow {
   el = $('network') as HTMLCanvasElement
   c = this.el.getContext('2d')!
+  timeline!: Replay
   r!: Replay
   old?: Shard
   frame = 0
@@ -96,9 +97,25 @@ export class Flow {
   private tip(o: Region, p: Pt) {
     const node = $('hint')
     const [title, body, values] = explain(p[0], o.text, this.r.model.shards[o.id] ?? this.r.model.shards[0])
+    const active = this.r.last?.shard === o.id
+    const shard = this.r.model.shards[o.id]
+    const stay =
+      shard && o.slot !== undefined && o.slot < shard.window
+        ? fifoSummary(
+            this.timeline.events,
+            o.id,
+            o.slot,
+            this.r.step - Number(active && Number(this.scrub.value) < 770),
+          )
+        : ''
     node.hidden = false
     node.innerHTML =
       '<strong>' + title + '</strong><p>' + body + '</p>' + (values ? '<div>' + values + '</div>' : '')
+    if (stay) {
+      const summary = document.createElement('p')
+      summary.textContent = stay
+      node.appendChild(summary)
+    }
     this.position(node, p, p[1] > this.H / 2 ? -1 : 1)
     $('follow').style.visibility = 'hidden'
   }

@@ -54,6 +54,7 @@ function init(step = 0, walk = false) {
   pause()
   run = new Replay(cfg, generate(kind, cfg, custom))
   all = new Replay(cfg, run.trace).seek(total())
+  flow.timeline = all
   tab = 0
   lesson = -1
   marks = moments(all)

@@ -128,3 +128,16 @@ for (const kind of Object.keys(scenarios) as Scenario[]) {
   }
 }
 console.log('OK CMS halving, history decay, age-based rank and per-stage tables')
+
+import { windowStay } from './teaching.ts'
+const hot = ages('hot')
+hot.seek(hot.trace.keys.length)
+assert.deepEqual(windowStay(hot.events, 2, 0, 595), {
+  since: 595,
+  until: undefined,
+  hits: 46,
+  other: 127,
+  localInserts: 0,
+})
+assert.equal(windowStay(hot.events, 1, 0, 595)?.until, 596)
+console.log('OK FIFO residence and promotion')
