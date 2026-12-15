@@ -1,0 +1,130 @@
+import { readFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import assert from 'node:assert/strict'
+import { defaults, Hotter, PCG, type Policy } from './model.ts'
+
+// Replay the exact input and injected hash/RNG in ../equivalence_test.go.
+for (const line of readFileSync('../testdata/streams.txt', 'utf8').trim().split(/\r?\n/)) {
+  const [name, size, expected] = line.split(' ')
+  const policy = name as Policy,
+    capacity = Number(size)
+  const seed = new PCG(11, 91).next()
+  const model = new Hotter({ ...defaults, capacity, shards: 1, policy }, (k) =>
+    BigInt.asUintN(64, BigInt(k) + seed),
+  )
+  const r = new PCG(1234, 567)
+  const bytes = new Uint8Array(150000)
+  for (let i = 0; i < bytes.length; i++) {
+    let k = r.int(3 * capacity)
+    if (i % 5 === 0) k %= Math.floor(capacity / 4) + 1
+    if ((policy === 'Adaptive' || policy === 'Smooth') && i >= 50000 && i < 100000)
+      k = i % (capacity + Math.floor(capacity / 2))
+    bytes[i] = Number(model.access(k).hit)
+  }
+  const actual = createHash('sha256').update(bytes).digest('hex')
+  assert.equal(actual, expected, line)
+  console.log('OK', name, capacity)
+}
+
+import { generate, Replay, scenarios, type Scenario } from './traces.ts'
+import { lessons } from './lessons.ts'
+
+const memory = new Replay(defaults, generate('memory', defaults, []))
+memory.seek(13)
+assert.equal(memory.last?.victim?.key, 1)
+const partition = memory.model.shards[memory.model.route(1)]
+assert.ok(!partition.entries.some((e) => e.key === 1))
+const residue = partition.positionsForKey(1).map((i) => partition.read(i))
+memory.seek(14)
+assert.deepEqual(memory.last?.before, residue)
+assert.equal(memory.last?.returned, 13)
+assert.equal(memory.last?.frequency, 3)
+assert.equal(memory.last?.hit, false)
+assert.equal(memory.seek(15).last?.hit, true)
+
+for (const kind of Object.keys(scenarios) as Scenario[]) {
+  for (const cfg of [
+    defaults,
+    { ...defaults, capacity: 8, shards: 4, counters: 4, window: 2, refresh: 8, period: 8 },
+    { ...defaults, capacity: 24, shards: 2, counters: 8, window: 3, policy: 'WaitRank2' as Policy },
+  ]) {
+    const trace = generate(kind, cfg, [0, 4, 1, 1, 0, 9999])
+    const steps = lessons(kind, cfg, trace)
+    assert.equal(steps[0].step, 1)
+    assert.equal(steps.at(-1)?.step, trace.keys.length)
+    const r = new Replay(cfg, trace).seek(trace.keys.length)
+    const original = r.events.slice()
+    assert.equal(
+      r.model.shards.reduce((acc, p) => acc + p.now, 0),
+      r.step,
+    )
+    assert.equal(r.hits + r.evictions + r.model.shards.reduce((acc, p) => acc + p.entries.length, 0), r.step)
+    for (const [id, s] of r.model.shards.entries()) {
+      const indices = new Set<number>()
+      for (let b = 0; b < s.head.length; b++) {
+        for (const i of s.chain(b)) {
+          assert.ok(!indices.has(i))
+          indices.add(i)
+          const k = s.entries[i].key
+          assert.equal(r.model.route(k), id)
+          assert.equal(s.bucket(k), b)
+          assert.equal(s.values[i], k)
+        }
+      }
+      assert.equal(indices.size, s.entries.length)
+      assert.ok(s.entries.length <= s.cap)
+    }
+    r.seek(1).seek(trace.keys.length)
+    assert.deepEqual(r.events, original)
+  }
+}
+console.log('OK scenarios, guided steps, sketch memory, partition chains, rewind')
+
+import { counts, explainStage, stops } from './teaching.ts'
+const ages = (kind: Scenario) => new Replay(defaults, generate(kind, defaults, [1, 2, 1]))
+const sketchAges = ages('cmsAge')
+for (const [n, min] of [
+  [95, 3],
+  [96, 1],
+  [192, 0],
+]) {
+  const s = sketchAges.seek(n).model.shards[sketchAges.model.route(1)]
+  assert.equal(Math.min(...s.positionsForKey(1).map((i) => s.read(i))), min)
+  assert.equal(s.entries.find((x) => x.key === 1)!.count, 5)
+  assert.equal(
+    counts(s).reduce((a, b) => a + b),
+    s.entries.length,
+  )
+}
+assert.ok(sketchAges.seek(193).last!.hit)
+const decay = ages('decay')
+for (const step of [128, 256, 384]) {
+  const s = decay.seek(step).model.shards[decay.last!.shard],
+    before = decay.before!
+  for (const series of ['ends', 'hits', 'partial'] as const)
+    assert.equal(s.hist[series][1], before.hist[series][1] * 0.875)
+  assert.equal(s.q, (7 * before.q + before.recent / s.refresh) / 8)
+  assert.equal(s.saturated, before.saturated * 0.875 + Number(decay.last!.prevCount === 15))
+}
+const ranks = ages('rankAge')
+const scores = [131, 193, 255].map((step) => {
+  const s = ranks.seek(step).model.shards[ranks.last!.shard]
+  return s.score(s.entries.findIndex((e) => e.key === 1))
+})
+assert.deepEqual(
+  scores.map((x) => x.count),
+  [5, 5, 5],
+)
+assert.ok(scores[0].rank > scores[1].rank && scores[1].rank > scores[2].rank)
+for (const kind of Object.keys(scenarios) as Scenario[]) {
+  const r = ages(kind)
+  for (const item of lessons(kind, defaults, r.trace)) {
+    r.seek(item.step)
+    for (const [i, v] of stops.entries()) {
+      const card = explainStage(r, v)
+      assert.equal(card.n, i)
+      assert.doesNotMatch(JSON.stringify(card), /NaN|undefined/)
+    }
+  }
+}
+console.log('OK CMS halving, history decay, age-based rank and per-stage tables')

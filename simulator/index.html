@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hotter · Симулятор кэша</title>
+    <style>
+      /*CSS*/
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="wrap row">
+        <div class="brand row">
+          <svg viewBox="0 0 38 42" width="34" height="39" aria-hidden="true">
+            <path
+              fill="#ff743d"
+              d="M15 1C17 14 2 14 2 27c0 9 7 14 16 14 11 0 18-7 18-17 0-6-2-10-6-13 0 4-1 7-4 8C27 10 22 5 15 1Z"
+            />
+            <path d="M11 32c0-5 6-8 7-14 7 6 10 11 7 17-3 7-14 6-14-3Z" fill="#ffbe66" /></svg
+          >Hotter
+        </div>
+        <span class="version">STANDALONE</span>
+        <h1>Симулятор кэша</h1>
+        <div class="grow"></div>
+        <div class="switch row lang"><button id="ru">RU</button><button id="en">EN</button></div>
+        <button id="help" class="quiet" data-icon="help">Как это работает</button>
+        <button id="settings" class="outlined" data-icon="settings">Настройки</button>
+      </div>
+    </header>
+    <main class="wrap">
+      <section class="controls row" aria-label="Управление симуляцией">
+        <div class="pick row">
+          <span data-icon="wave"></span
+          ><select id="scenario" aria-label="Нагрузка"></select
+          ><span data-icon="down"></span>
+        </div>
+        <button class="icon outlined" id="edit" data-icon="edit" title="Редактировать трассу"></button>
+        <i class="split"></i>
+        <div class="row player">
+          <button class="icon" id="reset" data-icon="reset" title="Сбросить к началу"></button>
+          <button class="icon" id="back" data-icon="back" title="Шаг назад (←)"></button>
+          <button class="primary" id="play"></button>
+          <button class="icon" id="next" data-icon="next" title="Шаг вперёд (→)"></button>
+          <button class="icon" id="end" data-icon="end" title="К концу трассы"></button>
+        </div>
+        <div class="pick speed row">
+          <select id="speed" aria-label="Скорость" title="Скорость воспроизведения">
+            <option>0.25×</option>
+            <option>0.5×</option>
+            <option selected>1×</option>
+            <option>2×</option>
+            <option>5×</option>
+            <option>10×</option>
+            <option>50×</option></select
+          ><span data-icon="down"></span>
+        </div>
+        <div class="grow"></div>
+        <button id="guide" class="outlined" data-icon="book">Разбор</button>
+        <div class="jump pick row">
+          <span data-icon="flag"></span
+          ><select id="moment" aria-label="Перейти к событию"></select
+          ><span data-icon="down"></span>
+        </div>
+      </section>
+      <div id="lesson" hidden></div>
+      <section id="flow" class="panel">
+        <div class="row flowHeader">
+          <button class="icon outlined" id="again" data-icon="reset" title="Повторить движение"></button>
+          <div id="stages" class="row">
+            <button id="showNotes" class="outlined" aria-pressed="true" title="Показывать таблицу у ключа">
+              Пояснения
+            </button>
+            <button id="prevStage" class="icon" title="Предыдущий этап">‹</button>
+            <input
+              id="substep"
+              type="range"
+              min="0"
+              max="1000"
+              value="1000"
+              title="Движение запроса"
+              aria-label="Движение запроса"
+            /><button id="nextStage" class="icon" title="Следующий этап">›</button>
+          </div>
+          <div id="motion"></div>
+          <div class="grow"></div>
+          <div id="flowStats" class="row"></div>
+        </div>
+        <div id="flowArea">
+          <canvas id="network" aria-label="Схема кэша"></canvas>
+          <div id="follow" hidden></div>
+          <div id="hint" role="tooltip" hidden></div>
+        </div>
+        <div class="flowFooter row">
+          <span id="flowLegend"></span>
+          <div class="grow"></div>
+          <span id="flowMsg"></span>
+        </div>
+      </section>
+      <div class="dashboard">
+        <section class="panel center">
+          <div class="timeline">
+            <div class="row">
+              <h2>Трасса запросов</h2>
+              <span id="phase"></span>
+              <div class="grow"></div>
+              <div class="muted">Шаг <b id="step"></b> / <span id="length"></span></div>
+            </div>
+            <div id="tape" class="row"></div>
+            <div class="scrub">
+              <div id="ticks"></div>
+              <input type="range" min="0" value="0" id="seek" aria-label="Шаг трассы" />
+            </div>
+          </div>
+        </section>
+      </div>
+      <section class="panel inspector" id="inspector">
+        <div class="row nav">
+          <div id="tabs" class="row"></div>
+          <div class="grow"></div>
+          <div class="pick row">
+            <select id="partition" aria-label="Партиция"></select
+            ><span data-icon="down"></span>
+          </div>
+        </div>
+        <div id="detail"></div>
+        <button class="outlined" id="top">↑ К симуляции</button>
+      </section>
+    </main>
+    <dialog id="modal">
+      <div class="row">
+        <h2 id="title"></h2>
+        <div class="grow"></div>
+        <button id="close" class="icon" data-icon="close" title="Закрыть"></button>
+      </div>
+      <div id="content"></div>
+    </dialog>
+    <script>
+      /*JS*/
+    </script>
+  </body>
+</html>
