@@ -15,6 +15,7 @@ Use [CMS aging](https://alexeykupershtokh.github.io/hotter/simulator.html?scenar
 ## Model boundaries
 
 - `model.ts` implements the sequential `GetIfPresent` and `Set` on miss path in the standalone module. Keys and values are the same integer. Locks, concurrent loaders, invalidations, and arbitrary API mutations are outside this trace model.
+- After 2C hits without an insertion in a Hotter partition of capacity C, the simulator records hits 1, 2, 18, 34 and so on per slot. A skipped model update is still a cache hit. The three aging lessons repeat requests as needed to reach the designated policy ticks. The one-in-eight counter used on stable write streams is outside this read-through trace.
 - The initial 64-bit hash uses a reproducible seeded mix in place of randomized Go maphash. Routing, local mixing, packed sketch updates, epoch fitting, ranking and PCG sampling follow the Go implementation. Slot fields are displayed separately, including a reconstructed packed link.
 - `traces.ts` tracks exact returns and a global equal-capacity LRU baseline separately from Hotter. The cache retains approximate frequencies after eviction. Collisions and aging affect those estimates.
 - The seed controls hashing, victim draws and generated random workloads. The clock, refresh interval and aging period are local to each partition. The window, number of counters per slot and timing overrides are teaching controls.

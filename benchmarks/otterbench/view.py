@@ -131,9 +131,12 @@ def report(out, table):
 <p>Median throughput in millions of operations per second across eight rounds with GOMAXPROCS=8.
 Reader percentages describe the share of workers. The mix of completed operations varies with their cost.</p>
 {summary}
-<p>On classic reads Hotter reached {standalone_ratio("Cache", "zipf", 100):.0%} of Otter’s throughput.
-On write-only eviction it processed {standalone_ratio("Eviction", "zipf", 0) - 1:.0%} more operations per second with Zipfian traffic
-and {standalone_ratio("Eviction", "uniform", 0) - 1:.0%} more with uniform traffic.</p>
+<p>Hotter reached {standalone_ratio("Cache", "zipf", 100):.0%} of Otter’s throughput on classic reads
+and {standalone_ratio("Cache", "zipf", 50):.0%} with four readers and four writers.
+On write-only eviction the ratios were {standalone_ratio("Eviction", "zipf", 0):.0%} for Zipfian traffic
+and {standalone_ratio("Eviction", "uniform", 0):.0%} for uniform traffic.</p>
+<p>Read-only workers can use <a href="guide.html">shared reads and per-key sampling</a>
+once a partition has enough hits. Writes that replace values or change the set of keys end that phase.</p>
 <p>Change the reader mix above each chart. Select a chart to open the SVG. Tables include the read hit ratio when available, since misses can cost less than hits.</p></section>
 {memory_section}
 {''.join(groups)}

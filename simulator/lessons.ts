@@ -8,6 +8,7 @@ export function lessons(kind: Scenario, cfg: Config, trace: Trace) {
   const c = cfg.capacity,
     events = full.events
   const first = (test: (e: Event, i: number) => boolean) => events.findIndex(test) + 1
+  const atTick = (n: number) => trace.policySteps?.[n] ?? n
   const get = (step: number) => new Replay(cfg, trace).seek(step)
   const out: { step: number; text: string; tab: number }[] = []
   function add(step: number, text: string, tab = 0) {
@@ -41,7 +42,7 @@ export function lessons(kind: Scenario, cfg: Config, trace: Trace) {
     case 'hot': {
       const hot = first(
         (e) =>
-          e.hit &&
+          e.hit && !e.skipped &&
           e.slot >= full.model.shards[e.shard].window &&
           e.prevCount < 5 &&
           Math.max(e.prevCount + full.model.shards[e.shard].incrementFor(e.age), e.frequency) >= 5,
@@ -292,13 +293,13 @@ export function lessons(kind: Scenario, cfg: Config, trace: Trace) {
       const id = events[0].shard,
         p = full.model.shards[id].period
       for (const n of [p - 1, p, p * 2]) {
-        const replay = get(n),
+        const replay = get(atTick(n)),
           s = replay.model.shards[id],
           pos = s.positionsForKey(1)
         const read = (j: number) => pos.map((i) => (j === 0 ? replay.before!.read(i) : s.read(i))).join(' ')
         const count = s.entries.find((a) => a.key === 1)!.count
         add(
-          n,
+          atTick(n),
           'P' +
             id +
             ' · t = ' +
@@ -309,7 +310,7 @@ export function lessons(kind: Scenario, cfg: Config, trace: Trace) {
             read(1) +
             ']. ' +
             (n < p
-              ? t('На следующем запросе сработает деление.', 'The next request triggers a halving.')
+              ? t('На следующем шаге модели сработает деление.', 'The next policy update triggers a halving.')
               : t(
                   'Скетч поделён на два с округлением вниз. В слоте K01 по-прежнему count = ',
                   'All sketch counters halve, rounding down. K01 still has slot count ',
@@ -336,7 +337,7 @@ export function lessons(kind: Scenario, cfg: Config, trace: Trace) {
       const id = events[0].shard,
         p = full.model.shards[id].refresh
       for (const n of [p - 1, p, p * 2, p * 3]) {
-        const replay = get(n),
+        const replay = get(atTick(n)),
           b = replay.before!,
           s = replay.model.shards[id]
         const decay = 'hits[1] ' + fmt(b.hist.hits[1]) + ' × 7/8 → ' + fmt(s.hist.hits[1]) + '. '
@@ -345,11 +346,11 @@ export function lessons(kind: Scenario, cfg: Config, trace: Trace) {
             ? 'sat ' + fmt(b.saturated) + ' × 7/8 → ' + fmt(b.saturated * 0.875) + '. '
             : ''
         add(
-          n,
+          atTick(n),
           n < p
             ? t(
-                'До пересчёта остаётся один запрос. Все попадания пока попали в корзину возраста 1.',
-                'One request until refresh. All hits so far are in age bin 1.',
+                'До пересчёта остаётся один шаг модели. Все попадания пока попали в корзину возраста 1.',
+                'One policy update until refresh. All hits so far are in age bin 1.',
               )
             : decay +
                 sat +
@@ -375,11 +376,11 @@ export function lessons(kind: Scenario, cfg: Config, trace: Trace) {
       const id = events[0].shard,
         p = full.model.shards[id].refresh
       for (const n of [p + 3, p + 3 + Math.floor((p - 4) / 2), p * 2 - 1]) {
-        const s = get(n).model.shards[id],
+        const s = get(atTick(n)).model.shards[id],
           i = s.entries.findIndex((x) => x.key === 1)
         const a = s.score(i, i < s.window ? s.penalty : 0)
         add(
-          n,
+          atTick(n),
           'K01 · count ' +
             a.count +
             ' · ' +

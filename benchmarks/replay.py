@@ -177,11 +177,14 @@ if __name__ == "__main__":
         default="quick",
     )
     cli.add_argument("--traces", help="Comma-separated IDs for api or compare")
+    cli.add_argument("--hotter-only", action="store_true", help="Run speed or memory for Hotter alone")
     cli.add_argument("--jobs", type=int, default=3)
     cli.add_argument("--output", type=Path, default=work / "run")
     args = cli.parse_args()
     if args.jobs < 1:
         cli.error("jobs must be positive")
+    if args.hotter_only and args.suite not in ("speed", "memory"):
+        cli.error("use --hotter-only with speed or memory")
     if args.traces and args.suite not in ("api", "compare"):
         cli.error("use --traces with api or compare")
     dest = args.output.resolve()
@@ -210,6 +213,7 @@ if __name__ == "__main__":
                 if needed:
                     prepare(needed.split(","))
                 env = dict(os.environ, WR_RUNS="4", WR_DIR=str(dest))
+                env["WR_HOTTER_ONLY"] = "1" if args.hotter_only else "0"
                 env["WR_" + key] = "1"
                 run(
                     exe,

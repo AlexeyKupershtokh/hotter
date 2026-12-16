@@ -87,7 +87,7 @@ for (const kind of Object.keys(scenarios) as Scenario[]) {
     const original = r.events.slice()
     assert.equal(
       r.model.shards.reduce((acc, p) => acc + p.now, 0),
-      r.step,
+      r.events.filter((e) => !e.skipped).length,
     )
     assert.equal(r.hits + r.evictions + r.model.shards.reduce((acc, p) => acc + p.entries.length, 0), r.step)
     for (const [id, s] of r.model.shards.entries()) {
@@ -113,13 +113,27 @@ console.log('OK scenarios, guided steps, sketch memory, partition chains, rewind
 
 import { counts, explainStage, stops } from './teaching.ts'
 const ages = (kind: Scenario) => new Replay(defaults, generate(kind, defaults, [1, 2, 1]))
+const tick = (r: Replay, n: number) => r.seek(r.trace.policySteps![n])
+const shared = new Replay({ ...defaults, capacity: 8, shards: 1 }, {
+  keys: [1, 2, ...Array(16).fill(1), ...Array(34).fill([1, 2]).flat(), 3, 1], phases: [],
+})
+for (let n = 1; n <= 34; n++) {
+  for (const offset of [1, 2]) {
+    shared.seek(18 + 2 * (n - 1) + offset)
+    assert.equal(shared.last!.readNumber, n)
+    assert.equal(!!shared.last!.skipped, ![1, 2, 18, 34].includes(n))
+  }
+}
+assert.equal(shared.model.shards[0].now, 26)
+assert.equal(shared.seek(88).last!.readNumber, undefined)
+assert.equal(shared.model.shards[0].now, 28)
 const sketchAges = ages('cmsAge')
 for (const [n, min] of [
   [95, 3],
   [96, 1],
   [192, 0],
 ]) {
-  const s = sketchAges.seek(n).model.shards[sketchAges.model.route(1)]
+  const s = tick(sketchAges, n).model.shards[sketchAges.model.route(1)]
   assert.equal(Math.min(...s.positionsForKey(1).map((i) => s.read(i))), min)
   assert.equal(s.entries.find((x) => x.key === 1)!.count, 5)
   assert.equal(
@@ -127,10 +141,10 @@ for (const [n, min] of [
     s.entries.length,
   )
 }
-assert.ok(sketchAges.seek(193).last!.hit)
+assert.ok(tick(sketchAges, 193).last!.hit)
 const decay = ages('decay')
 for (const step of [128, 256, 384]) {
-  const s = decay.seek(step).model.shards[decay.last!.shard],
+  const s = tick(decay, step).model.shards[decay.last!.shard],
     before = decay.before!
   for (const series of ['ends', 'hits', 'partial'] as const)
     assert.equal(s.hist[series][1], before.hist[series][1] * 0.875)
@@ -139,7 +153,7 @@ for (const step of [128, 256, 384]) {
 }
 const ranks = ages('rankAge')
 const scores = [131, 193, 255].map((step) => {
-  const s = ranks.seek(step).model.shards[ranks.last!.shard]
+  const s = tick(ranks, step).model.shards[ranks.last!.shard]
   return s.score(s.entries.findIndex((e) => e.key === 1))
 })
 assert.deepEqual(
@@ -154,7 +168,7 @@ for (const kind of Object.keys(scenarios) as Scenario[]) {
     for (const [i, v] of stops.entries()) {
       const card = explainStage(r, v)
       assert.equal(card.n, i)
-      assert.doesNotMatch(JSON.stringify(card), /NaN|undefined/)
+      assert.doesNotMatch(JSON.stringify(card), /NaN|undefined|Infinity/)
     }
   }
 }
@@ -177,11 +191,18 @@ import { requestEvents } from './events.ts'
 import { families, selectFamilies, key } from './text.ts'
 import { catalog, reasons } from './purpose.ts'
 const note = (replay: Replay, id: string) => requestEvents(replay).find((n) => n.id === id)
-assert.equal(note(ages('cmsAge').seek(96), 'halve')?.data, 'K01 [3 3 3 3] → [1 1 1 1]')
-assert.match(note(ages('cmsAge').seek(96), 'cms')!.data, /1 1 1 1 → 2 2 2 2/)
-assert.equal(note(ages('decay').seek(128), 'decay')?.data, 'hits[1] 126 → 110.25')
+shared.seek(23)
+assert.equal(shared.last!.skipped, true)
+assert.match(note(shared, 'sample')!.data, /#3 · t = 22/)
+assert.equal(note(shared, 'cms'), undefined)
+for (const v of stops) {
+  assert.doesNotMatch(JSON.stringify(explainStage(shared, v)), /NaN|undefined|Infinity/)
+}
+assert.equal(note(tick(ages('cmsAge'), 96), 'halve')?.data, 'K01 [3 3 3 3] → [1 1 1 1]')
+assert.match(note(tick(ages('cmsAge'), 96), 'cms')!.data, /1 1 1 1 → 2 2 2 2/)
+assert.equal(note(tick(ages('decay'), 128), 'decay')?.data, 'hits[1] 126 → 110.25')
 assert.ok(note(ages('memory').seek(14), 'return'))
-assert.ok(note(ages('rankAge').seek(193), 'age'))
+assert.ok(note(tick(ages('rankAge'), 193), 'age'))
 const both = new Replay(
   { ...defaults, policy: 'Smooth', shards: 1, refresh: 32, period: 32 },
   { keys: Array(32).fill(1), phases: [] },
@@ -204,7 +225,7 @@ for (const kind of Object.keys(scenarios) as Scenario[]) {
   for (const { step } of lessons(kind, defaults, replay.trace)) {
     const notes = requestEvents(replay.seek(step))
     assert.ok(notes.length > 0)
-    assert.doesNotMatch(JSON.stringify(notes), /NaN|undefined/)
+    assert.doesNotMatch(JSON.stringify(notes), /NaN|undefined|Infinity/)
   }
 }
 selectFamilies('scan', 48)

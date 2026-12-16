@@ -4,12 +4,14 @@ import (
 	"math/bits"
 	"math/rand/v2"
 	"sync"
+	"sync/atomic"
 )
 
 const (
-	reusedBit uint32 = 1 << 27 // Hotter reserves the high link bit for the interval class.
-	linkMask  uint32 = 1<<28 - 1
-	halfCycle uint32 = 1 << 31
+	maxSketchEstimate        = 2*3 - 1 // 2-bit counters, mapped to 1, 3, 5
+	reusedBit         uint32 = 1 << 27 // Hotter reserves the high link bit for the interval class.
+	linkMask          uint32 = 1<<28 - 1
+	halfCycle         uint32 = 1 << 31
 )
 
 type slot[K comparable] struct {
@@ -21,24 +23,35 @@ func (s *slot[K]) class() uint32 { return (s.link & reusedBit) >> 27 }
 func (s *slot[K]) count() uint32 { return s.link >> 28 }
 
 type shard[K comparable, V any] struct {
-	mu                                         sync.Mutex
-	entries                                    []slot[K]
-	values                                     []V
-	head                                       []uint32
-	sketch                                     []byte
-	high                                       []uint32 // v2 only, high half of the request timestamp
-	loads                                      map[K]*flight[V]
-	hash                                       func(K) uint64
-	rng                                        *rand.Rand
-	now                                        uint64
-	n, window, cursor, refresh, period, recent int
-	q                                          float64
-	mask                                       uint32
-	hist                                       *history
-	split                                      *splitHistory
-	adaptive, protect                          bool
-	smooth                                     bool
-	saturated, guard, boost                    float64
+	mu       sync.Mutex
+	readRun  int
+	ready    atomic.Bool
+	gate     sync.RWMutex
+	readNext []uint32
+	readHits []uint32
+	steady   uint64
+	pending  []uint8
+
+	cmsFull                            []uint64 // one bit per Hotter slot, valid until the next sketch decay
+	now, nextRefresh, nextDecay        uint64
+	recent                             int
+	saturated                          float64
+	entries                            []slot[K]
+	values                             []V
+	head                               []uint32
+	sketch                             []byte
+	mask                               uint32
+	adaptive, protect                  bool
+	smooth                             bool
+	n, window, cursor, refresh, period int
+	q                                  float64
+	split                              *splitHistory
+	guard, boost                       float64
+	high                               []uint32 // v2 only, high half of the request timestamp
+	loads                              map[K]*flight[V]
+	hash                               func(K) uint64
+	rng                                *rand.Rand
+	hist                               *history
 }
 
 func (s *shard[K, V]) init(c int, hash func(K) uint64, policy Policy) {
@@ -49,12 +62,21 @@ func (s *shard[K, V]) init(c int, hash func(K) uint64, policy Policy) {
 	if policy == Hotter {
 		s.mask = reusedBit - 1
 		s.split = new(splitHistory)
+		s.readNext = make([]uint32, c)
+		s.readHits = make([]uint32, c)
+		s.pending = make([]uint8, c)
+		s.steady = uint64(c * 2)
+		s.cmsFull = make([]uint64, (c+63)/64)
 	} else {
 		s.hist = new(history)
 	}
 	s.entries = make([]slot[K], c)
 	s.values = make([]V, c)
-	s.head = make([]uint32, (c+1)/2)
+	buckets := (c + 1) / 2
+	if policy == Hotter {
+		buckets = 2 * c
+	}
+	s.head = make([]uint32, buckets)
 	if policy == WaitRankV2 {
 		s.sketch = make([]byte, 16*c)
 		s.high = make([]uint32, c)
@@ -68,6 +90,8 @@ func (s *shard[K, V]) init(c int, hash func(K) uint64, policy Policy) {
 	s.window = max(1, c/100)
 	s.refresh = max(128, c/4)
 	s.period = 8 * c
+	s.nextRefresh = uint64(s.refresh)
+	s.nextDecay = uint64(s.period)
 }
 
 // Index the shard with the original hash and mix again for local buckets.
@@ -81,9 +105,10 @@ func mix(h uint64) uint64 {
 }
 func index(h uint64, n int) int { i, _ := bits.Mul64(h, uint64(n)); return int(i) }
 
-// Exactly one update per hit or insertion. A failed GetIfPresent followed
+// One update per sampled hit or insertion. A failed GetIfPresent followed
 // by Set must not increment both the request clock and the sketch twice.
-func (s *shard[K, V]) observe(h uint64) uint32 {
+// Pass the resident slot on a hit, or -1 for an insertion.
+func (s *shard[K, V]) observe(h uint64, i int) uint32 {
 	s.now++
 	if s.high == nil && uint32(s.now)&(halfCycle-1) == 0 {
 		now := uint32(s.now)
@@ -93,7 +118,8 @@ func (s *shard[K, V]) observe(h uint64) uint32 {
 			}
 		}
 	}
-	if s.now%uint64(s.refresh) == 0 {
+	if s.now == s.nextRefresh {
+		s.nextRefresh += uint64(s.refresh)
 		if s.split != nil {
 			s.saturated *= .875
 			s.guard, s.boost = s.split.refresh(s.window, len(s.entries), s.saturated)
@@ -112,19 +138,37 @@ func (s *shard[K, V]) observe(h uint64) uint32 {
 	if s.high != nil {
 		return s.observeV2(h)
 	}
-	if s.now%uint64(s.period) == 0 {
+	if s.now == s.nextDecay {
+		s.nextDecay += uint64(s.period)
+		clear(s.cmsFull)
 		for i, b := range s.sketch {
 			s.sketch[i] = (b >> 1) & 0x55
 		}
 	}
-	var pos [4]int
-	m := byte(3)
-	for i := range pos {
-		j := index(h, len(s.sketch)*4)
-		pos[i] = j
-		m = min(m, s.sketch[j>>2]>>((j&3)*2)&3)
-		h *= 0x9e3779b97f4a7c15
+	// Between decays counters only increase. Once all four reach 3,
+	// another update for this key cannot change the sketch or its estimate.
+	if i >= 0 && s.cmsFull != nil && s.cmsFull[i>>6]&(1<<(i&63)) != 0 {
+		return maxSketchEstimate
 	}
+	f := s.updateSketch(h)
+	if i >= 0 && s.cmsFull != nil && f == maxSketchEstimate {
+		s.cmsFull[i>>6] |= 1 << (i & 63)
+	}
+	return f
+}
+
+func sketchCounter(sketch []byte, j int) byte { return (sketch[j>>2] >> ((j & 3) * 2)) & 3 }
+
+// Read all probes before writing. Recheck each minimum on update because
+// multiple probes can point to the same counter.
+func (s *shard[K, V]) updateSketch(h uint64) uint32 {
+	const step = 0x9e3779b97f4a7c15
+	n := len(s.sketch) * 4
+	pos := [4]int{index(h, n), index(h*step, n), index(h*step*step, n), index(h*step*step*step, n)}
+	m := min(
+		sketchCounter(s.sketch, pos[0]), sketchCounter(s.sketch, pos[1]),
+		sketchCounter(s.sketch, pos[2]), sketchCounter(s.sketch, pos[3]),
+	)
 	if m < 3 {
 		for _, j := range pos {
 			b := &s.sketch[j>>2]
@@ -139,7 +183,10 @@ func (s *shard[K, V]) observe(h uint64) uint32 {
 }
 
 func (s *shard[K, V]) find(k K, h uint64) int {
-	for j := s.head[index(h, len(s.head))]; j != 0; j = s.entries[j-1].link & s.mask {
+	return s.findIn(k, index(h, len(s.head)))
+}
+func (s *shard[K, V]) findIn(k K, b int) int {
+	for j := s.head[b]; j != 0; j = s.entries[j-1].link & s.mask {
 		if s.entries[j-1].key == k {
 			return int(j - 1)
 		}
@@ -147,8 +194,21 @@ func (s *shard[K, V]) find(k K, h uint64) int {
 	return -1
 }
 
+// After 2C policy events without insertion, process one of eight
+// hits per established key. A partial group does not turn into extra
+// frequency when the key leaves. The counters control sampling.
 func (s *shard[K, V]) touch(i int, h uint64) {
-	f := s.observe(h)
+	if s.pending != nil && s.now >= s.steady && s.entries[i].count() >= 5 {
+		s.pending[i]++
+		if s.pending[i] < 8 {
+			return
+		}
+		s.pending[i] = 0
+	}
+	s.record(i, h)
+}
+func (s *shard[K, V]) record(i int, h uint64) {
+	f := s.observe(h, i)
 	e := &s.entries[i]
 	age := s.age(i)
 	s.recent++
@@ -163,7 +223,7 @@ func (s *shard[K, V]) touch(i int, h uint64) {
 		if age > max(1, s.window/4) {
 			link |= reusedBit
 		}
-		// The sketch still sees every hit, including bursts.
+		// The sketch sees sampled hits, including bursts.
 		if age > len(s.entries)/16 {
 			count++
 		}
@@ -177,23 +237,44 @@ func (s *shard[K, V]) touch(i int, h uint64) {
 		s.high[i] = uint32(s.now >> 32)
 	}
 }
-func (s *shard[K, V]) unlink(i int) {
-	p := &s.head[index(mix(s.hash(s.entries[i].key)), len(s.head))]
+
+// Return the mixed hash for reuse when moving the entry.
+func (s *shard[K, V]) unlink(i int) uint64 {
+	h := mix(s.hash(s.entries[i].key))
+	p := &s.head[index(h, len(s.head))]
+	prev := -1
 	for *p&s.mask != uint32(i+1) {
-		p = &s.entries[(*p&s.mask)-1].link
+		prev = int(*p&s.mask) - 1
+		p = &s.entries[prev].link
 	}
-	*p = (*p &^ s.mask) | (s.entries[i].link & s.mask)
+	next := s.entries[i].link & s.mask
+	*p = (*p &^ s.mask) | next
+	if prev >= 0 && s.readNext != nil {
+		s.readNext[prev] = next
+	}
+	return h
 }
 func (s *shard[K, V]) place(i int, h uint64, e slot[K], v V) {
 	b := index(h, len(s.head))
+	if s.readNext != nil {
+		s.readNext[i] = s.head[b]
+	}
 	e.link = (e.link &^ s.mask) | s.head[b]
 	s.head[b] = uint32(i + 1)
 	s.entries[i], s.values[i] = e, v
+	// A reused slot may have cached saturation for a different key.
+	if s.cmsFull != nil {
+		s.pending[i] = 0
+		s.cmsFull[i>>6] &^= 1 << (i & 63)
+	}
 }
 func (s *shard[K, V]) move(from, to int) {
-	s.unlink(from)
+	h := s.unlink(from)
 	e := s.entries[from]
-	s.place(to, mix(s.hash(e.key)), e, s.values[from])
+	s.place(to, h, e, s.values[from])
+	if s.pending != nil {
+		s.pending[to] = s.pending[from]
+	}
 	if s.high != nil {
 		s.high[to] = s.high[from]
 	}
@@ -250,7 +331,9 @@ func (s *shard[K, V]) victim() int {
 
 // insert and remove require the shard lock. Live entries occupy [0,n).
 func (s *shard[K, V]) insert(k K, h uint64, v V) {
-	f := s.observe(h)
+	s.thaw()
+	s.steady = s.now + 1 + uint64(len(s.entries)*2)
+	f := s.observe(h, -1)
 	i := s.n
 	if i == len(s.entries) {
 		j := s.victim()
@@ -264,7 +347,10 @@ func (s *shard[K, V]) insert(k K, h uint64, v V) {
 		if i != j {
 			s.move(i, j)
 		}
-		s.cursor = (i + 1) % s.window
+		s.cursor = i + 1
+		if s.cursor == s.window {
+			s.cursor = 0
+		}
 	} else {
 		s.n++
 	}
@@ -275,6 +361,8 @@ func (s *shard[K, V]) insert(k K, h uint64, v V) {
 }
 
 func (s *shard[K, V]) remove(i int) {
+	s.thaw()
+	s.steady = s.now + uint64(len(s.entries)*2)
 	s.unlink(i)
 	s.n--
 	if i != s.n {
@@ -286,10 +374,12 @@ func (s *shard[K, V]) remove(i int) {
 	s.values[s.n] = zero
 }
 func (s *shard[K, V]) clear() {
+	s.thaw()
 	clear(s.entries[:s.n])
 	clear(s.values[:s.n])
 	clear(s.head)
 	clear(s.sketch)
+	clear(s.cmsFull)
 	if s.split != nil {
 		*s.split = splitHistory{}
 	} else {
@@ -298,5 +388,27 @@ func (s *shard[K, V]) clear() {
 	s.protect = false
 	s.saturated, s.guard, s.boost = 0, 0, 0
 	s.n, s.cursor, s.recent, s.now, s.q = 0, 0, 0, 0, 0
+	s.nextRefresh = uint64(s.refresh)
+	s.nextDecay = uint64(s.period)
+	s.steady = uint64(len(s.entries) * 2)
+	clear(s.pending)
 	s.loads = nil
+}
+
+// Only a caller holding mu may open or close a read phase. readNext
+// mirrors the chain links so readers never load the mutable rank word.
+func (s *shard[K, V]) freeze() {
+	clear(s.readHits[:s.n])
+	s.ready.Store(true)
+}
+
+// Block new shared readers, then wait for readers of the old mapping
+// before changing keys, values, or chains under mu.
+func (s *shard[K, V]) thaw() {
+	s.readRun = 0
+	if s.ready.Load() {
+		s.ready.Store(false)
+		s.gate.Lock()
+		s.gate.Unlock()
+	}
 }

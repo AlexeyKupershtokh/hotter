@@ -2,367 +2,367 @@ goos: windows
 goarch: amd64
 pkg: github.com/AlexeyKupershtokh/hotter/benchmarks/otterbench/throughput
 cpu: AMD Ryzen 5 5600 6-Core Processor
-BenchmarkCache/dist=zipf/cache=hotter/reads=100%           	15315889	        79.91 ns/op	       100.0 hit%	  12513751 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=100%-2         	17900322	        62.69 ns/op	       100.0 hit%	  15960651 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=100%-4         	28496658	        41.19 ns/op	       100.0 hit%	  24287196 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=100%-8         	32574969	        35.55 ns/op	       100.0 hit%	  28126285 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=75%            	14817576	        81.33 ns/op	       100.0 hit%	  12288311 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=75%-2          	19222698	        63.22 ns/op	       100.0 hit%	  15826709 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=75%-4          	28754084	        42.79 ns/op	       100.0 hit%	  23367744 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=75%-8          	32089335	        36.04 ns/op	       100.0 hit%	  27772497 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=50%            	15156279	        80.47 ns/op	       100.0 hit%	  12427930 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=50%-2          	18678205	        64.96 ns/op	       100.0 hit%	  15397793 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=50%-4          	26907096	        44.23 ns/op	       100.0 hit%	  22606174 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=50%-8          	32363419	        37.45 ns/op	       100.0 hit%	  26697211 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=25%            	15305946	        80.57 ns/op	       100.0 hit%	  12410167 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=25%-2          	17709902	        65.37 ns/op	       100.0 hit%	  15294320 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=25%-4          	27133114	        44.22 ns/op	       100.0 hit%	  22619573 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=25%-8          	32671641	        36.56 ns/op	       100.0 hit%	  27358033 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=0%             	14860754	        82.88 ns/op	  12071303 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=0%-2           	17887647	        66.27 ns/op	  15089397 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=0%-4           	26605237	        44.95 ns/op	  22251005 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=0%-8           	31331673	        36.98 ns/op	  27043865 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=100%           	30343180	        37.24 ns/op	       100.0 hit%	  26841483 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=100%-2         	49466176	        24.99 ns/op	       100.0 hit%	  40023623 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=100%-4         	79588262	        15.77 ns/op	       100.0 hit%	  63439168 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=100%-8         	124446924	         9.666 ns/op	       100.0 hit%	 103457919 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=75%            	30304713	        44.53 ns/op	       100.0 hit%	  22449401 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=75%-2          	33676930	        35.53 ns/op	       100.0 hit%	  28140834 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=75%-4          	48023242	        24.33 ns/op	       100.0 hit%	  41125134 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=75%-8          	66060014	        17.65 ns/op	       100.0 hit%	  56669158 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=50%            	26009548	        49.85 ns/op	       100.0 hit%	  20059578 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=50%-2          	32872568	        37.22 ns/op	       100.0 hit%	  26877980 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=50%-4          	48465853	        24.54 ns/op	       100.0 hit%	  40756778 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=50%-8          	62879569	        18.09 ns/op	       100.0 hit%	  55294020 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=25%            	26845276	        50.53 ns/op	       100.0 hit%	  19782744 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=25%-2          	31848992	        37.54 ns/op	       100.0 hit%	  26630356 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=25%-4          	46737160	        25.34 ns/op	       100.0 hit%	  39459715 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=25%-8          	64643330	        18.16 ns/op	       100.0 hit%	  55043703 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=0%             	23565499	        50.82 ns/op	  19681175 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=0%-2           	30875712	        38.19 ns/op	  26179717 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=0%-4           	46772502	        25.55 ns/op	  39144634 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=0%-8           	63823676	        18.24 ns/op	  54511112 ops/s	       0 B/op	       0 allocs/op
 PASS
 goos: windows
 goarch: amd64
 pkg: github.com/AlexeyKupershtokh/hotter/benchmarks/otterbench/throughput
 cpu: AMD Ryzen 5 5600 6-Core Processor
-BenchmarkEviction/dist=zipf/cache=hotter/reads=100%-8         	18870891	        63.85 ns/op	        72.56 hit%	  15662885 ops/s	       0 B/op	       0 allocs/op
-BenchmarkEviction/dist=zipf/cache=hotter/reads=75%-8          	15969954	        75.40 ns/op	        72.35 hit%	  13265088 ops/s	       0 B/op	       0 allocs/op
-BenchmarkEviction/dist=zipf/cache=hotter/reads=50%-8          	14926412	        78.60 ns/op	        72.10 hit%	  12715556 ops/s	       0 B/op	       0 allocs/op
-BenchmarkEviction/dist=zipf/cache=hotter/reads=25%-8          	14176035	        79.78 ns/op	        71.95 hit%	  12528483 ops/s	       0 B/op	       0 allocs/op
-BenchmarkEviction/dist=zipf/cache=hotter/reads=0%-8           	11921484	        84.97 ns/op	  11758233 ops/s	       0 B/op	       0 allocs/op
-BenchmarkEviction/dist=uniform/cache=hotter/reads=100%-8      	20650845	        58.70 ns/op	        57.50 hit%	  17038609 ops/s	       0 B/op	       0 allocs/op
-BenchmarkEviction/dist=uniform/cache=hotter/reads=75%-8       	16275621	        71.15 ns/op	        55.32 hit%	  14064031 ops/s	       0 B/op	       0 allocs/op
-BenchmarkEviction/dist=uniform/cache=hotter/reads=50%-8       	14466388	        82.21 ns/op	        54.97 hit%	  12162442 ops/s	       0 B/op	       0 allocs/op
-BenchmarkEviction/dist=uniform/cache=hotter/reads=25%-8       	11793159	        87.92 ns/op	        55.77 hit%	  11366236 ops/s	       0 B/op	       0 allocs/op
-BenchmarkEviction/dist=uniform/cache=hotter/reads=0%-8        	13362925	        89.69 ns/op	  11150046 ops/s	       0 B/op	       0 allocs/op
-BenchmarkLarge/dist=zipf/cache=hotter/reads=100%-8            	20659662	        58.49 ns/op	        99.72 hit%	  17091008 ops/s	       0 B/op	       0 allocs/op
-BenchmarkLarge/dist=zipf/cache=hotter/reads=75%-8             	20177053	        60.19 ns/op	        99.91 hit%	  16618566 ops/s	       0 B/op	       0 allocs/op
-BenchmarkLarge/dist=zipf/cache=hotter/reads=50%-8             	18000882	        60.87 ns/op	        99.89 hit%	  16420269 ops/s	       0 B/op	       0 allocs/op
-BenchmarkLarge/dist=zipf/cache=hotter/reads=25%-8             	16653782	        60.20 ns/op	        99.97 hit%	  16620349 ops/s	       0 B/op	       0 allocs/op
-BenchmarkLarge/dist=zipf/cache=hotter/reads=0%-8              	19846257	        59.90 ns/op	  16703315 ops/s	       0 B/op	       0 allocs/op
-BenchmarkLoading/dist=zipf/cache=hotter/reads=100%-8          	11219270	       100.2 ns/op	   9982620 ops/s	       8 B/op	       0 allocs/op
+BenchmarkEviction/dist=zipf/cache=hotter/reads=100%-8         	98942197	        12.13 ns/op	        71.84 hit%	  82424857 ops/s	       0 B/op	       0 allocs/op
+BenchmarkEviction/dist=zipf/cache=hotter/reads=75%-8          	21521998	        55.84 ns/op	        72.13 hit%	  17914158 ops/s	       0 B/op	       0 allocs/op
+BenchmarkEviction/dist=zipf/cache=hotter/reads=50%-8          	17789004	        60.76 ns/op	        71.83 hit%	  16452718 ops/s	       0 B/op	       0 allocs/op
+BenchmarkEviction/dist=zipf/cache=hotter/reads=25%-8          	16847874	        63.75 ns/op	        71.59 hit%	  15674761 ops/s	       0 B/op	       0 allocs/op
+BenchmarkEviction/dist=zipf/cache=hotter/reads=0%-8           	17078749	        69.10 ns/op	  14466626 ops/s	       0 B/op	       0 allocs/op
+BenchmarkEviction/dist=uniform/cache=hotter/reads=100%-8      	102448794	        12.08 ns/op	        56.78 hit%	  82812427 ops/s	       0 B/op	       0 allocs/op
+BenchmarkEviction/dist=uniform/cache=hotter/reads=75%-8       	21928141	        54.07 ns/op	        56.48 hit%	  18482081 ops/s	       0 B/op	       0 allocs/op
+BenchmarkEviction/dist=uniform/cache=hotter/reads=50%-8       	17243262	        60.95 ns/op	        55.03 hit%	  16403554 ops/s	       0 B/op	       0 allocs/op
+BenchmarkEviction/dist=uniform/cache=hotter/reads=25%-8       	17671485	        65.82 ns/op	        55.62 hit%	  15199757 ops/s	       0 B/op	       0 allocs/op
+BenchmarkEviction/dist=uniform/cache=hotter/reads=0%-8        	16055656	        74.93 ns/op	  13343922 ops/s	       0 B/op	       0 allocs/op
+BenchmarkLarge/dist=zipf/cache=hotter/reads=100%-8            	34855376	        31.30 ns/op	        99.76 hit%	  31947068 ops/s	       0 B/op	       0 allocs/op
+BenchmarkLarge/dist=zipf/cache=hotter/reads=75%-8             	27255087	        41.99 ns/op	        99.99 hit%	  23827157 ops/s	       0 B/op	       0 allocs/op
+BenchmarkLarge/dist=zipf/cache=hotter/reads=50%-8             	27116875	        41.88 ns/op	        99.98 hit%	  23892033 ops/s	       0 B/op	       0 allocs/op
+BenchmarkLarge/dist=zipf/cache=hotter/reads=25%-8             	23364940	        45.46 ns/op	        99.96 hit%	  21988295 ops/s	       0 B/op	       0 allocs/op
+BenchmarkLarge/dist=zipf/cache=hotter/reads=0%-8              	22572174	        46.25 ns/op	  21640009 ops/s	       0 B/op	       0 allocs/op
+BenchmarkLoading/dist=zipf/cache=hotter/reads=100%-8          	12294325	        90.62 ns/op	  11042740 ops/s	       9 B/op	       0 allocs/op
 PASS
 goos: windows
 goarch: amd64
 pkg: github.com/AlexeyKupershtokh/hotter/benchmarks/otterbench/throughput
 cpu: AMD Ryzen 5 5600 6-Core Processor
-BenchmarkCache/dist=zipf/cache=hotter/reads=100%           	15118414	        81.92 ns/op	       100.0 hit%	  12200546 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=100%-2         	18802116	        62.50 ns/op	       100.0 hit%	  15997818 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=100%-4         	28127614	        42.25 ns/op	       100.0 hit%	  23669593 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=100%-8         	32301914	        37.05 ns/op	       100.0 hit%	  26984885 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=75%            	15097320	        80.13 ns/op	       100.0 hit%	  12477291 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=75%-2          	19298406	        63.81 ns/op	       100.0 hit%	  15669872 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=75%-4          	28625749	        42.67 ns/op	       100.0 hit%	  23450531 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=75%-8          	33273902	        35.88 ns/op	       100.0 hit%	  27861915 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=50%            	15313915	        80.34 ns/op	       100.0 hit%	  12446662 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=50%-2          	18818775	        64.15 ns/op	       100.0 hit%	  15596561 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=50%-4          	26844075	        43.45 ns/op	       100.0 hit%	  23001391 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=50%-8          	32800507	        36.08 ns/op	       100.0 hit%	  27697662 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=25%            	15142948	        81.52 ns/op	       100.0 hit%	  12272222 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=25%-2          	18565418	        65.45 ns/op	       100.0 hit%	  15269473 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=25%-4          	27551688	        44.35 ns/op	       100.0 hit%	  22556776 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=25%-8          	32878963	        38.03 ns/op	       100.0 hit%	  26293190 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=0%             	14775267	        82.64 ns/op	  12106372 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=0%-2           	17987416	        66.39 ns/op	  15064305 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=0%-4           	26983573	        44.55 ns/op	  22443390 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=0%-8           	31937146	        36.90 ns/op	  27088316 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=100%           	30816561	        37.66 ns/op	       100.0 hit%	  26563837 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=100%-2         	49019407	        24.84 ns/op	       100.0 hit%	  40248337 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=100%-4         	73438962	        15.24 ns/op	       100.0 hit%	  65648811 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=100%-8         	124974276	         9.602 ns/op	       100.0 hit%	 104159500 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=75%            	30615446	        44.04 ns/op	       100.0 hit%	  22714497 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=75%-2          	33648979	        35.50 ns/op	       100.0 hit%	  28170143 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=75%-4          	48850586	        24.05 ns/op	       100.0 hit%	  41574864 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=75%-8          	62816371	        17.77 ns/op	       100.0 hit%	  56270044 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=50%            	26004814	        50.08 ns/op	       100.0 hit%	  19970566 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=50%-2          	32244715	        37.20 ns/op	       100.0 hit%	  26878801 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=50%-4          	48655485	        24.97 ns/op	       100.0 hit%	  40069346 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=50%-8          	64451677	        18.10 ns/op	       100.0 hit%	  55264998 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=25%            	25584825	        50.40 ns/op	       100.0 hit%	  19834517 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=25%-2          	31500196	        37.62 ns/op	       100.0 hit%	  26573750 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=25%-4          	47247069	        25.17 ns/op	       100.0 hit%	  39723745 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=25%-8          	62952140	        18.33 ns/op	       100.0 hit%	  54588324 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=0%             	23563416	        51.30 ns/op	  19493642 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=0%-2           	31514094	        37.91 ns/op	  26375748 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=0%-4           	44805208	        25.67 ns/op	  38970376 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=0%-8           	63963157	        18.45 ns/op	  54225637 ops/s	       0 B/op	       0 allocs/op
 PASS
 goos: windows
 goarch: amd64
 pkg: github.com/AlexeyKupershtokh/hotter/benchmarks/otterbench/throughput
 cpu: AMD Ryzen 5 5600 6-Core Processor
-BenchmarkEviction/dist=zipf/cache=hotter/reads=100%-8         	18523605	        65.71 ns/op	        72.14 hit%	  15221791 ops/s	       0 B/op	       0 allocs/op
-BenchmarkEviction/dist=zipf/cache=hotter/reads=75%-8          	16090298	        75.94 ns/op	        71.69 hit%	  13171756 ops/s	       0 B/op	       0 allocs/op
-BenchmarkEviction/dist=zipf/cache=hotter/reads=50%-8          	13834447	        79.97 ns/op	        70.69 hit%	  12501374 ops/s	       0 B/op	       0 allocs/op
-BenchmarkEviction/dist=zipf/cache=hotter/reads=25%-8          	13950519	        81.98 ns/op	        71.60 hit%	  12199929 ops/s	       0 B/op	       0 allocs/op
-BenchmarkEviction/dist=zipf/cache=hotter/reads=0%-8           	12432578	        84.53 ns/op	  11827268 ops/s	       0 B/op	       0 allocs/op
-BenchmarkEviction/dist=uniform/cache=hotter/reads=100%-8      	20844261	        57.99 ns/op	        57.40 hit%	  17249518 ops/s	       0 B/op	       0 allocs/op
-BenchmarkEviction/dist=uniform/cache=hotter/reads=75%-8       	16590166	        69.05 ns/op	        56.20 hit%	  14482202 ops/s	       0 B/op	       0 allocs/op
-BenchmarkEviction/dist=uniform/cache=hotter/reads=50%-8       	13900327	        76.73 ns/op	        54.70 hit%	  13034680 ops/s	       0 B/op	       0 allocs/op
-BenchmarkEviction/dist=uniform/cache=hotter/reads=25%-8       	11919732	        86.71 ns/op	        54.32 hit%	  11531567 ops/s	       0 B/op	       0 allocs/op
-BenchmarkEviction/dist=uniform/cache=hotter/reads=0%-8        	12817304	        92.43 ns/op	  10821094 ops/s	       0 B/op	       0 allocs/op
-BenchmarkLarge/dist=zipf/cache=hotter/reads=100%-8            	18714820	        58.70 ns/op	        99.73 hit%	  17030272 ops/s	       0 B/op	       0 allocs/op
-BenchmarkLarge/dist=zipf/cache=hotter/reads=75%-8             	20324409	        59.23 ns/op	        99.99 hit%	  16881496 ops/s	       0 B/op	       0 allocs/op
-BenchmarkLarge/dist=zipf/cache=hotter/reads=50%-8             	19836612	        60.05 ns/op	        99.97 hit%	  16655533 ops/s	       0 B/op	       0 allocs/op
-BenchmarkLarge/dist=zipf/cache=hotter/reads=25%-8             	19798516	        59.42 ns/op	        99.89 hit%	  16831075 ops/s	       0 B/op	       0 allocs/op
-BenchmarkLarge/dist=zipf/cache=hotter/reads=0%-8              	15889724	        63.78 ns/op	  15677354 ops/s	       0 B/op	       0 allocs/op
-BenchmarkLoading/dist=zipf/cache=hotter/reads=100%-8          	10531858	       106.8 ns/op	   9363301 ops/s	       9 B/op	       0 allocs/op
+BenchmarkEviction/dist=zipf/cache=hotter/reads=100%-8         	99412969	        12.14 ns/op	        72.42 hit%	  82373411 ops/s	       0 B/op	       0 allocs/op
+BenchmarkEviction/dist=zipf/cache=hotter/reads=75%-8          	21103909	        55.10 ns/op	        72.27 hit%	  18152236 ops/s	       0 B/op	       0 allocs/op
+BenchmarkEviction/dist=zipf/cache=hotter/reads=50%-8          	17572658	        60.87 ns/op	        70.81 hit%	  16431165 ops/s	       0 B/op	       0 allocs/op
+BenchmarkEviction/dist=zipf/cache=hotter/reads=25%-8          	16194855	        64.88 ns/op	        71.62 hit%	  15402444 ops/s	       0 B/op	       0 allocs/op
+BenchmarkEviction/dist=zipf/cache=hotter/reads=0%-8           	14641269	        69.80 ns/op	  14328537 ops/s	       0 B/op	       0 allocs/op
+BenchmarkEviction/dist=uniform/cache=hotter/reads=100%-8      	103072188	        12.10 ns/op	        57.80 hit%	  82608686 ops/s	       0 B/op	       0 allocs/op
+BenchmarkEviction/dist=uniform/cache=hotter/reads=75%-8       	21964383	        53.87 ns/op	        56.53 hit%	  18559719 ops/s	       0 B/op	       0 allocs/op
+BenchmarkEviction/dist=uniform/cache=hotter/reads=50%-8       	20330988	        61.59 ns/op	        54.71 hit%	  16237460 ops/s	       0 B/op	       0 allocs/op
+BenchmarkEviction/dist=uniform/cache=hotter/reads=25%-8       	14633557	        71.99 ns/op	        55.50 hit%	  13890714 ops/s	       0 B/op	       0 allocs/op
+BenchmarkEviction/dist=uniform/cache=hotter/reads=0%-8        	13174101	        78.65 ns/op	  12716857 ops/s	       0 B/op	       0 allocs/op
+BenchmarkLarge/dist=zipf/cache=hotter/reads=100%-8            	32867780	        33.22 ns/op	        99.73 hit%	  30108468 ops/s	       0 B/op	       0 allocs/op
+BenchmarkLarge/dist=zipf/cache=hotter/reads=75%-8             	21987847	        46.06 ns/op	        99.92 hit%	  21709533 ops/s	       0 B/op	       0 allocs/op
+BenchmarkLarge/dist=zipf/cache=hotter/reads=50%-8             	22445764	        46.00 ns/op	        99.94 hit%	  21736576 ops/s	       0 B/op	       0 allocs/op
+BenchmarkLarge/dist=zipf/cache=hotter/reads=25%-8             	22724647	        49.07 ns/op	        99.96 hit%	  20385319 ops/s	       0 B/op	       0 allocs/op
+BenchmarkLarge/dist=zipf/cache=hotter/reads=0%-8              	22907582	        46.07 ns/op	  21707572 ops/s	       0 B/op	       0 allocs/op
+BenchmarkLoading/dist=zipf/cache=hotter/reads=100%-8          	11384668	        98.32 ns/op	  10167915 ops/s	       9 B/op	       0 allocs/op
 PASS
 goos: windows
 goarch: amd64
 pkg: github.com/AlexeyKupershtokh/hotter/benchmarks/otterbench/throughput
 cpu: AMD Ryzen 5 5600 6-Core Processor
-BenchmarkCache/dist=zipf/cache=hotter/reads=100%           	14273037	        79.61 ns/op	       100.0 hit%	  12562225 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=100%-2         	19556299	        61.59 ns/op	       100.0 hit%	  16247801 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=100%-4         	28650352	        41.35 ns/op	       100.0 hit%	  24191167 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=100%-8         	32749393	        36.05 ns/op	       100.0 hit%	  27751286 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=75%            	14920732	        80.20 ns/op	       100.0 hit%	  12462148 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=75%-2          	19162686	        62.70 ns/op	       100.0 hit%	  15948291 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=75%-4          	28604458	        43.08 ns/op	       100.0 hit%	  23208272 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=75%-8          	33322965	        36.26 ns/op	       100.0 hit%	  27588029 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=50%            	15147078	        80.75 ns/op	       100.0 hit%	  12384639 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=50%-2          	17982242	        65.01 ns/op	       100.0 hit%	  15376328 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=50%-4          	27370888	        44.52 ns/op	       100.0 hit%	  22465453 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=50%-8          	30039651	        39.21 ns/op	       100.0 hit%	  25498263 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=25%            	14670248	        80.39 ns/op	       100.0 hit%	  12437497 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=25%-2          	17713483	        64.83 ns/op	       100.0 hit%	  15426957 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=25%-4          	26576071	        44.29 ns/op	       100.0 hit%	  22567167 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=25%-8          	30702786	        37.01 ns/op	       100.0 hit%	  27037020 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=0%             	14690058	        81.82 ns/op	  12220330 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=0%-2           	17988549	        66.74 ns/op	  14984901 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=0%-4           	26395728	        45.13 ns/op	  22152640 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=0%-8           	32639294	        36.96 ns/op	  27058399 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=100%           	30241782	        37.44 ns/op	       100.0 hit%	  26696198 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=100%-2         	46364984	        24.57 ns/op	       100.0 hit%	  40697842 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=100%-4         	79263378	        15.52 ns/op	       100.0 hit%	  64467458 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=100%-8         	124465329	        10.08 ns/op	       100.0 hit%	  99134138 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=75%            	30075865	        45.31 ns/op	       100.0 hit%	  22058122 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=75%-2          	33895048	        35.50 ns/op	       100.0 hit%	  28190957 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=75%-4          	50142487	        23.93 ns/op	       100.0 hit%	  41804619 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=75%-8          	66767187	        18.08 ns/op	       100.0 hit%	  55326048 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=50%            	25838179	        51.19 ns/op	       100.0 hit%	  19522760 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=50%-2          	32030235	        37.50 ns/op	       100.0 hit%	  26673036 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=50%-4          	48049971	        25.61 ns/op	       100.0 hit%	  39022058 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=50%-8          	62172300	        18.62 ns/op	       100.0 hit%	  53688062 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=25%            	25924756	        51.02 ns/op	       100.0 hit%	  19604831 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=25%-2          	30866102	        37.90 ns/op	       100.0 hit%	  26376250 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=25%-4          	46316308	        25.36 ns/op	       100.0 hit%	  39415669 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=25%-8          	58441652	        18.49 ns/op	       100.0 hit%	  54058722 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=0%             	23361210	        51.07 ns/op	  19579242 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=0%-2           	30899006	        38.54 ns/op	  25943748 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=0%-4           	45024087	        26.04 ns/op	  38399468 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=0%-8           	60727515	        18.79 ns/op	  53242092 ops/s	       0 B/op	       0 allocs/op
 PASS
 goos: windows
 goarch: amd64
 pkg: github.com/AlexeyKupershtokh/hotter/benchmarks/otterbench/throughput
 cpu: AMD Ryzen 5 5600 6-Core Processor
-BenchmarkEviction/dist=zipf/cache=hotter/reads=100%-8         	18172346	        65.67 ns/op	        71.53 hit%	  15224488 ops/s	       0 B/op	       0 allocs/op
-BenchmarkEviction/dist=zipf/cache=hotter/reads=75%-8          	16499403	        74.69 ns/op	        71.66 hit%	  13392702 ops/s	       0 B/op	       0 allocs/op
-BenchmarkEviction/dist=zipf/cache=hotter/reads=50%-8          	13854700	        78.69 ns/op	        71.73 hit%	  12710744 ops/s	       0 B/op	       0 allocs/op
-BenchmarkEviction/dist=zipf/cache=hotter/reads=25%-8          	13296222	        84.27 ns/op	        71.62 hit%	  11875541 ops/s	       0 B/op	       0 allocs/op
-BenchmarkEviction/dist=zipf/cache=hotter/reads=0%-8           	11937874	        84.19 ns/op	  11874027 ops/s	       0 B/op	       0 allocs/op
-BenchmarkEviction/dist=uniform/cache=hotter/reads=100%-8      	20819670	        57.96 ns/op	        57.01 hit%	  17247578 ops/s	       0 B/op	       0 allocs/op
-BenchmarkEviction/dist=uniform/cache=hotter/reads=75%-8       	16486550	        76.88 ns/op	        56.02 hit%	  13011172 ops/s	       0 B/op	       0 allocs/op
-BenchmarkEviction/dist=uniform/cache=hotter/reads=50%-8       	14022835	        81.02 ns/op	        55.36 hit%	  12344280 ops/s	       0 B/op	       0 allocs/op
-BenchmarkEviction/dist=uniform/cache=hotter/reads=25%-8       	11963737	        85.49 ns/op	        55.08 hit%	  11699098 ops/s	       0 B/op	       0 allocs/op
-BenchmarkEviction/dist=uniform/cache=hotter/reads=0%-8        	13062488	        90.81 ns/op	  11012666 ops/s	       0 B/op	       0 allocs/op
-BenchmarkLarge/dist=zipf/cache=hotter/reads=100%-8            	20011239	        59.25 ns/op	        99.73 hit%	  16880357 ops/s	       0 B/op	       0 allocs/op
-BenchmarkLarge/dist=zipf/cache=hotter/reads=75%-8             	19585120	        59.24 ns/op	        99.88 hit%	  16874410 ops/s	       0 B/op	       0 allocs/op
-BenchmarkLarge/dist=zipf/cache=hotter/reads=50%-8             	18410356	        63.76 ns/op	        99.92 hit%	  15688650 ops/s	       0 B/op	       0 allocs/op
-BenchmarkLarge/dist=zipf/cache=hotter/reads=25%-8             	20194743	        58.69 ns/op	        99.91 hit%	  17046733 ops/s	       0 B/op	       0 allocs/op
-BenchmarkLarge/dist=zipf/cache=hotter/reads=0%-8              	20447667	        58.38 ns/op	  17131561 ops/s	       0 B/op	       0 allocs/op
-BenchmarkLoading/dist=zipf/cache=hotter/reads=100%-8          	10345362	       103.7 ns/op	   9643102 ops/s	       8 B/op	       0 allocs/op
+BenchmarkEviction/dist=zipf/cache=hotter/reads=100%-8         	97882552	        12.64 ns/op	        71.50 hit%	  79041073 ops/s	       0 B/op	       0 allocs/op
+BenchmarkEviction/dist=zipf/cache=hotter/reads=75%-8          	21241908	        57.57 ns/op	        71.72 hit%	  17363701 ops/s	       0 B/op	       0 allocs/op
+BenchmarkEviction/dist=zipf/cache=hotter/reads=50%-8          	16805310	        62.66 ns/op	        70.59 hit%	  15947298 ops/s	       0 B/op	       0 allocs/op
+BenchmarkEviction/dist=zipf/cache=hotter/reads=25%-8          	15648675	        65.61 ns/op	        71.31 hit%	  15237824 ops/s	       0 B/op	       0 allocs/op
+BenchmarkEviction/dist=zipf/cache=hotter/reads=0%-8           	17533964	        69.34 ns/op	  14426736 ops/s	       0 B/op	       0 allocs/op
+BenchmarkEviction/dist=uniform/cache=hotter/reads=100%-8      	104858460	        13.52 ns/op	        55.38 hit%	  73978288 ops/s	       0 B/op	       0 allocs/op
+BenchmarkEviction/dist=uniform/cache=hotter/reads=75%-8       	21685504	        53.85 ns/op	        55.23 hit%	  18567005 ops/s	       0 B/op	       0 allocs/op
+BenchmarkEviction/dist=uniform/cache=hotter/reads=50%-8       	17162986	        61.72 ns/op	        55.51 hit%	  16198374 ops/s	       0 B/op	       0 allocs/op
+BenchmarkEviction/dist=uniform/cache=hotter/reads=25%-8       	18253945	        68.08 ns/op	        55.92 hit%	  14695655 ops/s	       0 B/op	       0 allocs/op
+BenchmarkEviction/dist=uniform/cache=hotter/reads=0%-8        	13246275	        79.76 ns/op	  12538750 ops/s	       0 B/op	       0 allocs/op
+BenchmarkLarge/dist=zipf/cache=hotter/reads=100%-8            	32946853	        33.69 ns/op	        99.75 hit%	  29682537 ops/s	       0 B/op	       0 allocs/op
+BenchmarkLarge/dist=zipf/cache=hotter/reads=75%-8             	22860625	        45.41 ns/op	        99.93 hit%	  22028397 ops/s	       0 B/op	       0 allocs/op
+BenchmarkLarge/dist=zipf/cache=hotter/reads=50%-8             	21543637	        47.29 ns/op	        99.94 hit%	  21139324 ops/s	       0 B/op	       0 allocs/op
+BenchmarkLarge/dist=zipf/cache=hotter/reads=25%-8             	22777010	        46.26 ns/op	        99.92 hit%	  21623859 ops/s	       0 B/op	       0 allocs/op
+BenchmarkLarge/dist=zipf/cache=hotter/reads=0%-8              	22222880	        45.95 ns/op	  21781124 ops/s	       0 B/op	       0 allocs/op
+BenchmarkLoading/dist=zipf/cache=hotter/reads=100%-8          	11803878	        88.05 ns/op	  11356615 ops/s	       8 B/op	       0 allocs/op
 PASS
 goos: windows
 goarch: amd64
 pkg: github.com/AlexeyKupershtokh/hotter/benchmarks/otterbench/throughput
 cpu: AMD Ryzen 5 5600 6-Core Processor
-BenchmarkCache/dist=zipf/cache=hotter/reads=100%           	14808189	        81.49 ns/op	       100.0 hit%	  12275008 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=100%-2         	19547125	        62.38 ns/op	       100.0 hit%	  16031531 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=100%-4         	27845715	        41.94 ns/op	       100.0 hit%	  23852021 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=100%-8         	32789482	        36.89 ns/op	       100.0 hit%	  27110829 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=75%            	14971310	        80.47 ns/op	       100.0 hit%	  12426698 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=75%-2          	19090526	        65.76 ns/op	       100.0 hit%	  15212667 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=75%-4          	27028000	        44.42 ns/op	       100.0 hit%	  22521256 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=75%-8          	31451815	        37.89 ns/op	       100.0 hit%	  26397845 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=50%            	15076058	        81.01 ns/op	       100.0 hit%	  12350808 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=50%-2          	18038764	        65.23 ns/op	       100.0 hit%	  15328398 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=50%-4          	26967625	        44.42 ns/op	       100.0 hit%	  22497909 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=50%-8          	32481241	        36.60 ns/op	       100.0 hit%	  27334334 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=25%            	15321873	        80.53 ns/op	       100.0 hit%	  12421284 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=25%-2          	18353085	        64.85 ns/op	       100.0 hit%	  15428652 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=25%-4          	26786072	        44.25 ns/op	       100.0 hit%	  22607833 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=25%-8          	32854568	        36.88 ns/op	       100.0 hit%	  27106859 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=0%             	14752435	        81.56 ns/op	  12260480 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=0%-2           	18060919	        65.81 ns/op	  15200529 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=0%-4           	26544678	        44.76 ns/op	  22344244 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=0%-8           	31481188	        36.85 ns/op	  27136674 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=100%           	30784780	        38.45 ns/op	       100.0 hit%	  26004568 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=100%-2         	47591474	        24.96 ns/op	       100.0 hit%	  40060160 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=100%-4         	79642141	        15.41 ns/op	       100.0 hit%	  64905883 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=100%-8         	123632852	         9.676 ns/op	       100.0 hit%	 103345362 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=75%            	29734692	        47.94 ns/op	       100.0 hit%	  20862915 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=75%-2          	33878685	        35.86 ns/op	       100.0 hit%	  27900758 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=75%-4          	48309762	        24.16 ns/op	       100.0 hit%	  41378577 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=75%-8          	65400440	        17.98 ns/op	       100.0 hit%	  55642603 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=50%            	26114376	        48.98 ns/op	       100.0 hit%	  20419142 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=50%-2          	32281147	        36.92 ns/op	       100.0 hit%	  27089717 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=50%-4          	46004508	        24.88 ns/op	       100.0 hit%	  40200918 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=50%-8          	63756873	        18.35 ns/op	       100.0 hit%	  54542062 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=25%            	25241582	        50.23 ns/op	       100.0 hit%	  19917452 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=25%-2          	32018100	        37.50 ns/op	       100.0 hit%	  26660459 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=25%-4          	46681526	        25.02 ns/op	       100.0 hit%	  39953976 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=25%-8          	64633928	        18.43 ns/op	       100.0 hit%	  54219737 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=0%             	23285959	        51.40 ns/op	  19445880 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=0%-2           	30712844	        38.60 ns/op	  25917542 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=0%-4           	45043692	        25.90 ns/op	  38619778 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=0%-8           	62666457	        18.83 ns/op	  53066665 ops/s	       0 B/op	       0 allocs/op
 PASS
 goos: windows
 goarch: amd64
 pkg: github.com/AlexeyKupershtokh/hotter/benchmarks/otterbench/throughput
 cpu: AMD Ryzen 5 5600 6-Core Processor
-BenchmarkEviction/dist=zipf/cache=hotter/reads=100%-8         	17952703	        66.54 ns/op	        71.62 hit%	  15034644 ops/s	       0 B/op	       0 allocs/op
-BenchmarkEviction/dist=zipf/cache=hotter/reads=75%-8          	15621988	        73.78 ns/op	        72.19 hit%	  13554889 ops/s	       0 B/op	       0 allocs/op
-BenchmarkEviction/dist=zipf/cache=hotter/reads=50%-8          	13969195	        77.83 ns/op	        71.54 hit%	  12846437 ops/s	       0 B/op	       0 allocs/op
-BenchmarkEviction/dist=zipf/cache=hotter/reads=25%-8          	14499901	        82.92 ns/op	        71.70 hit%	  12061104 ops/s	       0 B/op	       0 allocs/op
-BenchmarkEviction/dist=zipf/cache=hotter/reads=0%-8           	11976501	        85.50 ns/op	  11693052 ops/s	       0 B/op	       0 allocs/op
-BenchmarkEviction/dist=uniform/cache=hotter/reads=100%-8      	20906469	        58.36 ns/op	        57.95 hit%	  17132736 ops/s	       0 B/op	       0 allocs/op
-BenchmarkEviction/dist=uniform/cache=hotter/reads=75%-8       	16427913	        69.68 ns/op	        56.62 hit%	  14348615 ops/s	       0 B/op	       0 allocs/op
-BenchmarkEviction/dist=uniform/cache=hotter/reads=50%-8       	13983633	        76.19 ns/op	        55.74 hit%	  13130704 ops/s	       0 B/op	       0 allocs/op
-BenchmarkEviction/dist=uniform/cache=hotter/reads=25%-8       	11842237	        89.46 ns/op	        55.42 hit%	  11170560 ops/s	       0 B/op	       0 allocs/op
-BenchmarkEviction/dist=uniform/cache=hotter/reads=0%-8        	12760034	        90.80 ns/op	  11016329 ops/s	       0 B/op	       0 allocs/op
-BenchmarkLarge/dist=zipf/cache=hotter/reads=100%-8            	18801645	        66.97 ns/op	        99.72 hit%	  14930856 ops/s	       0 B/op	       0 allocs/op
-BenchmarkLarge/dist=zipf/cache=hotter/reads=75%-8             	20225888	        59.46 ns/op	        99.93 hit%	  16823283 ops/s	       0 B/op	       0 allocs/op
-BenchmarkLarge/dist=zipf/cache=hotter/reads=50%-8             	19332325	        59.91 ns/op	        99.92 hit%	  16687928 ops/s	       0 B/op	       0 allocs/op
-BenchmarkLarge/dist=zipf/cache=hotter/reads=25%-8             	19579209	        62.18 ns/op	        99.96 hit%	  16087479 ops/s	       0 B/op	       0 allocs/op
-BenchmarkLarge/dist=zipf/cache=hotter/reads=0%-8              	19488333	        60.03 ns/op	  16657239 ops/s	       0 B/op	       0 allocs/op
-BenchmarkLoading/dist=zipf/cache=hotter/reads=100%-8          	10094517	       106.4 ns/op	   9402570 ops/s	      10 B/op	       0 allocs/op
+BenchmarkEviction/dist=zipf/cache=hotter/reads=100%-8         	98745915	        12.13 ns/op	        72.20 hit%	  82485520 ops/s	       0 B/op	       0 allocs/op
+BenchmarkEviction/dist=zipf/cache=hotter/reads=75%-8          	19944487	        58.08 ns/op	        71.40 hit%	  17227783 ops/s	       0 B/op	       0 allocs/op
+BenchmarkEviction/dist=zipf/cache=hotter/reads=50%-8          	17733090	        61.61 ns/op	        71.12 hit%	  16227479 ops/s	       0 B/op	       0 allocs/op
+BenchmarkEviction/dist=zipf/cache=hotter/reads=25%-8          	16859402	        65.80 ns/op	        71.66 hit%	  15197772 ops/s	       0 B/op	       0 allocs/op
+BenchmarkEviction/dist=zipf/cache=hotter/reads=0%-8           	17650478	        67.74 ns/op	  14765785 ops/s	       0 B/op	       0 allocs/op
+BenchmarkEviction/dist=uniform/cache=hotter/reads=100%-8      	88189254	        11.72 ns/op	        57.38 hit%	  85369483 ops/s	       0 B/op	       0 allocs/op
+BenchmarkEviction/dist=uniform/cache=hotter/reads=75%-8       	22397335	        54.93 ns/op	        54.81 hit%	  18203590 ops/s	       0 B/op	       0 allocs/op
+BenchmarkEviction/dist=uniform/cache=hotter/reads=50%-8       	17076672	        61.06 ns/op	        55.99 hit%	  16378876 ops/s	       0 B/op	       0 allocs/op
+BenchmarkEviction/dist=uniform/cache=hotter/reads=25%-8       	17419059	        68.72 ns/op	        53.60 hit%	  14552386 ops/s	       0 B/op	       0 allocs/op
+BenchmarkEviction/dist=uniform/cache=hotter/reads=0%-8        	15706785	        78.33 ns/op	  12761260 ops/s	       0 B/op	       0 allocs/op
+BenchmarkLarge/dist=zipf/cache=hotter/reads=100%-8            	33634371	        32.89 ns/op	        99.73 hit%	  30614039 ops/s	       0 B/op	       0 allocs/op
+BenchmarkLarge/dist=zipf/cache=hotter/reads=75%-8             	27388240	        42.01 ns/op	        99.99 hit%	  23805664 ops/s	       0 B/op	       0 allocs/op
+BenchmarkLarge/dist=zipf/cache=hotter/reads=50%-8             	26408864	        46.58 ns/op	        99.99 hit%	  21463456 ops/s	       0 B/op	       0 allocs/op
+BenchmarkLarge/dist=zipf/cache=hotter/reads=25%-8             	22267994	        45.69 ns/op	        99.97 hit%	  21886286 ops/s	       0 B/op	       0 allocs/op
+BenchmarkLarge/dist=zipf/cache=hotter/reads=0%-8              	22200720	        46.02 ns/op	  21728352 ops/s	       0 B/op	       0 allocs/op
+BenchmarkLoading/dist=zipf/cache=hotter/reads=100%-8          	11096797	        93.79 ns/op	  10665236 ops/s	      12 B/op	       0 allocs/op
 PASS
 goos: windows
 goarch: amd64
 pkg: github.com/AlexeyKupershtokh/hotter/benchmarks/otterbench/throughput
 cpu: AMD Ryzen 5 5600 6-Core Processor
-BenchmarkCache/dist=zipf/cache=hotter/reads=100%           	14923701	        81.11 ns/op	       100.0 hit%	  12330794 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=100%-2         	19283272	        62.46 ns/op	       100.0 hit%	  16010992 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=100%-4         	28189791	        42.26 ns/op	       100.0 hit%	  23651529 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=100%-8         	31737214	        36.73 ns/op	       100.0 hit%	  27241610 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=75%            	14849298	        80.70 ns/op	       100.0 hit%	  12390723 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=75%-2          	18421378	        63.09 ns/op	       100.0 hit%	  15850717 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=75%-4          	27855282	        44.51 ns/op	       100.0 hit%	  22461126 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=75%-8          	33018010	        36.36 ns/op	       100.0 hit%	  27507201 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=50%            	15342658	        79.93 ns/op	       100.0 hit%	  12512130 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=50%-2          	18338192	        64.84 ns/op	       100.0 hit%	  15422521 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=50%-4          	26891900	        43.97 ns/op	       100.0 hit%	  22745129 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=50%-8          	32586645	        36.68 ns/op	       100.0 hit%	  27277797 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=25%            	15337560	        80.41 ns/op	       100.0 hit%	  12434234 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=25%-2          	18352467	        65.48 ns/op	       100.0 hit%	  15272471 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=25%-4          	26753644	        44.22 ns/op	       100.0 hit%	  22602898 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=25%-8          	31835727	        36.86 ns/op	       100.0 hit%	  27119717 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=0%             	13967487	        83.50 ns/op	  11975683 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=0%-2           	17790243	        66.91 ns/op	  14955091 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=0%-4           	26543856	        45.07 ns/op	  22186033 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=0%-8           	31289029	        37.13 ns/op	  26931072 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=100%           	30724954	        37.81 ns/op	       100.0 hit%	  26460890 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=100%-2         	47882018	        24.73 ns/op	       100.0 hit%	  40445987 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=100%-4         	78960874	        14.95 ns/op	       100.0 hit%	  66883857 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=100%-8         	123718227	         9.602 ns/op	       100.0 hit%	 104102776 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=75%            	30646173	        48.00 ns/op	       100.0 hit%	  20831466 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=75%-2          	33874286	        35.96 ns/op	       100.0 hit%	  27804653 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=75%-4          	48671865	        24.58 ns/op	       100.0 hit%	  40672122 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=75%-8          	60347905	        18.82 ns/op	       100.0 hit%	  53115516 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=50%            	26186578	        49.37 ns/op	       100.0 hit%	  20252372 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=50%-2          	31784878	        37.34 ns/op	       100.0 hit%	  26776042 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=50%-4          	46328110	        25.13 ns/op	       100.0 hit%	  39811757 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=50%-8          	62972622	        18.82 ns/op	       100.0 hit%	  53162067 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=25%            	26288232	        50.82 ns/op	       100.0 hit%	  19683005 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=25%-2          	31399556	        37.89 ns/op	       100.0 hit%	  26395382 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=25%-4          	46813922	        25.40 ns/op	       100.0 hit%	  39355698 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=25%-8          	64455139	        18.69 ns/op	       100.0 hit%	  53482308 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=0%             	23390672	        51.20 ns/op	  19531023 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=0%-2           	30772070	        39.03 ns/op	  25611616 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=0%-4           	46509824	        25.89 ns/op	  38627292 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=0%-8           	60917725	        18.70 ns/op	  53460372 ops/s	       0 B/op	       0 allocs/op
 PASS
 goos: windows
 goarch: amd64
 pkg: github.com/AlexeyKupershtokh/hotter/benchmarks/otterbench/throughput
 cpu: AMD Ryzen 5 5600 6-Core Processor
-BenchmarkEviction/dist=zipf/cache=hotter/reads=100%-8         	18344892	        65.87 ns/op	        71.89 hit%	  15172668 ops/s	       0 B/op	       0 allocs/op
-BenchmarkEviction/dist=zipf/cache=hotter/reads=75%-8          	15586237	        77.73 ns/op	        72.15 hit%	  12863707 ops/s	       0 B/op	       0 allocs/op
-BenchmarkEviction/dist=zipf/cache=hotter/reads=50%-8          	14688169	        76.80 ns/op	        71.23 hit%	  13024495 ops/s	       0 B/op	       0 allocs/op
-BenchmarkEviction/dist=zipf/cache=hotter/reads=25%-8          	13083880	        81.43 ns/op	        71.89 hit%	  12270415 ops/s	       0 B/op	       0 allocs/op
-BenchmarkEviction/dist=zipf/cache=hotter/reads=0%-8           	13302884	        86.62 ns/op	  11544312 ops/s	       0 B/op	       0 allocs/op
-BenchmarkEviction/dist=uniform/cache=hotter/reads=100%-8      	20683520	        58.28 ns/op	        58.26 hit%	  17158063 ops/s	       0 B/op	       0 allocs/op
-BenchmarkEviction/dist=uniform/cache=hotter/reads=75%-8       	16679360	        72.10 ns/op	        57.58 hit%	  13866084 ops/s	       0 B/op	       0 allocs/op
-BenchmarkEviction/dist=uniform/cache=hotter/reads=50%-8       	13889997	        77.55 ns/op	        53.97 hit%	  12894892 ops/s	       0 B/op	       0 allocs/op
-BenchmarkEviction/dist=uniform/cache=hotter/reads=25%-8       	12559723	        83.59 ns/op	        53.79 hit%	  11967186 ops/s	       0 B/op	       0 allocs/op
-BenchmarkEviction/dist=uniform/cache=hotter/reads=0%-8        	13245081	        91.63 ns/op	  10909137 ops/s	       0 B/op	       0 allocs/op
-BenchmarkLarge/dist=zipf/cache=hotter/reads=100%-8            	19615149	        60.25 ns/op	        99.75 hit%	  16606179 ops/s	       0 B/op	       0 allocs/op
-BenchmarkLarge/dist=zipf/cache=hotter/reads=75%-8             	18893472	        62.75 ns/op	        99.93 hit%	  15930309 ops/s	       0 B/op	       0 allocs/op
-BenchmarkLarge/dist=zipf/cache=hotter/reads=50%-8             	19192322	        61.00 ns/op	        99.94 hit%	  16387293 ops/s	       0 B/op	       0 allocs/op
-BenchmarkLarge/dist=zipf/cache=hotter/reads=25%-8             	19069623	        62.46 ns/op	        99.96 hit%	  16009185 ops/s	       0 B/op	       0 allocs/op
-BenchmarkLarge/dist=zipf/cache=hotter/reads=0%-8              	19182075	        63.65 ns/op	  15701601 ops/s	       0 B/op	       0 allocs/op
-BenchmarkLoading/dist=zipf/cache=hotter/reads=100%-8          	10133302	       105.9 ns/op	   9449121 ops/s	       9 B/op	       0 allocs/op
+BenchmarkEviction/dist=zipf/cache=hotter/reads=100%-8         	98066580	        12.22 ns/op	        72.48 hit%	  81847158 ops/s	       0 B/op	       0 allocs/op
+BenchmarkEviction/dist=zipf/cache=hotter/reads=75%-8          	20876064	        55.76 ns/op	        71.95 hit%	  17929758 ops/s	       0 B/op	       0 allocs/op
+BenchmarkEviction/dist=zipf/cache=hotter/reads=50%-8          	17985934	        62.69 ns/op	        71.88 hit%	  15954371 ops/s	       0 B/op	       0 allocs/op
+BenchmarkEviction/dist=zipf/cache=hotter/reads=25%-8          	16121338	        65.17 ns/op	        71.30 hit%	  15334274 ops/s	       0 B/op	       0 allocs/op
+BenchmarkEviction/dist=zipf/cache=hotter/reads=0%-8           	15166566	        69.05 ns/op	  14478841 ops/s	       0 B/op	       0 allocs/op
+BenchmarkEviction/dist=uniform/cache=hotter/reads=100%-8      	89905822	        11.61 ns/op	        57.91 hit%	  86160189 ops/s	       0 B/op	       0 allocs/op
+BenchmarkEviction/dist=uniform/cache=hotter/reads=75%-8       	21841491	        54.68 ns/op	        55.30 hit%	  18278299 ops/s	       0 B/op	       0 allocs/op
+BenchmarkEviction/dist=uniform/cache=hotter/reads=50%-8       	17091168	        65.98 ns/op	        56.63 hit%	  15153010 ops/s	       0 B/op	       0 allocs/op
+BenchmarkEviction/dist=uniform/cache=hotter/reads=25%-8       	17592430	        65.74 ns/op	        56.25 hit%	  15205751 ops/s	       0 B/op	       0 allocs/op
+BenchmarkEviction/dist=uniform/cache=hotter/reads=0%-8        	14233726	        77.72 ns/op	  12873849 ops/s	       0 B/op	       0 allocs/op
+BenchmarkLarge/dist=zipf/cache=hotter/reads=100%-8            	33806715	        33.20 ns/op	        99.78 hit%	  30115849 ops/s	       0 B/op	       0 allocs/op
+BenchmarkLarge/dist=zipf/cache=hotter/reads=75%-8             	26634978	        41.73 ns/op	        99.98 hit%	  23975753 ops/s	       0 B/op	       0 allocs/op
+BenchmarkLarge/dist=zipf/cache=hotter/reads=50%-8             	26766975	        40.74 ns/op	       100.0 hit%	  24547471 ops/s	       0 B/op	       0 allocs/op
+BenchmarkLarge/dist=zipf/cache=hotter/reads=25%-8             	23079541	        46.48 ns/op	        99.98 hit%	  21512732 ops/s	       0 B/op	       0 allocs/op
+BenchmarkLarge/dist=zipf/cache=hotter/reads=0%-8              	27123564	        40.46 ns/op	  24719920 ops/s	       0 B/op	       0 allocs/op
+BenchmarkLoading/dist=zipf/cache=hotter/reads=100%-8          	13736028	        91.37 ns/op	  10937451 ops/s	       8 B/op	       0 allocs/op
 PASS
 goos: windows
 goarch: amd64
 pkg: github.com/AlexeyKupershtokh/hotter/benchmarks/otterbench/throughput
 cpu: AMD Ryzen 5 5600 6-Core Processor
-BenchmarkCache/dist=zipf/cache=hotter/reads=100%           	15189507	        79.59 ns/op	       100.0 hit%	  12567013 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=100%-2         	19492417	        61.18 ns/op	       100.0 hit%	  16350634 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=100%-4         	28718851	        41.42 ns/op	       100.0 hit%	  24144309 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=100%-8         	33326112	        36.06 ns/op	       100.0 hit%	  27734900 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=75%            	15404245	        78.23 ns/op	       100.0 hit%	  12788913 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=75%-2          	19180512	        62.25 ns/op	       100.0 hit%	  16065696 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=75%-4          	27834928	        42.70 ns/op	       100.0 hit%	  23425949 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=75%-8          	32624564	        35.95 ns/op	       100.0 hit%	  27799206 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=50%            	14713887	        80.64 ns/op	       100.0 hit%	  12411041 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=50%-2          	18076998	        65.44 ns/op	       100.0 hit%	  15271390 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=50%-4          	25539902	        44.31 ns/op	       100.0 hit%	  22570833 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=50%-8          	32057103	        36.50 ns/op	       100.0 hit%	  27408733 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=25%            	15208122	        81.39 ns/op	       100.0 hit%	  12282978 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=25%-2          	18117418	        65.60 ns/op	       100.0 hit%	  15242682 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=25%-4          	26394799	        44.55 ns/op	       100.0 hit%	  22441757 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=25%-8          	32710203	        36.33 ns/op	       100.0 hit%	  27521505 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=0%             	14604633	        82.40 ns/op	  12136252 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=0%-2           	18096244	        66.22 ns/op	  15102613 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=0%-4           	26274361	        44.80 ns/op	  22320055 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=0%-8           	31095332	        37.12 ns/op	  26953386 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=100%           	30172435	        37.89 ns/op	       100.0 hit%	  26381011 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=100%-2         	45769906	        25.51 ns/op	       100.0 hit%	  39193734 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=100%-4         	74171137	        15.86 ns/op	       100.0 hit%	  63065493 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=100%-8         	122778652	         9.799 ns/op	       100.0 hit%	 102075326 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=75%            	30461877	        46.71 ns/op	       100.0 hit%	  21409515 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=75%-2          	33825780	        36.12 ns/op	       100.0 hit%	  27694516 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=75%-4          	48795958	        24.15 ns/op	       100.0 hit%	  41382997 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=75%-8          	65922112	        17.67 ns/op	       100.0 hit%	  56576850 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=50%            	26449428	        49.82 ns/op	       100.0 hit%	  20069423 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=50%-2          	32050939	        37.10 ns/op	       100.0 hit%	  26956382 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=50%-4          	48009985	        24.73 ns/op	       100.0 hit%	  40433755 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=50%-8          	65406144	        18.09 ns/op	       100.0 hit%	  55271548 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=25%            	28935603	        50.33 ns/op	       100.0 hit%	  19862266 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=25%-2          	30690771	        38.38 ns/op	       100.0 hit%	  26056821 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=25%-4          	46603027	        25.55 ns/op	       100.0 hit%	  39122411 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=25%-8          	63181837	        18.78 ns/op	       100.0 hit%	  53214850 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=0%             	22704009	        51.18 ns/op	  19527268 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=0%-2           	29989053	        38.64 ns/op	  25883929 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=0%-4           	44852100	        26.16 ns/op	  38241779 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=0%-8           	62426193	        18.76 ns/op	  53282259 ops/s	       0 B/op	       0 allocs/op
 PASS
 goos: windows
 goarch: amd64
 pkg: github.com/AlexeyKupershtokh/hotter/benchmarks/otterbench/throughput
 cpu: AMD Ryzen 5 5600 6-Core Processor
-BenchmarkEviction/dist=zipf/cache=hotter/reads=100%-8         	18995997	        63.41 ns/op	        71.81 hit%	  15763430 ops/s	       0 B/op	       0 allocs/op
-BenchmarkEviction/dist=zipf/cache=hotter/reads=75%-8          	15356068	        74.98 ns/op	        72.18 hit%	  13336292 ops/s	       0 B/op	       0 allocs/op
-BenchmarkEviction/dist=zipf/cache=hotter/reads=50%-8          	14009116	        78.65 ns/op	        72.00 hit%	  12713120 ops/s	       0 B/op	       0 allocs/op
-BenchmarkEviction/dist=zipf/cache=hotter/reads=25%-8          	12687670	        83.76 ns/op	        70.82 hit%	  11947672 ops/s	       0 B/op	       0 allocs/op
-BenchmarkEviction/dist=zipf/cache=hotter/reads=0%-8           	11831227	        87.18 ns/op	  11464299 ops/s	       0 B/op	       0 allocs/op
-BenchmarkEviction/dist=uniform/cache=hotter/reads=100%-8      	20861365	        58.20 ns/op	        57.62 hit%	  17178655 ops/s	       0 B/op	       0 allocs/op
-BenchmarkEviction/dist=uniform/cache=hotter/reads=75%-8       	17072323	        72.26 ns/op	        57.26 hit%	  13838780 ops/s	       0 B/op	       0 allocs/op
-BenchmarkEviction/dist=uniform/cache=hotter/reads=50%-8       	13847649	        77.25 ns/op	        56.12 hit%	  12950442 ops/s	       0 B/op	       0 allocs/op
-BenchmarkEviction/dist=uniform/cache=hotter/reads=25%-8       	11804876	        85.77 ns/op	        53.76 hit%	  11665517 ops/s	       0 B/op	       0 allocs/op
-BenchmarkEviction/dist=uniform/cache=hotter/reads=0%-8        	12854996	        89.16 ns/op	  11217917 ops/s	       0 B/op	       0 allocs/op
-BenchmarkLarge/dist=zipf/cache=hotter/reads=100%-8            	19505376	        60.79 ns/op	        99.70 hit%	  16443702 ops/s	       0 B/op	       0 allocs/op
-BenchmarkLarge/dist=zipf/cache=hotter/reads=75%-8             	18635247	        60.48 ns/op	        99.91 hit%	  16531478 ops/s	       0 B/op	       0 allocs/op
-BenchmarkLarge/dist=zipf/cache=hotter/reads=50%-8             	19307970	        61.31 ns/op	        99.94 hit%	  16306845 ops/s	       0 B/op	       0 allocs/op
-BenchmarkLarge/dist=zipf/cache=hotter/reads=25%-8             	18400872	        62.48 ns/op	        99.98 hit%	  16003302 ops/s	       0 B/op	       0 allocs/op
-BenchmarkLarge/dist=zipf/cache=hotter/reads=0%-8              	19087824	        62.13 ns/op	  16099991 ops/s	       0 B/op	       0 allocs/op
-BenchmarkLoading/dist=zipf/cache=hotter/reads=100%-8          	 9826648	       104.4 ns/op	   9578787 ops/s	       9 B/op	       0 allocs/op
+BenchmarkEviction/dist=zipf/cache=hotter/reads=100%-8         	83073727	        12.12 ns/op	        72.00 hit%	  82485490 ops/s	       0 B/op	       0 allocs/op
+BenchmarkEviction/dist=zipf/cache=hotter/reads=75%-8          	21519259	        54.48 ns/op	        71.88 hit%	  18347643 ops/s	       0 B/op	       0 allocs/op
+BenchmarkEviction/dist=zipf/cache=hotter/reads=50%-8          	18015583	        59.60 ns/op	        71.89 hit%	  16785243 ops/s	       0 B/op	       0 allocs/op
+BenchmarkEviction/dist=zipf/cache=hotter/reads=25%-8          	18783806	        64.83 ns/op	        72.10 hit%	  15425932 ops/s	       0 B/op	       0 allocs/op
+BenchmarkEviction/dist=zipf/cache=hotter/reads=0%-8           	17216575	        70.43 ns/op	  14198271 ops/s	       0 B/op	       0 allocs/op
+BenchmarkEviction/dist=uniform/cache=hotter/reads=100%-8      	102779232	        12.65 ns/op	        58.16 hit%	  79018825 ops/s	       0 B/op	       0 allocs/op
+BenchmarkEviction/dist=uniform/cache=hotter/reads=75%-8       	22000586	        53.94 ns/op	        55.84 hit%	  18542732 ops/s	       0 B/op	       0 allocs/op
+BenchmarkEviction/dist=uniform/cache=hotter/reads=50%-8       	16856536	        61.13 ns/op	        54.65 hit%	  16369119 ops/s	       0 B/op	       0 allocs/op
+BenchmarkEviction/dist=uniform/cache=hotter/reads=25%-8       	16246293	        67.98 ns/op	        53.84 hit%	  14712215 ops/s	       0 B/op	       0 allocs/op
+BenchmarkEviction/dist=uniform/cache=hotter/reads=0%-8        	16075557	        76.50 ns/op	  13078015 ops/s	       0 B/op	       0 allocs/op
+BenchmarkLarge/dist=zipf/cache=hotter/reads=100%-8            	32626462	        32.66 ns/op	        99.76 hit%	  30604379 ops/s	       0 B/op	       0 allocs/op
+BenchmarkLarge/dist=zipf/cache=hotter/reads=75%-8             	22835698	        44.41 ns/op	        99.94 hit%	  22513689 ops/s	       0 B/op	       0 allocs/op
+BenchmarkLarge/dist=zipf/cache=hotter/reads=50%-8             	22600742	        44.72 ns/op	        99.94 hit%	  22347485 ops/s	       0 B/op	       0 allocs/op
+BenchmarkLarge/dist=zipf/cache=hotter/reads=25%-8             	25769169	        40.98 ns/op	       100.0 hit%	  24407783 ops/s	       0 B/op	       0 allocs/op
+BenchmarkLarge/dist=zipf/cache=hotter/reads=0%-8              	23155562	        45.75 ns/op	  21869010 ops/s	       0 B/op	       0 allocs/op
+BenchmarkLoading/dist=zipf/cache=hotter/reads=100%-8          	11472242	        88.02 ns/op	  11363834 ops/s	       8 B/op	       0 allocs/op
 PASS
 goos: windows
 goarch: amd64
 pkg: github.com/AlexeyKupershtokh/hotter/benchmarks/otterbench/throughput
 cpu: AMD Ryzen 5 5600 6-Core Processor
-BenchmarkCache/dist=zipf/cache=hotter/reads=100%           	15004969	        80.39 ns/op	       100.0 hit%	  12435557 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=100%-2         	19349563	        62.28 ns/op	       100.0 hit%	  16058482 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=100%-4         	28137771	        42.06 ns/op	       100.0 hit%	  23782772 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=100%-8         	31801136	        36.80 ns/op	       100.0 hit%	  27153205 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=75%            	15145509	        80.51 ns/op	       100.0 hit%	  12413253 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=75%-2          	19181156	        62.82 ns/op	       100.0 hit%	  15926370 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=75%-4          	27689581	        42.89 ns/op	       100.0 hit%	  23326120 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=75%-8          	33035008	        36.48 ns/op	       100.0 hit%	  27405492 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=50%            	15333130	        80.53 ns/op	       100.0 hit%	  12419914 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=50%-2          	18672595	        64.05 ns/op	       100.0 hit%	  15624117 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=50%-4          	27423744	        43.60 ns/op	       100.0 hit%	  22924254 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=50%-8          	32250434	        36.34 ns/op	       100.0 hit%	  27499933 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=25%            	15130309	        80.33 ns/op	       100.0 hit%	  12443231 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=25%-2          	18157689	        65.44 ns/op	       100.0 hit%	  15285638 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=25%-4          	26711185	        44.81 ns/op	       100.0 hit%	  22328278 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=25%-8          	30382438	        38.00 ns/op	       100.0 hit%	  26318740 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=0%             	14835144	        82.45 ns/op	  12127148 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=0%-2           	17403789	        65.54 ns/op	  15265650 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=0%-4           	26775673	        44.51 ns/op	  22471445 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=0%-8           	32052565	        36.57 ns/op	  27347207 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=100%           	30121993	        37.91 ns/op	       100.0 hit%	  26381914 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=100%-2         	49174684	        25.59 ns/op	       100.0 hit%	  39093890 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=100%-4         	73319605	        15.76 ns/op	       100.0 hit%	  63447937 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=100%-8         	122187846	         9.826 ns/op	       100.0 hit%	 101838574 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=75%            	30771597	        44.30 ns/op	       100.0 hit%	  22575992 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=75%-2          	33590768	        35.73 ns/op	       100.0 hit%	  27989046 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=75%-4          	49977926	        24.05 ns/op	       100.0 hit%	  41607451 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=75%-8          	66157984	        17.93 ns/op	       100.0 hit%	  55817991 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=50%            	25983080	        50.53 ns/op	       100.0 hit%	  19798010 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=50%-2          	32432168	        37.68 ns/op	       100.0 hit%	  26549602 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=50%-4          	47313014	        25.18 ns/op	       100.0 hit%	  39738572 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=50%-8          	63311174	        18.41 ns/op	       100.0 hit%	  54326216 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=25%            	26277007	        50.34 ns/op	       100.0 hit%	  19871397 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=25%-2          	30949291	        38.13 ns/op	       100.0 hit%	  26204522 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=25%-4          	45701401	        25.34 ns/op	       100.0 hit%	  39448059 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=25%-8          	61945075	        18.74 ns/op	       100.0 hit%	  53352119 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=0%             	23567257	        51.06 ns/op	  19591779 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=0%-2           	30987172	        38.51 ns/op	  25981686 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=0%-4           	44996906	        25.59 ns/op	  39093420 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=0%-8           	55950055	        18.84 ns/op	  53078573 ops/s	       0 B/op	       0 allocs/op
 PASS
 goos: windows
 goarch: amd64
 pkg: github.com/AlexeyKupershtokh/hotter/benchmarks/otterbench/throughput
 cpu: AMD Ryzen 5 5600 6-Core Processor
-BenchmarkEviction/dist=zipf/cache=hotter/reads=100%-8         	18260448	        64.26 ns/op	        72.41 hit%	  15562837 ops/s	       0 B/op	       0 allocs/op
-BenchmarkEviction/dist=zipf/cache=hotter/reads=75%-8          	15879211	        73.53 ns/op	        72.12 hit%	  13599655 ops/s	       0 B/op	       0 allocs/op
-BenchmarkEviction/dist=zipf/cache=hotter/reads=50%-8          	13008961	        83.91 ns/op	        71.30 hit%	  11918892 ops/s	       0 B/op	       0 allocs/op
-BenchmarkEviction/dist=zipf/cache=hotter/reads=25%-8          	12320796	        85.13 ns/op	        71.95 hit%	  11744206 ops/s	       0 B/op	       0 allocs/op
-BenchmarkEviction/dist=zipf/cache=hotter/reads=0%-8           	11445870	        90.43 ns/op	  11058960 ops/s	       0 B/op	       0 allocs/op
-BenchmarkEviction/dist=uniform/cache=hotter/reads=100%-8      	20651130	        58.45 ns/op	        57.12 hit%	  17107784 ops/s	       0 B/op	       0 allocs/op
-BenchmarkEviction/dist=uniform/cache=hotter/reads=75%-8       	16257958	        69.92 ns/op	        56.32 hit%	  14294856 ops/s	       0 B/op	       0 allocs/op
-BenchmarkEviction/dist=uniform/cache=hotter/reads=50%-8       	14576320	        77.57 ns/op	        55.31 hit%	  12893685 ops/s	       0 B/op	       0 allocs/op
-BenchmarkEviction/dist=uniform/cache=hotter/reads=25%-8       	12057283	        83.88 ns/op	        53.67 hit%	  11918204 ops/s	       0 B/op	       0 allocs/op
-BenchmarkEviction/dist=uniform/cache=hotter/reads=0%-8        	11104212	        90.66 ns/op	  11034404 ops/s	       0 B/op	       0 allocs/op
-BenchmarkLarge/dist=zipf/cache=hotter/reads=100%-8            	19635016	        60.24 ns/op	        99.72 hit%	  16606318 ops/s	       0 B/op	       0 allocs/op
-BenchmarkLarge/dist=zipf/cache=hotter/reads=75%-8             	18959622	        61.50 ns/op	        99.90 hit%	  16259164 ops/s	       0 B/op	       0 allocs/op
-BenchmarkLarge/dist=zipf/cache=hotter/reads=50%-8             	18730858	        63.42 ns/op	        99.94 hit%	  15790473 ops/s	       0 B/op	       0 allocs/op
-BenchmarkLarge/dist=zipf/cache=hotter/reads=25%-8             	18698986	        67.44 ns/op	        99.90 hit%	  14808672 ops/s	       0 B/op	       0 allocs/op
-BenchmarkLarge/dist=zipf/cache=hotter/reads=0%-8              	18236083	        62.12 ns/op	  16103383 ops/s	       0 B/op	       0 allocs/op
-BenchmarkLoading/dist=zipf/cache=hotter/reads=100%-8          	 9832816	       103.8 ns/op	   9631647 ops/s	       8 B/op	       0 allocs/op
+BenchmarkEviction/dist=zipf/cache=hotter/reads=100%-8         	83252392	        12.16 ns/op	        72.17 hit%	  82204604 ops/s	       0 B/op	       0 allocs/op
+BenchmarkEviction/dist=zipf/cache=hotter/reads=75%-8          	20768791	        55.03 ns/op	        71.76 hit%	  18172885 ops/s	       0 B/op	       0 allocs/op
+BenchmarkEviction/dist=zipf/cache=hotter/reads=50%-8          	17804497	        63.51 ns/op	        72.38 hit%	  15741267 ops/s	       0 B/op	       0 allocs/op
+BenchmarkEviction/dist=zipf/cache=hotter/reads=25%-8          	15363696	        65.48 ns/op	        71.63 hit%	  15276344 ops/s	       0 B/op	       0 allocs/op
+BenchmarkEviction/dist=zipf/cache=hotter/reads=0%-8           	14748265	        74.14 ns/op	  13487597 ops/s	       0 B/op	       0 allocs/op
+BenchmarkEviction/dist=uniform/cache=hotter/reads=100%-8      	103950553	        11.52 ns/op	        56.40 hit%	  86776256 ops/s	       0 B/op	       0 allocs/op
+BenchmarkEviction/dist=uniform/cache=hotter/reads=75%-8       	22435819	        54.45 ns/op	        54.87 hit%	  18361424 ops/s	       0 B/op	       0 allocs/op
+BenchmarkEviction/dist=uniform/cache=hotter/reads=50%-8       	17700680	        61.31 ns/op	        55.24 hit%	  16313206 ops/s	       0 B/op	       0 allocs/op
+BenchmarkEviction/dist=uniform/cache=hotter/reads=25%-8       	15559681	        68.54 ns/op	        54.57 hit%	  14590176 ops/s	       0 B/op	       0 allocs/op
+BenchmarkEviction/dist=uniform/cache=hotter/reads=0%-8        	15564574	        75.97 ns/op	  13165275 ops/s	       0 B/op	       0 allocs/op
+BenchmarkLarge/dist=zipf/cache=hotter/reads=100%-8            	33528650	        32.62 ns/op	        99.78 hit%	  30663302 ops/s	       0 B/op	       0 allocs/op
+BenchmarkLarge/dist=zipf/cache=hotter/reads=75%-8             	27179001	        42.10 ns/op	        99.99 hit%	  23742883 ops/s	       0 B/op	       0 allocs/op
+BenchmarkLarge/dist=zipf/cache=hotter/reads=50%-8             	22505203	        45.20 ns/op	        99.92 hit%	  22132396 ops/s	       0 B/op	       0 allocs/op
+BenchmarkLarge/dist=zipf/cache=hotter/reads=25%-8             	22804236	        44.90 ns/op	        99.99 hit%	  22282585 ops/s	       0 B/op	       0 allocs/op
+BenchmarkLarge/dist=zipf/cache=hotter/reads=0%-8              	22391401	        45.94 ns/op	  21782781 ops/s	       0 B/op	       0 allocs/op
+BenchmarkLoading/dist=zipf/cache=hotter/reads=100%-8          	13772919	        86.53 ns/op	  11554924 ops/s	       7 B/op	       0 allocs/op
 PASS
 goos: windows
 goarch: amd64
 pkg: github.com/AlexeyKupershtokh/hotter/benchmarks/otterbench/throughput
 cpu: AMD Ryzen 5 5600 6-Core Processor
-BenchmarkCache/dist=zipf/cache=hotter/reads=100%           	15168675	        78.84 ns/op	       100.0 hit%	  12681098 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=100%-2         	19853875	        61.60 ns/op	       100.0 hit%	  16236343 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=100%-4         	28533044	        40.88 ns/op	       100.0 hit%	  24466331 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=100%-8         	34528796	        35.04 ns/op	       100.0 hit%	  28534537 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=75%            	15238830	        79.17 ns/op	       100.0 hit%	  12625349 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=75%-2          	19328869	        62.18 ns/op	       100.0 hit%	  16090805 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=75%-4          	28121748	        42.79 ns/op	       100.0 hit%	  23372085 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=75%-8          	32605062	        36.11 ns/op	       100.0 hit%	  27703146 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=50%            	15138115	        80.87 ns/op	       100.0 hit%	  12366493 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=50%-2          	18417223	        65.25 ns/op	       100.0 hit%	  15326372 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=50%-4          	26726652	        45.20 ns/op	       100.0 hit%	  22136473 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=50%-8          	32010669	        37.15 ns/op	       100.0 hit%	  26919488 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=25%            	15332248	        79.75 ns/op	       100.0 hit%	  12541872 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=25%-2          	18266590	        65.61 ns/op	       100.0 hit%	  15246886 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=25%-4          	26782604	        44.87 ns/op	       100.0 hit%	  22284650 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=25%-8          	31462206	        37.51 ns/op	       100.0 hit%	  26661594 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=0%             	15076873	        80.37 ns/op	  12443516 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=0%-2           	18482010	        65.06 ns/op	  15376522 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=0%-4           	26727546	        44.59 ns/op	  22442527 ops/s	       0 B/op	       0 allocs/op
-BenchmarkCache/dist=zipf/cache=hotter/reads=0%-8           	31714400	        36.63 ns/op	  27297470 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=100%           	30634594	        37.22 ns/op	       100.0 hit%	  26863013 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=100%-2         	45443872	        24.84 ns/op	       100.0 hit%	  40274781 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=100%-4         	73631828	        15.63 ns/op	       100.0 hit%	  63996157 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=100%-8         	124391337	         9.653 ns/op	       100.0 hit%	 103570179 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=75%            	30329376	        48.05 ns/op	       100.0 hit%	  20814080 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=75%-2          	33728139	        36.11 ns/op	       100.0 hit%	  27695616 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=75%-4          	47481688	        24.56 ns/op	       100.0 hit%	  40716192 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=75%-8          	64882750	        18.42 ns/op	       100.0 hit%	  54292162 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=50%            	24985892	        48.99 ns/op	       100.0 hit%	  20420197 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=50%-2          	31091223	        36.82 ns/op	       100.0 hit%	  27149105 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=50%-4          	46919902	        24.75 ns/op	       100.0 hit%	  40392206 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=50%-8          	62443084	        17.88 ns/op	       100.0 hit%	  55934476 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=25%            	25160239	        51.02 ns/op	       100.0 hit%	  19603185 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=25%-2          	31223736	        38.01 ns/op	       100.0 hit%	  26304790 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=25%-4          	47246139	        25.25 ns/op	       100.0 hit%	  39619351 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=25%-8          	61745546	        18.75 ns/op	       100.0 hit%	  53341608 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=0%             	23059893	        51.58 ns/op	  19424020 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=0%-2           	30887155	        38.59 ns/op	  25915047 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=0%-4           	45539240	        25.76 ns/op	  38554469 ops/s	       0 B/op	       0 allocs/op
+BenchmarkCache/dist=zipf/cache=hotter/reads=0%-8           	61877996	        18.71 ns/op	  53475872 ops/s	       0 B/op	       0 allocs/op
 PASS
 goos: windows
 goarch: amd64
 pkg: github.com/AlexeyKupershtokh/hotter/benchmarks/otterbench/throughput
 cpu: AMD Ryzen 5 5600 6-Core Processor
-BenchmarkEviction/dist=zipf/cache=hotter/reads=100%-8         	18551498	        63.44 ns/op	        71.45 hit%	  15770435 ops/s	       0 B/op	       0 allocs/op
-BenchmarkEviction/dist=zipf/cache=hotter/reads=75%-8          	16087321	        73.34 ns/op	        72.21 hit%	  13642925 ops/s	       0 B/op	       0 allocs/op
-BenchmarkEviction/dist=zipf/cache=hotter/reads=50%-8          	14762997	        78.29 ns/op	        72.06 hit%	  12774224 ops/s	       0 B/op	       0 allocs/op
-BenchmarkEviction/dist=zipf/cache=hotter/reads=25%-8          	12371758	        81.23 ns/op	        71.80 hit%	  12318265 ops/s	       0 B/op	       0 allocs/op
-BenchmarkEviction/dist=zipf/cache=hotter/reads=0%-8           	12602804	        86.34 ns/op	  11577899 ops/s	       0 B/op	       0 allocs/op
-BenchmarkEviction/dist=uniform/cache=hotter/reads=100%-8      	20646190	        60.05 ns/op	        57.59 hit%	  16650576 ops/s	       0 B/op	       0 allocs/op
-BenchmarkEviction/dist=uniform/cache=hotter/reads=75%-8       	16650062	        71.01 ns/op	        56.82 hit%	  14078786 ops/s	       0 B/op	       0 allocs/op
-BenchmarkEviction/dist=uniform/cache=hotter/reads=50%-8       	13617438	        77.73 ns/op	        55.46 hit%	  12862632 ops/s	       0 B/op	       0 allocs/op
-BenchmarkEviction/dist=uniform/cache=hotter/reads=25%-8       	12737244	        84.81 ns/op	        52.81 hit%	  11791727 ops/s	       0 B/op	       0 allocs/op
-BenchmarkEviction/dist=uniform/cache=hotter/reads=0%-8        	11359708	        95.87 ns/op	  10437349 ops/s	       0 B/op	       0 allocs/op
-BenchmarkLarge/dist=zipf/cache=hotter/reads=100%-8            	18927891	        62.16 ns/op	        99.78 hit%	  16092637 ops/s	       0 B/op	       0 allocs/op
-BenchmarkLarge/dist=zipf/cache=hotter/reads=75%-8             	18279279	        62.64 ns/op	        99.88 hit%	  15970802 ops/s	       0 B/op	       0 allocs/op
-BenchmarkLarge/dist=zipf/cache=hotter/reads=50%-8             	18643064	        62.42 ns/op	        99.94 hit%	  16020211 ops/s	       0 B/op	       0 allocs/op
-BenchmarkLarge/dist=zipf/cache=hotter/reads=25%-8             	17177604	        62.96 ns/op	        99.97 hit%	  15891094 ops/s	       0 B/op	       0 allocs/op
-BenchmarkLarge/dist=zipf/cache=hotter/reads=0%-8              	18892311	        63.13 ns/op	  15828946 ops/s	       0 B/op	       0 allocs/op
-BenchmarkLoading/dist=zipf/cache=hotter/reads=100%-8          	11411140	       103.7 ns/op	   9646357 ops/s	       9 B/op	       0 allocs/op
+BenchmarkEviction/dist=zipf/cache=hotter/reads=100%-8         	97877548	        12.21 ns/op	        72.17 hit%	  81856688 ops/s	       0 B/op	       0 allocs/op
+BenchmarkEviction/dist=zipf/cache=hotter/reads=75%-8          	20955354	        55.93 ns/op	        71.72 hit%	  17870428 ops/s	       0 B/op	       0 allocs/op
+BenchmarkEviction/dist=zipf/cache=hotter/reads=50%-8          	19811558	        60.51 ns/op	        71.68 hit%	  16519738 ops/s	       0 B/op	       0 allocs/op
+BenchmarkEviction/dist=zipf/cache=hotter/reads=25%-8          	16354344	        64.52 ns/op	        71.38 hit%	  15499657 ops/s	       0 B/op	       0 allocs/op
+BenchmarkEviction/dist=zipf/cache=hotter/reads=0%-8           	15012478	        68.10 ns/op	  14682254 ops/s	       0 B/op	       0 allocs/op
+BenchmarkEviction/dist=uniform/cache=hotter/reads=100%-8      	103903164	        11.58 ns/op	        57.15 hit%	  86338108 ops/s	       0 B/op	       0 allocs/op
+BenchmarkEviction/dist=uniform/cache=hotter/reads=75%-8       	23171434	        53.85 ns/op	        55.21 hit%	  18564148 ops/s	       0 B/op	       0 allocs/op
+BenchmarkEviction/dist=uniform/cache=hotter/reads=50%-8       	16847874	        61.01 ns/op	        54.16 hit%	  16382774 ops/s	       0 B/op	       0 allocs/op
+BenchmarkEviction/dist=uniform/cache=hotter/reads=25%-8       	17528874	        70.72 ns/op	        54.33 hit%	  14134630 ops/s	       0 B/op	       0 allocs/op
+BenchmarkEviction/dist=uniform/cache=hotter/reads=0%-8        	15980702	        76.74 ns/op	  13034620 ops/s	       0 B/op	       0 allocs/op
+BenchmarkLarge/dist=zipf/cache=hotter/reads=100%-8            	33929343	        33.07 ns/op	        99.75 hit%	  30234656 ops/s	       0 B/op	       0 allocs/op
+BenchmarkLarge/dist=zipf/cache=hotter/reads=75%-8             	23583468	        44.49 ns/op	        99.93 hit%	  22461644 ops/s	       0 B/op	       0 allocs/op
+BenchmarkLarge/dist=zipf/cache=hotter/reads=50%-8             	22713892	        44.68 ns/op	        99.95 hit%	  22377458 ops/s	       0 B/op	       0 allocs/op
+BenchmarkLarge/dist=zipf/cache=hotter/reads=25%-8             	27710248	        38.85 ns/op	       100.0 hit%	  25747245 ops/s	       0 B/op	       0 allocs/op
+BenchmarkLarge/dist=zipf/cache=hotter/reads=0%-8              	26720193	        41.66 ns/op	  23986756 ops/s	       0 B/op	       0 allocs/op
+BenchmarkLoading/dist=zipf/cache=hotter/reads=100%-8          	13125211	        86.45 ns/op	  11566492 ops/s	       8 B/op	       0 allocs/op
 PASS

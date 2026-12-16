@@ -61,15 +61,25 @@ if args.run and not extended and not any(
 if args.run and (args.run / "scaling.csv").exists() != (args.run / "pooled.csv").exists():
     cli.error("a speed run must include scaling.csv and pooled.csv together")
 for f, count in [("scaling.csv", 640), ("pooled.csv", 40), ("heap.csv", 30)]:
-    if args.run and (args.run / f).exists():
-        changes[f] = load_csv(args.run / f)
-    records = rows(f)
     key_fields = {
         "scaling.csv": ("trace", "workers", "pass"),
         "pooled.csv": ("workers",),
         "heap.csv": ("capacity",),
     }
-    keys = {tuple(r[field] for field in ("policy", "rep", *key_fields[f])) for r in records}
+    def cell(r):
+        return tuple(r[field] for field in ("policy", "rep", *key_fields[f]))
+
+    if args.run and (args.run / f).exists():
+        fresh = load_csv(args.run / f)
+        if {r["policy"] for r in fresh} == {"Hotter"}:
+            saved = rows(f)
+            updated = {cell(r): r for r in fresh}
+            if len(updated) != len(fresh) or updated.keys() != {cell(r) for r in saved if r["policy"] == "Hotter"}:
+                raise ValueError(f"Incomplete Hotter results in {f}")
+            fresh = [updated.get(cell(r), r) for r in saved]
+        changes[f] = fresh
+    records = rows(f)
+    keys = {cell(r) for r in records}
     if (
         len(records) != count
         or len(keys) != count
@@ -405,7 +415,7 @@ page(
     "performance",
     f"""<h1>Speed and memory</h1>
 <p><a href="otterbench.html">Otter benchmark suite · throughput by read/write mix and memory per retained entry →</a></p>
-<p class="intro">{platform} Hotter uses two return curves and 32 two-bit counters per slot. Otter uses its default executor here.</p>
+<p class="intro">{platform} Hotter uses two return curves, 32 two-bit counters per slot and <a href="guide.html">per-key read sampling</a>. Otter uses its default executor here.</p>
 <div class="split">"""
     + "".join(figures[:6])
     + """</div>
@@ -496,7 +506,7 @@ page(
 <p>The MSR servers serve different purposes, so only volumes with the same role share a weight. Mixed measures the transition between Corda and LOOP with a warm cache and forms its own family.</p>"""
     + family_table
     + """</section>
-<section class="prose"><h2>Protocol and provenance</h2><p>We call GetIfPresent and insert on a miss. Hotter uses the public API with two reuse histories and 32 two-bit sketch counters per slot. Otter uses the original simulator adapter with a synchronous executor, adaptive W-TinyLFU and initial capacity equal to the limit. The benchmark counts requests, ignoring object size and future-use hints. Only Optimal looks ahead. It can skip an insertion if every cached key will be needed sooner.</p>
+<section class="prose"><h2>Protocol and provenance</h2><p>We call GetIfPresent and insert on a miss. Hotter uses the public API with two reuse histories, 32 two-bit sketch counters per slot and per-key read sampling. Otter uses the original simulator adapter with a synchronous executor, adaptive W-TinyLFU and initial capacity equal to the limit. The benchmark counts requests, ignoring object size and future-use hints. Only Optimal looks ahead. It can skip an insertion if every cached key will be needed sooner.</p>
 <p><a href="https://github.com/floatdrop/evict/tree/v0.5.0">Evict v0.5.0</a> provides Evict/TinyLFU, Evict/S3-FIFO and SIEVE. <a href="https://github.com/floatdrop/evict/blob/v0.5.0/s3fifo/s3fifo.go">Evict/S3-FIFO</a> uses the standard 10% small queue target within each shard. It remembers fingerprints of evicted keys. A match guides the next insertion and counts as a miss. Evict/TinyLFU combines adaptive window sizing and TinyLFU admission with FIFO queues that give frequently accessed entries additional chances. The other two are <a href="https://github.com/codeGROOVE-dev/fido/tree/v1.11.0">Fido v1.11.0</a> and <a href="https://github.com/hashicorp/golang-lru/tree/v2.0.7">HashiCorp 2Q v2.0.7</a>. All five use default settings apart from capacity.</p>
 <p>Fido can still serve up to max(8, floor(capacity / 768)) entries from its <a href="https://github.com/codeGROOVE-dev/fido/blob/v1.11.0/s3fifo.go#L429-L432">pending eviction buffer</a>. This matters most at small capacities. The <a href="https://github.com/AlexeyKupershtokh/hotter/tree/main/benchmarks/comparison">comparison runner</a> includes a separate check that counts this buffer against the limit.</p>
 <p>Each series uses the same keys in the same order. Randomized hashes and sampling can change admission decisions. Capacity labels follow Otter’s equally spaced categories.</p>

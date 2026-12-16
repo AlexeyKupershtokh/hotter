@@ -223,6 +223,19 @@ export function explainStage(r: Replay, v: number) {
   const row = (name: string, value: string | number) => [name, String(value)]
   const n = stage(v)
   const card = (title: string, desc: string, ...rows: string[][]) => ({ title, desc, rows, n, k })
+  if (a.skipped && n >= 2) {
+    return card(
+      t('Попадание без обновления модели', 'Hit without a policy update'),
+      t(
+        'Каждый ключ имеет свой счётчик. После первых двух чтений модель учитывает чтения 18, 34, 50 и далее с шагом 16. Значение возвращается при каждом попадании.',
+        'Each key has its own counter. After the first two hits, the model records reads 18, 34, 50 and so on. Every hit returns the value.',
+      ),
+      row(t('Чтение ключа', 'Read number'), a.readNumber!),
+      row('t', s.now),
+      row('last', s.entries[a.slot].last),
+      row('count', s.entries[a.slot].count),
+    )
+  }
   switch (n) {
     case 0: {
       const h = r.model.hash(a.key)
@@ -240,7 +253,7 @@ export function explainStage(r: Replay, v: number) {
       return card(
         t('Ищем в цепочке', 'Follow the chain'),
         a.hit
-          ? t('Ключ найден. Обновим запись в этом слоте.', 'Key found. Update the existing slot.')
+          ? t('Ключ найден. Вернём значение из этого слота.', 'Key found. Return the value from this slot.')
           : t(
               'Ключа нет. Промах учтём один раз при вставке.',
               'Key absent. Count this miss once, at insertion.',

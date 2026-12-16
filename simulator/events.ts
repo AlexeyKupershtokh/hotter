@@ -28,6 +28,25 @@ export function requestEvents(r: Replay) {
       ),
     )
   }
+  if (e.readNumber !== undefined) {
+    add(
+      'sample',
+      t('Счётчик чтений', 'Read counter'),
+      0.37,
+      8,
+      k + ' · #' + e.readNumber + ' · t = ' + s.now,
+      e.skipped
+        ? t(
+            'Значение найдено. Растёт только счётчик чтений ключа. Время модели, CMS и обе гистограммы остаются прежними.',
+            'Hit. Only the key’s read counter advances. The model clock, CMS and both histories stay unchanged.',
+          )
+        : t(
+            'В режиме совместного чтения модель учитывает первые два попадания по каждому ключу, затем каждое шестнадцатое.',
+            'In shared read mode, the model records the first two hits per key and then every sixteenth hit.',
+          ),
+    )
+    if (e.skipped) return notes
+  }
   if (e.fit) {
     // fit reads the old samples, then decays their weights before the current interval closes.
     const previous = p.history(e.group)
@@ -42,8 +61,8 @@ export function requestEvents(r: Replay) {
       t('Каждые ', 'Every ') +
         s.refresh +
         t(
-          ' местных запросов уменьшаем вес ends, hits и partial. Новая нагрузка постепенно перевесит старую. Текущий интервал учтём позже.',
-          ' local requests we downweight ends, hits and partial. New patterns can gradually outweigh old ones. The current interval is added later.',
+          ' событий модели уменьшаем вес ends, hits и partial. Новая нагрузка постепенно перевесит старую. Текущий интервал учтём позже.',
+          ' local policy events we downweight ends, hits and partial. New patterns can gradually outweigh old ones. The current interval is added later.',
         ),
     )
     add(
@@ -314,7 +333,7 @@ export function requestEvents(r: Replay) {
       4,
       k + ' · count ' + change(e.prevCount, n) + ' · last ' + change(p.entries[e.slot].last, s.now),
       s.repeated
-        ? t('К частоте слота прибавляем единицу только после паузы больше ⌊C/16⌋. Оценка CMS учитывает каждый запрос. Предел равен 15.', 'Increase the resident count only after a gap above floor(C/16). The sketch sees every request. Cap the result at 15.')
+        ? t('К частоте слота прибавляем единицу только после паузы больше ⌊C/16⌋. Оценка CMS учитывает события модели. Предел равен 15.', 'Increase the resident count only after a gap above floor(C/16). The sketch counts policy events. Cap the result at 15.')
         : n === 15
         ? t(
             'Четыре бита вмещают максимум 15. Сохраняем предел без переполнения. Обновлённый last показывает, что ключ ещё востребован.',

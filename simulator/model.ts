@@ -119,6 +119,8 @@ export interface Event {
   chain: number[]
   slot: number
   hit: boolean
+  skipped?: boolean
+  readNumber?: number
   frequency: number
   before: number[]
   positions: number[]
@@ -156,6 +158,8 @@ export class Shard {
   incrementFor(age: number) {
     return Number(!this.repeated || age > Math.floor(this.cap / 16))
   }
+  readRun = 0
+  readHits: Uint32Array
   now = 0
   cursor = 0
   recent = 0
@@ -177,7 +181,8 @@ export class Shard {
     this.window = cfg.window || Math.max(1, Math.floor(cap / 100))
     this.refresh = cfg.refresh || Math.max(128, Math.floor(cap / 4))
     this.period = cfg.period || 8 * cap
-    this.head = new Uint32Array(Math.ceil(cap / 2))
+    this.head = new Uint32Array(this.repeated ? 2 * cap : Math.ceil(cap / 2))
+    this.readHits = new Uint32Array(cap)
     this.bits = this.policy === 'WaitRank2' ? 4 : 2
     if (this.bits === 4) this.high = new Uint32Array(cap)
     const counters = cfg.counters || (this.policy === 'Smooth' ? 16 : 32)
@@ -361,6 +366,26 @@ export class Shard {
       after: [],
       fit: false,
       aged: false,
+    }
+    // This simulator issues GetIfPresent and inserts only on misses.
+    // A write-only stream could also trigger the one-in-eight branch in Go.
+    if (this.repeated) {
+      if (!ev.hit) {
+        this.readRun = 0
+      } else if (this.readRun < 2 * this.cap) {
+        if (++this.readRun === 2 * this.cap) this.readHits.fill(0)
+      } else {
+        const n = (this.readHits[slot] = (this.readHits[slot] + 1) >>> 0)
+        ev.readNumber = n
+        if (n > 2 && (n - 2) % 16 !== 0) {
+          ev.skipped = true
+          ev.positions = []
+          ev.age = this.age(slot)
+          ev.prevCount = this.entries[slot].count
+          ev.group = this.entries[slot].group
+          return ev
+        }
+      }
     }
     this.observe(ev)
     if (ev.hit) {

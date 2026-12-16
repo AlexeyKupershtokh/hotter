@@ -35,6 +35,8 @@ python benchmarks/replay.py all --jobs 3 --output benchmarks/.work/full
 python benchmarks/site.py --run benchmarks/.work/full --out benchmarks/.work/full-site
 ```
 
+To refresh Hotter alone in the integer benchmarks, run `python benchmarks/replay.py speed --hotter-only --output benchmarks/.work/speed` or use `memory` with a separate output directory. Preview with `python benchmarks/site.py --run benchmarks/.work/speed --out benchmarks/.work/speed-site`. The generator checks that every Hotter measurement is present and keeps the saved Otter rows.
+
 | Suite | Measurements |
 | --- | --- |
 | `quick` | Generated Zipf, 8 capacities |
@@ -56,7 +58,7 @@ After the comparison run, use `python benchmarks/site.py --run ../results/hotter
 
 The single hit-rate ranking gives each [workload family](comparison/weights.py) total weight 1. Every trace in a family of size N receives weight 1/N. Each trace averages its eight cold runs. The overall score averages the 25 family means. Subsets keep the global weights and divide by the sum of the included trace weights. The gap to Optimal uses unrounded scores. Changing the weights only requires rebuilding the site from CSV.
 
-- [Public API](cmd/hitrate/main.go) uses GetIfPresent then Set on a miss. Hotter uses its default policy with two return curves and 32 two-bit counters per slot. The initial state is empty. Hash seeds and victim sampling are randomized. Each point is one observation and exact reproduction of the ratios is not expected.
+- [Public API](cmd/hitrate/main.go) uses GetIfPresent then Set on a miss. Hotter uses its default policy with two return curves, 32 two-bit counters per slot and per-key sampling during stable periods. Hit ratios count all hits returned by the API, including those not sampled by the model. The initial state is empty. Hash seeds and victim sampling are randomized. Each point is one observation and exact reproduction of the ratios is not expected.
 - [Inputs](inputs/) pin trace IDs, lengths, unique counts and checksums. The nine primary grids follow [Otter d280b15](https://github.com/maypok86/otter/tree/d280b153f762a84d38d6de9976dfbb33632eb008/benchmarks/simulator). Zipf uses seed 1. Corda and LOOP also appear separately. Additional grids use 1, 2, 3, 5, 7, 10, 15 and 20% of unique keys rounded down. The 31 additional workloads use eleven complete inputs and twenty first-million prefixes. Inputs include [libCacheSim](https://github.com/1a1a11a/libCacheSim/tree/9fb64effd98517b3939f64b1da806be0ade518fa/data) and [CacheMon](https://github.com/cacheMon/cache_dataset) (CC BY 4.0). Only object IDs are decoded. Sizes and future-use hints are discarded.
 - The isolated [lab](lab) uses Otter’s simulator import prefix to run its internal adapters unchanged from the pinned checkout. It is local to this benchmark and is not published as an Otter module. The offline optimal policy can bypass insertion. The default Otter executor is used for speed and heap, a synchronous one for hit ratios.
 - [Scaling code](lab/scaling_test.go) checks returned values. Each worker count has four timing repetitions. Latency is probed on one request per 16 in separate passes. For Windows amd64 the benchmark clock requires an invariant, synchronized TSC. Other platforms use Go monotonic time. The memory test compares HeapAlloc after two GCs before and after filling a fresh cache, with the cache kept live. This excludes separately allocated payload buffers.

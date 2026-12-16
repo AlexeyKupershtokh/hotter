@@ -49,6 +49,7 @@ export const scenarios = {
 }
 export type Scenario = keyof typeof scenarios
 export interface Trace {
+  policySteps?: number[]
   watch?: number
   keys: number[]
   phases: [number, string][]
@@ -59,9 +60,18 @@ export function generate(kind: Scenario, cfg: Config, custom: number[]): Trace {
     cache = new Hotter(cfg)
   const keys: number[] = [],
     phases: [number, string][] = []
+  // In lessons about aging, land on the same policy ticks even when
+  // intervening reads return their values without moving the model clock.
+  const policySteps = ['cmsAge', 'decay', 'rankAge'].includes(kind) ? [0] : undefined
   const part = (name: string, n: number, gen: (i: number) => number) => {
     phases.push([keys.length + 1, name])
-    for (let i = 0; i < n; i++) keys.push(gen(i))
+    for (let i = 0; i < n; i++) {
+      const key = gen(i)
+      do {
+        keys.push(key)
+      } while (policySteps && cache.access(key).skipped)
+      policySteps?.push(keys.length)
+    }
   }
   const core = Math.floor(c / 3)
   if (kind === 'cmsAge' || kind === 'decay' || kind === 'rankAge') {
@@ -116,7 +126,7 @@ export function generate(kind: Scenario, cfg: Config, custom: number[]): Trace {
     part('Возврат K01', 2, () => 1)
     part('Повторные обращения', 3 * s.cap, (i) => (i % 4 === 0 ? 1 : set[r.int(set.length)]))
   } else part('Своя трасса', custom.length, (i) => custom[i])
-  return { keys, phases, watch: kind === 'cmsAge' || kind === 'rankAge' ? 1 : undefined }
+  return { keys, phases, policySteps, watch: kind === 'cmsAge' || kind === 'rankAge' ? 1 : undefined }
 }
 
 // The exact eviction log and global LRU are observers only. Neither feeds back into Hotter.
@@ -157,6 +167,7 @@ export class Replay {
           high: s.high?.slice(),
           head: s.head.slice(),
           sketch: s.sketch.slice(),
+          readHits: s.readHits.slice(),
           hist: structuredClone(s.hist),
           repeated: structuredClone(s.repeated),
         })
@@ -193,7 +204,7 @@ export function moments(all: Replay) {
   mark('Переход в основную область', (e) => e.promoted !== undefined)
   mark('Деление счётчиков', (e) => e.aged)
   mark('Пересчёт модели', (e) => e.fit)
-  mark('Предел count', (e) => e.hit && e.prevCount === 15)
+  mark('Предел count', (e) => e.hit && !e.skipped && e.prevCount === 15)
   mark('Два вида старения', (e) => e.fit && e.aged)
   mark('Ложная частота', (e) => !!e.firstSeen && Math.min(...e.before) > 0)
   mark('Возврат со следом', (e) => !!e.returned && Math.min(...e.before) > 0)

@@ -1,7 +1,8 @@
 // Package hotter provides a bounded concurrent cache with adaptive eviction.
 //
 // Each shard owns its policy, keys, values and mutex. A lookup that finds a
-// key updates its history synchronously. A failed lookup records no event
+// key records it in local counters. In stable phases only a sample of hits
+// updates the eviction model. A failed lookup records no event
 // until insertion. The cache keeps no maintenance goroutines. Values are
 // copied as in a Go map. Mutations of objects they point to are the caller's
 // responsibility. Use reflexive keys (no floating-point NaNs).
@@ -12,6 +13,7 @@ import (
 	"hash/maphash"
 	"iter"
 	"strconv"
+	"sync/atomic"
 )
 
 // Policy selects the admission and eviction algorithm used in each shard.
@@ -109,16 +111,57 @@ func (c *Cache[K, V]) route(k K) (*shard[K, V], uint64) {
 	return &c.shards[index(h, len(c.shards))], mix(h)
 }
 
-// GetIfPresent retrieves the current value and records a hit if present.
+// GetIfPresent returns the current value. The accelerated path counts
+// reads independently per slot while the mapping stays unchanged.
+// The first two hits and then every sixteenth also update the model.
 func (c *Cache[K, V]) GetIfPresent(k K) (V, bool) {
 	s, h := c.route(k)
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if i := s.find(k, h); i >= 0 {
-		s.touch(i, h)
-		return s.values[i], true
-	}
+	b := index(h, len(s.head))
 	var zero V
+	// Recheck under the shared lock in case a writer closed the phase.
+	// Release the shared lock before taking mu to preserve lock ordering.
+	if s.ready.Load() {
+		s.gate.RLock()
+		if s.ready.Load() {
+			j := s.head[b]
+			for j != 0 {
+				i := j - 1
+				if s.entries[i].key == k {
+					seq := atomic.AddUint32(&s.readHits[i], 1)
+					if seq > 2 && (seq-2)&15 != 0 {
+						v := s.values[i]
+						s.gate.RUnlock()
+						return v, true
+					}
+					break
+				}
+				j = s.readNext[i]
+			}
+			if j == 0 {
+				s.gate.RUnlock()
+				return zero, false
+			}
+		}
+		s.gate.RUnlock()
+	}
+	s.mu.Lock()
+	if i := s.find(k, h); i >= 0 {
+		if s.readRun == 2*len(s.entries) {
+			s.record(i, h)
+		} else {
+			s.touch(i, h)
+		}
+		if s.split != nil && s.readRun < 2*len(s.entries) {
+			s.readRun++
+			if s.readRun == 2*len(s.entries) {
+				s.freeze()
+			}
+		}
+		v := s.values[i]
+		s.mu.Unlock()
+		return v, true
+	}
+	s.mu.Unlock()
 	return zero, false
 }
 
@@ -134,9 +177,10 @@ func (c *Cache[K, V]) GetEntry(k K) (Entry[K, V], bool) {
 // GetEntryQuietly retrieves the entry without changing its eviction rank.
 func (c *Cache[K, V]) GetEntryQuietly(k K) (Entry[K, V], bool) {
 	s, h := c.route(k)
+	b := index(h, len(s.head))
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if i := s.find(k, h); i >= 0 {
+	if i := s.findIn(k, b); i >= 0 {
 		return Entry[K, V]{k, s.values[i]}, true
 	}
 	return Entry[K, V]{}, false
@@ -151,11 +195,13 @@ func (c *Cache[K, V]) SetIfAbsent(k K, v V) (V, bool) { return c.set(k, v, false
 
 func (c *Cache[K, V]) set(k K, v V, overwrite bool) (V, bool) {
 	s, h := c.route(k)
+	b := index(h, len(s.head))
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if i := s.find(k, h); i >= 0 {
+	if i := s.findIn(k, b); i >= 0 {
 		old := s.values[i]
 		if overwrite {
+			s.thaw()
 			s.values[i] = v
 		}
 		s.touch(i, h)
@@ -210,6 +256,7 @@ func (c *Cache[K, V]) Compute(k K, fn func(V, bool) (V, ComputeOp)) (V, bool) {
 	case WriteOp:
 		delete(s.loads, k)
 		if i >= 0 {
+			s.thaw()
 			s.values[i] = v
 			s.touch(i, h)
 		} else {

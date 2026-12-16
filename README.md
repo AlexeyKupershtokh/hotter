@@ -4,7 +4,7 @@
 
 Inspired by the brilliant [Otter](https://github.com/maypok86/otter) library by Alexey Mayshev and contributors.
 
-Hotter is a bounded, concurrent in-memory cache for Go. It adapts to changing access patterns by learning how long keys take to return. Each partition stores keys and values in fixed arrays and updates its eviction model synchronously. The library uses only the Go standard library.
+Hotter is a bounded, concurrent in-memory cache for Go. It adapts to changing access patterns by learning how long keys take to return. Each partition stores keys and values in fixed arrays. During sustained reads, callers can look up keys in parallel and the eviction model learns from a sample of hits per key. The library uses only the Go standard library.
 
 [Documentation](https://alexeykupershtokh.github.io/hotter/) · [How Hotter works](https://alexeykupershtokh.github.io/hotter/guide.html) · [Go reference](https://pkg.go.dev/github.com/AlexeyKupershtokh/hotter) · [Benchmarks](benchmarks/README.md)
 
@@ -54,13 +54,15 @@ The default policy, `hotter.Hotter`, learns separate return patterns for new ent
 
 When keys tend to return after similar long intervals, Hotter gives residents more time to survive the gap. If a few very frequent keys dominate the hits, it relaxes that protection so new keys can compete. This happens automatically with just `MaximumSize` set.
 
+Hotter automatically switches to shared reads after `2C` successful `GetIfPresent` calls in a partition with `C` slots and no mapping changes. It counts every hit separately for each key, recording the first two and then every sixteenth in the model. A write closes the shared read phase before changing data. Other stable workloads can also sample hits. Sampling affects eviction estimates and the model clock. All lookups still compare full keys and return the current value.
+
 The [algorithm guide](https://alexeykupershtokh.github.io/hotter/guide.html) walks through the storage layout, the scoring equations and the research behind them, including TinyLFU, the Gittins index, LHD and S3-FIFO.
 
 ## Trade-offs
 
 - The capacity bounds entries. Slots are allocated up front. Memory for pointed-to values and pending loads is additional. There is no TTL, weighted eviction or background refresh.
-- Hotter uses 32 two-bit sketch counters per slot (8 bytes) and 4 KiB of history per partition. The reuse class takes one bit of the chain link, limiting each partition to 2²⁷ − 1 slots. Set `Policy: hotter.Smooth` for the previous single-curve policy with 16 two-bit counters per slot (4 bytes).
-- Independent partitions allow concurrent updates. Uneven traffic can leave space unused, and a hot key can serialize readers.
+- For uint64 keys and values, Hotter uses about 49.125 bytes per slot in arrays before rounding, plus 4 KiB of history per partition. This includes 8 bytes of two-bit sketch counters, 8 bytes of bucket heads, 9 bytes for shared reads and sampling, and one bit to skip redundant sketch probes. The reuse class takes one bit of the chain link, limiting each partition to 2²⁷ − 1 slots. Set `Policy: hotter.Smooth` for the previous single-curve policy with 16 two-bit counters per slot (4 bytes).
+- Independent partitions allow concurrent updates. Uneven traffic can leave space unused. Readers of a hot key contend on its counter. Writers wait for active shared readers in their partition.
 - Compute callbacks run under a lock. Keep them short and never re-enter this cache. Values are copied like Go map values. Synchronize mutations of shared objects yourself.
 - Keys must compare equal to themselves. Floating-point NaNs are unsupported. Iterators snapshot one partition at a time.
 

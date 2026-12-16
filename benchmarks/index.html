@@ -27,6 +27,6 @@ GAP_TABLE
 TRACE_GAPS
 </details></section>
 <section class="prose"><h2>When to try Hotter</h2>
-<p>Hotter reserves space up front and updates the policy under a lock per partition. A hit changes a few counters without moving the key. A miss can reuse an existing slot. This works particularly well with small, pointer-free keys and values and frequent replacements.</p>
-<p>Readers of a single hot key share a lock. See the all-hit and single-key benchmarks for the cost of contention. Choose a cache with expiration or refresh support if you need those features. Hotter bounds the entry count and has no built-in TTL, weight limit or background refresh.</p>
+<p>Hotter reserves space up front. Sustained reads can share a partition lock. Each key has its own read counter and only sampled hits update the model. A miss can reuse an existing slot. This works particularly well with small, pointer-free keys and values and frequent replacements.</p>
+<p>Readers of a single hot key can contend on its atomic counter. See the all-hit and single-key benchmarks for the cost of contention. Choose a cache with expiration or refresh support if you need those features. Hotter bounds the entry count and has no built-in TTL, weight limit or background refresh.</p>
 <a href="performance.html">Throughput, latency and live heap →</a></section>

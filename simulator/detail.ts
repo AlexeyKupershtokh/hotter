@@ -250,7 +250,7 @@ export function detail(r: Replay, id: number, tab: number, all: Replay, slot?: n
     )
   }
   if (tab === 2) {
-    const b = e?.hit ? bin(e.age) : e?.victim ? bin(e.victim.age) : undefined
+    const b = e?.hit && !e.skipped ? bin(e.age) : e?.victim ? bin(e.victim.age) : undefined
     return (
       '<h3>P' +
       id +
@@ -273,8 +273,8 @@ export function detail(r: Replay, id: number, tab: number, all: Replay, slot?: n
         : '') +
       note(
         t(
-          'Попадание или вытеснение завершает интервал (ends). Только попадания пополняют hits. partial учитывает время в последней корзине. При пересчёте fit объединяет соседние интервалы для оценки hits / time, затем статистика затухает с коэффициентом 0,875.',
-          'A hit or eviction completes an interval (ends). Only hits increase hits. partial tracks exposure in its last bin. At a refresh, fit pools adjacent intervals to estimate hits / time. Statistics decay by a factor of 0.875.',
+          'Учтённое попадание или вытеснение завершает интервал (ends). Только попадания пополняют hits. partial учитывает время в последней корзине. При пересчёте fit объединяет соседние интервалы для оценки hits / time, затем статистика затухает с коэффициентом 0,875.',
+          'A recorded hit or eviction completes an interval (ends). Only hits increase hits. partial tracks exposure in its last bin. At a refresh, fit pools adjacent intervals to estimate hits / time. Statistics decay by a factor of 0.875.',
         ),
       ) +
       fields({
@@ -407,7 +407,7 @@ export function detail(r: Replay, id: number, tab: number, all: Replay, slot?: n
               a.slot,
               a.hit ? 'HIT' : 'MISS',
               a.lruHit ? 'HIT' : 'MISS',
-              Math.min(...a.before) + ' → ' + a.frequency,
+              a.skipped ? '—' : Math.min(...a.before) + ' → ' + a.frequency,
               a.victim ? key(a.victim.key) : '—',
               a.returned || '—',
               (a.aged ? '÷2 ' : '') + (a.fit ? 'fit' : ''),

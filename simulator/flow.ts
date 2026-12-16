@@ -848,7 +848,7 @@ export class Flow {
       )
       arrow(1002, cy, edge)
       const activeGroup = e?.group ?? 0
-      const b = e?.hit ? bin(e.age) : e?.victim ? bin(e.victim.age) : undefined
+      const b = e?.hit && !e.skipped ? bin(e.age) : e?.victim ? bin(e.victim.age) : undefined
       const axes = ['ends', 'hits', 'partial', 'value'] as const
       const histPoint: Pt = [bx(activeGroup, (b ?? 0) + 0.5), cy]
       const h = height / axes.length
@@ -1013,7 +1013,7 @@ export class Flow {
         const routeY = y + 3
         const sketchPath: Pt[] = [last, [last[0], routeY], [712, routeY], [712, cy]]
         const rankPath: Pt[] = [old ?? p, [(old ?? p)[0], bottom - 4], [histPoint[0], bottom - 4], histPoint]
-        if (v > 0.27) line(sketchPath, activeColor + '80', 1.4, [4, 4])
+        if (!e.skipped && v > 0.27) line(sketchPath, activeColor + '80', 1.4, [4, 4])
         if (b !== undefined && v > 0.67) line(rankPath, '#baa8eb9c', 1.35, [4, 4])
         if (e.promoted !== undefined && old && v >= 0.55) line([p, old], mint + 'aa', 1.6, [5, 5])
         if (victim && old && v > 0.55)
@@ -1021,6 +1021,11 @@ export class Flow {
         moved.push(() => {
           motion(inputPath, 0, 0.19, e.key, amber)
           motion([bp, ...via, ...(via.length ? [] : [bp])], 0.19, 0.32, e.key, amber)
+          if (e.skipped) {
+            anchor = p
+            if (v > 0.32) glow(p, mint, 4)
+            return
+          }
           motion(sketchPath, 0.32, 0.44, e.key, activeColor)
           if (v > 0.44 && v < 0.56) {
             for (const j of e.positions) {
@@ -1063,7 +1068,9 @@ export class Flow {
     this.follow(v, anchor ?? source)
     const msg = outcome
     if ($('motion').textContent !== msg) $('motion').textContent = msg || t('Начало трассы', 'Start of trace')
-    const foot = a
+    const foot = a?.skipped
+      ? key(a.key) + ' · HIT #' + a.readNumber + t(' · Состояние модели прежнее', ' · Policy unchanged')
+      : a
       ? 'P' +
         a.shard +
         ' · head[' +
@@ -1091,6 +1098,8 @@ export class Flow {
         ' · ' +
         (e.hit ? 'HIT' : 'MISS')
       )
+    if (e.skipped)
+      return k + ' · HIT #' + e.readNumber + ' · t = ' + s.now + t(' · Без обновления CMS', ' · CMS unchanged')
     if (v < 0.44)
       return 'P' + e.shard + ' · t = ' + s.now + (e.fit ? ' · fit × 7/8' : '') + (e.aged ? ' · CMS ÷2' : '')
     if (v < 0.56)

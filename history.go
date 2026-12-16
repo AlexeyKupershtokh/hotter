@@ -92,25 +92,25 @@ func (h *curve[T]) concentrated(window, capacity int) bool {
 // Age is measured in requests, starting at one. Four bins per octave.
 // Maximum age is 2^32-1. The clock is rebased every half-cycle.
 func bin(t int) int {
-	if t < 4 {
-		return t
-	}
-	d := bits.Len(uint(t)) - 3
-	return 4*d + (t >> d)
+	b, _ := binAndOffset(t)
+	return b
 }
-func lower(b int) int {
-	if b < 4 {
-		return b
-	}
-	return (4 + b%4) << (b/4 - 1)
+
+// The first eight bins have width one. Setting bit 2 clamps the shift
+// to zero for small ages. The low d bits give the offset in a bin of width 2^d.
+func binAndOffset(age int) (int, int) {
+	d := bits.Len(uint(age)|4) - 3
+	return 4*d + (age >> d), age & ((1 << d) - 1)
 }
+
+func binWidth(b int) int { return 1 << max(0, b/4-1) }
 
 // A completed interval contributes full exposure to all earlier bins
 // and partial exposure to its last bin. Eviction ends it without a hit.
 func (h *curve[T]) finish(age int, hit bool) {
-	b := bin(age)
+	b, offset := binAndOffset(age)
 	h.ends[b]++
-	h.partial[b] += T(age - lower(b) + 1)
+	h.partial[b] += T(offset + 1)
 	if hit {
 		h.hits[b]++
 	}
@@ -123,8 +123,15 @@ func (h *curve[T]) fit() {
 	var stack [nBins]pool
 	top := 0
 	longer := 0.0
-	for b := nBins - 1; b >= 1; b-- {
-		width := float64(lower(b+1) - lower(b))
+	// Empty trailing bins have zero slope. A positive slope never
+	// merges with this tail, so it cannot affect earlier bins.
+	b := nBins - 1
+	for b > 0 && h.ends[b] == 0 && h.hits[b] == 0 && h.partial[b] == 0 {
+		h.value[b] = 0
+		b--
+	}
+	for ; b >= 1; b-- {
+		width := float64(binWidth(b))
 		p := pool{float64(h.hits[b]), (longer+1)*width + float64(h.partial[b])}
 		longer += float64(h.ends[b])
 		h.hits[b] *= .875
