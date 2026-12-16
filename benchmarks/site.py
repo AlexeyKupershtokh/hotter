@@ -8,6 +8,7 @@ from collections import defaultdict
 from pathlib import Path
 from statistics import median
 
+from otterbench.view import report as otter_report
 from comparison.weights import FAMILIES, WEIGHT, hit_rate, validate_families
 
 base = Path(__file__).resolve().parent
@@ -403,6 +404,7 @@ if changes:
 page(
     "performance",
     f"""<h1>Speed and memory</h1>
+<p><a href="otterbench.html">Otter benchmark suite · throughput by read/write mix and memory per retained entry →</a></p>
 <p class="intro">{platform} Hotter uses two return curves and 32 two-bit counters per slot. Otter uses its default executor here.</p>
 <div class="split">"""
     + "".join(figures[:6])
@@ -513,4 +515,6 @@ page(
     .replace("TRACE_GAPS", trace_gaps),
 )
 page("guide", (base / "guide.html").read_text(encoding="utf-8"))
+links["otterbench"] = "Otter benchmark suite"
+page("otterbench", otter_report(out, table))
 print("Verified", len(obs), "measurements across", len(grid), "traces. Site:", out)

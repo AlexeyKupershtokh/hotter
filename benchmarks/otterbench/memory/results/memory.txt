@@ -1,0 +1,5 @@
+hotter	1000	0.05 MB	54 B/entry	1000 entries
+hotter	10000	0.53 MB	57 B/entry	9897 entries
+hotter	25000	1.42 MB	60 B/entry	24722 entries
+hotter	100000	5.48 MB	58 B/entry	99098 entries
+hotter	1000000	48.77 MB	51 B/entry	996710 entries

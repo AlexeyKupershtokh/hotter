@@ -66,6 +66,8 @@ The [algorithm guide](https://alexeykupershtokh.github.io/hotter/guide.html) wal
 
 ## Measurements
 
+[Otter benchmark suite](https://alexeykupershtokh.github.io/hotter/otterbench.html) · [Memory per retained entry](https://alexeykupershtokh.github.io/hotter/otterbench.html#memory) · [Run standalone Hotter](benchmarks/otterbench/README.md)
+
 [Otter's nine trace configurations](https://alexeykupershtokh.github.io/hotter/otter.html) · [31 additional workloads](https://alexeykupershtokh.github.io/hotter/extra.html) · [Throughput, latency and memory](https://alexeykupershtokh.github.io/hotter/performance.html) · [Raw results](https://alexeykupershtokh.github.io/hotter/measurements.html)
 
 The hit-rate, heap and speed charts measure the default Hotter policy. The charts include workloads where Otter wins. Download a chart as SVG, inspect the CSV, or [rebuild the entire site locally](benchmarks/README.md).

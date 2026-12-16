@@ -1,0 +1,114 @@
+"""Rebuild the comparison from Hotter logs and one pinned Otter revision."""
+import argparse
+import csv
+import re
+import subprocess
+from collections import defaultdict
+from pathlib import Path
+from statistics import median
+from tempfile import TemporaryDirectory
+
+ROOT = Path(__file__).resolve().parent
+DOCS = ROOT.parents[1] / "docs"
+OUT = DOCS / "otterbench"
+REV = "4e6f497fd5b5fc10b02c36d75684aa8c24be3d1e"
+READS = (100, 75, 50, 25, 0)
+CAPS = (1000, 10000, 25000, 100000, 1000000)
+CASES = [("Cache", "zipf"), ("Eviction", "zipf"), ("Eviction", "uniform"),
+         ("Large", "zipf"), ("Loading", "zipf")]
+
+
+def parse(lines):
+    rates = defaultdict(list)
+    hits = defaultdict(list)
+    for line in lines:
+        if not line.startswith("Benchmark"):
+            continue
+        fields = line.split()
+        match = re.fullmatch(r"Benchmark(\w+)/dist=(\w+)/cache=([\w-]+)/reads=(\d+)%(?:-(\d+))?", fields[0])
+        if not match or "ops/s" not in fields:
+            raise ValueError(line)
+        bench, dist, name, reads, procs = match.groups()
+        key = (bench, dist, int(reads), int(procs or 1), name)
+        rates[key].append(float(fields[fields.index("ops/s") - 1]))
+        if "hit%" in fields:
+            hits[key].append(float(fields[fields.index("hit%") - 1]))
+    if not rates or any(len(v) != 8 or min(v) <= 0 for v in rates.values()):
+        raise ValueError("Expected eight positive samples per case")
+    for k in rates:
+        if k[0] != "Loading" and k[2] and len(hits[k]) != 8:
+            raise ValueError(f"Missing read counters for {k}")
+    return rates, hits
+
+
+def summarize(tp, mem):
+    rates, hits = parse(tp)
+    memory = {}
+    for line in mem:
+        name, cap, mb, _, size, _, kept, _ = line.split()
+        key = name, int(cap)
+        if key in memory or not 0 < int(kept) <= int(cap) or int(size) <= 0:
+            raise ValueError(line)
+        memory[key] = (int(kept), float(mb), int(size))
+    names = list(dict.fromkeys(k[0] for k in memory))
+    if names[0] != "hotter" or len(names) != 11 or set(memory) != {(n, c) for n in names for c in CAPS}:
+        raise ValueError("Incomplete memory grid")
+    loaders = set(names) - {"freelru", "ristretto", "golang-lru"}
+    expected = {(case, dist, read, cpu, name) for case, dist in CASES
+                for read in ((100,) if case == "Loading" else READS)
+                for cpu in ((1, 2, 4, 8) if case == "Cache" else (8,))
+                for name in (loaders if case == "Loading" else names)}
+    if rates.keys() != expected:
+        raise ValueError(f"Unexpected throughput grid: {rates.keys() ^ expected}")
+    with (OUT / "throughput.csv").open("w", newline="", encoding="utf-8") as stream:
+        write = csv.writer(stream, lineterminator="\n").writerow
+        write(["case", "distribution", "reader_pct", "gomaxprocs", "cache", "median_ops_s",
+               "median_hit_pct", "min_ops_s", "max_ops_s", "rounds"])
+        for k, values in rates.items():
+            hit = round(median(hits[k]), 5) if hits[k] else ""
+            write([*k, median(values), hit, min(values), max(values), len(values)])
+    with (OUT / "memory.csv").open("w", newline="", encoding="utf-8") as stream:
+        write = csv.writer(stream, lineterminator="\n").writerow
+        write(["cache", "capacity", "kept", "heap_mib", "bytes_per_kept_entry"])
+        for k, values in memory.items():
+            write([*k, *values])
+    print(f"Verified {len(rates)} throughput medians and {len(memory)} memory samples.")
+
+
+def build(fork, tmp):
+    def original(path):
+        command = ["git", "-C", str(fork), "show", REV + ":" + path]
+        return subprocess.check_output(command).decode("utf-8")
+
+    # The chart commands import only the chart package from the fork.
+    # Build them in a temporary module without editing the checkout.
+    for file in ("go.mod", "benchmarks/go.mod", "benchmarks/go.sum",
+                 "benchmarks/throughput/cmd/main.go", "benchmarks/memory/cmd/main.go",
+                 "benchmarks/internal/chart/chart.go"):
+        source = original(file)
+        if file.endswith("chart.go"):
+            source = source.replace("width  = 900", "width  = 1080")
+            source = source.replace('"otter":', '"hotter": "#d24b14",\n\t"otter":')
+        (tmp / file).parent.mkdir(parents=True, exist_ok=True)
+        (tmp / file).write_text(source, encoding="utf-8")
+    results = {}
+    for suite in ("throughput", "memory"):
+        path = f"{suite}/results/{suite}.txt"
+        current = (ROOT / path).read_text(encoding="utf-8").splitlines()
+        archived = original("benchmarks/" + path).splitlines()
+        # Keep Hotter first in every legend. No TTL workload for standalone.
+        results[suite] = current + [s for s in archived if not s.startswith("BenchmarkExpiration")]
+    OUT.mkdir(exist_ok=True)
+    summarize(results["throughput"], results["memory"])
+    for suite, lines in results.items():
+        path = tmp / (suite + ".txt")
+        path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        subprocess.run(["go", "run", "./" + suite + "/cmd", str(path), str(OUT)],
+                       cwd=tmp / "benchmarks", check=True)
+
+
+if __name__ == "__main__":
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("fork", type=Path, help="Otter checkout containing " + REV)
+    with TemporaryDirectory() as temp:
+        build(cli.parse_args().fork, Path(temp))

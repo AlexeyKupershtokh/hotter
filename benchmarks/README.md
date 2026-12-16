@@ -2,7 +2,11 @@
 
 Run commands from the repository root. The library has no third-party dependencies. Benchmark code and its dependencies live in separate modules. Use Python 3.11+ and 64-bit Go. The simulator module needs Go 1.26+ and Git. The original measurements used Windows amd64 and Go 1.27.5.
 
-## Rebuild every chart from CSV
+## Otter throughput and memory suite
+
+[Run standalone Hotter or regenerate the comparison charts](otterbench/README.md). This suite uses string keys, Go parallel benchmarks and memory per retained entry. The commands below rebuild its page from saved SVG and CSV files.
+
+## Rebuild the site from saved measurements
 
 ```sh
 python benchmarks/site.py
