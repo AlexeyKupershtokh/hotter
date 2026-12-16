@@ -48,6 +48,9 @@ func (s *shard[K, V]) init(c int, hash func(K) uint64, policy Policy) {
 	if policy == WaitRankV2 {
 		s.sketch = make([]byte, 16*c)
 		s.high = make([]uint32, c)
+	} else if s.smooth {
+		// Smooth uses 16 two-bit counters per slot.
+		s.sketch = make([]byte, 4*c)
 	} else {
 		s.sketch = make([]byte, 8*c)
 	}

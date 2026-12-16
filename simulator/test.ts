@@ -12,6 +12,8 @@ for (const line of readFileSync('../testdata/streams.txt', 'utf8').trim().split(
   const model = new Hotter({ ...defaults, capacity, shards: 1, policy }, (k) =>
     BigInt.asUintN(64, BigInt(k) + seed),
   )
+  const bytesPerSlot = policy === 'Smooth' ? 4 : policy === 'WaitRank2' ? 16 : 8
+  assert.equal(model.shards[0].sketch.length, capacity * bytesPerSlot)
   const r = new PCG(1234, 567)
   const bytes = new Uint8Array(150000)
   for (let i = 0; i < bytes.length; i++) {

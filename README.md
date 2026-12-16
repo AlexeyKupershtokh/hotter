@@ -57,6 +57,7 @@ The [algorithm guide](https://alexeykupershtokh.github.io/hotter/guide.html) wal
 ## Trade-offs
 
 - The capacity bounds entries. Slots are allocated up front. Memory for pointed-to values and pending loads is additional. There is no TTL, weighted eviction or background refresh.
+- The default Smooth policy uses 16 two-bit sketch counters per slot (4 bytes). A smaller sketch saves memory but can overestimate frequency more often. The cache always respects `MaximumSize`. To use the savings for more entries, raise this limit explicitly.
 - Independent partitions allow concurrent updates. Uneven traffic can leave space unused, and a hot key can serialize readers.
 - Compute callbacks run under a lock. Keep them short and never re-enter this cache. Values are copied like Go map values. Synchronize mutations of shared objects yourself.
 - Keys must compare equal to themselves. Floating-point NaNs are unsupported. Iterators snapshot one partition at a time.
@@ -65,7 +66,7 @@ The [algorithm guide](https://alexeykupershtokh.github.io/hotter/guide.html) wal
 
 [Otter's nine trace configurations](https://alexeykupershtokh.github.io/hotter/otter.html) · [31 additional workloads](https://alexeykupershtokh.github.io/hotter/extra.html) · [Throughput, latency and memory](https://alexeykupershtokh.github.io/hotter/performance.html) · [Raw results](https://alexeykupershtokh.github.io/hotter/measurements.html)
 
-The Hotter series measures the public API with the default settings. The charts include workloads where Otter wins. Download a chart as SVG, inspect the CSV, or [rebuild the entire site locally](benchmarks/README.md).
+The hit-rate and heap measurements use the default Smooth policy with 16 counters per slot. The timing charts use the previous 32-counter default. The charts include workloads where Otter wins. Download a chart as SVG, inspect the CSV, or [rebuild the entire site locally](benchmarks/README.md).
 
 ```sh
 go test ./...

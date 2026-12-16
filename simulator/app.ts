@@ -443,11 +443,11 @@ function settings(c: Config) {
     ${field('capacity', t('Всего слотов', 'Total slots'), [8, 16, 24, 32, 48, 64, 96])}
     ${field('shards', t('Партиции', 'Partitions'), [1, 2, 4])}
     ${field('window', t('Слоты FIFO на партицию', 'FIFO slots per partition'), [0, 1, 2, 3, 4])}
-    ${field('counters', t('Счётчики на слот', 'Counters per slot'), [4, 8, 16, 32, 64])}
+    ${field('counters', t('Счётчики на слот', 'Counters per slot'), [0, 4, 8, 16, 32, 64])}
     ${field('refresh', t('Пересчёт рангов каждые', 'Rank update interval'), [0, 8, 16, 32, 64, 128, 256])}
     ${field('period', t('Деление счётчиков каждые', 'Counter halving interval'), [0, 8, 16, 32, 64, 96, 128, 256, 512])}
     <label>Seed<input name="seed" type="number" required min="0" max="999999" value="${c.seed}"></label></div>
-    <small>${t('Авто задаёт max(1, ⌊ёмкость партиции / 100⌋). При этих размерах это один слот FIFO, пересчёт раз в 128 запросов партиции, деление через 8 × её ёмкость. При применении трасса перезапустится.', 'Auto uses max(1, floor(partition capacity / 100)), giving one FIFO slot at this scale, a refresh every 128 local requests and halving every 8 × partition capacity. Applying restarts the trace.')}</small>
+    <small>${t('В режиме «Авто» у Smooth 16 счётчиков на слот, у остальных политик 32. Размер FIFO равен max(1, ⌊ёмкость партиции / 100⌋). При этих размерах это один слот FIFO, пересчёт раз в 128 запросов партиции, деление через 8 × её ёмкость. При применении трасса перезапустится.', 'Auto selects 16 counters per slot for Smooth and 32 for the other policies. The FIFO size is max(1, floor(partition capacity / 100)), giving one FIFO slot at this scale, a refresh every 128 local requests and halving every 8 × partition capacity. Applying restarts the trace.')}</small>
     <div id="error" role="alert" class="miss"></div><div class="row"><button type="button" id="defaults" class="outlined">${t('По умолчанию', 'Defaults')}</button><div class="grow"></div><button class="primary">${t('Применить', 'Apply')}</button></div></form>`,
   )
   const form = $<HTMLFormElement>('form')

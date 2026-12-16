@@ -9,8 +9,8 @@ import (
 	"testing"
 )
 
-// Reference sequences are computed by the original simulators in the benchmark
-// module. Override only the hash and PRNG in this single-shard test.
+// The simulator in simulator/test.ts checks the same reference streams.
+// Override only the hash and PRNG in this single-shard test.
 func TestReferenceStreams(t *testing.T) {
 	var lines strings.Builder
 	for _, tt := range testPolicies {

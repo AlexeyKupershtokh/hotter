@@ -7,7 +7,7 @@ export interface Config {
   window: number // zero selects the Go default
   refresh: number
   period: number
-  counters: number // per slot
+  counters: number // per slot, zero selects the policy default
   seed: number
 }
 export const defaults: Config = {
@@ -17,7 +17,7 @@ export const defaults: Config = {
   window: 0,
   refresh: 0,
   period: 0,
-  counters: 32,
+  counters: 0,
   seed: 42,
 }
 const u64 = (x: bigint) => BigInt.asUintN(64, x)
@@ -162,7 +162,8 @@ export class Shard {
     this.head = new Uint32Array(Math.ceil(cap / 2))
     this.bits = this.policy === 'WaitRank2' ? 4 : 2
     if (this.bits === 4) this.high = new Uint32Array(cap)
-    this.sketch = new Uint8Array((cap * cfg.counters * this.bits) / 8)
+    const counters = cfg.counters || (this.policy === 'Smooth' ? 16 : 32)
+    this.sketch = new Uint8Array((cap * counters * this.bits) / 8)
   }
   get size() {
     return (this.sketch.length * 8) / this.bits
@@ -377,7 +378,7 @@ export class Hotter {
       cfg.capacity < cfg.shards ||
       cfg.window > Math.floor(cfg.capacity / cfg.shards) ||
       !Number.isInteger(cfg.counters / 4) ||
-      cfg.counters < 4
+      cfg.counters < 0
     )
       throw Error('Некорректные параметры кэша')
     const salt = new PCG(11, cfg.seed).next()

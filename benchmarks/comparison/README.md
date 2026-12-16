@@ -4,7 +4,7 @@ This isolated module adds [Evict](https://github.com/floatdrop/evict/tree/v0.5.0
 
 ## Reproduce
 
-From this directory use Python 3.11+, 64-bit Go 1.26+, curl and Git. The reference run used Go 1.27.5 on Windows amd64. The original 31 traces retain all eight series from commit `0d35bcf`. For the nine new traces, the Go module used a local Hotter checkout with HEAD at `1a678b7`. The build did not record a snapshot of uncommitted changes.
+From this directory use Python 3.11+, 64-bit Go 1.26+, curl and Git. The reference run used Go 1.27.5 on Windows amd64. In the original comparison, the first 31 traces retained all eight series from commit `0d35bcf`. For the nine new traces, the Go module used a local Hotter checkout with HEAD at `1a678b7`. The build did not record a snapshot of uncommitted changes. The site has since refreshed all Hotter hit ratios with 16 counters per slot. Use the archived CSVs at `d274623` to reproduce the older comparison.
 
 ```sh
 python -m pip install -r ../requirements.txt

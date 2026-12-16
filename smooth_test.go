@@ -56,7 +56,17 @@ func TestDefaultPolicySelection(t *testing.T) {
 		}
 		for i := range c.shards {
 			want := policy == defaultPolicy || policy == Smooth
-			if c.shards[i].smooth != want {
+			s := &c.shards[i]
+			bytesPerSlot := 8
+			if want {
+				bytesPerSlot = 4
+			} else if policy == WaitRankV2 {
+				bytesPerSlot = 16
+			}
+			if len(s.sketch) != bytesPerSlot*len(s.entries) {
+				t.Fatalf("policy %d, partition %d: got %d sketch bytes for %d slots", policy, i, len(s.sketch), len(s.entries))
+			}
+			if s.smooth != want {
 				t.Fatalf("policy %d, partition %d: unexpected protection mode", policy, i)
 			}
 		}
