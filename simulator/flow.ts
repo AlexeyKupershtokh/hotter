@@ -1,6 +1,6 @@
 import { requestEvents, type Note } from './events.ts'
 import { reasons, topic } from './purpose.ts'
-import { fifoSummary, counts, explain, explainStage, stage } from './teaching.ts'
+import { binOffset, fifoSummary, counts, explain, explainStage, stage } from './teaching.ts'
 import { bin, lower, type Event, type Shard } from './model.ts'
 import { Replay } from './traces.ts'
 import { fmt, key, pct, t } from './text.ts'
@@ -500,7 +500,17 @@ export class Flow {
     heading(355, 'FIFO × ' + shards[0].window, 86, amber)
     heading(552, t('Резиденты · ключ / count', 'Main · key / count'), 265, blue)
     heading(845, 'Count-Min Sketch · ' + shards[0].size + ' × ' + shards[0].bits + 'b', 270, mint)
-    heading(1095, t('Интервалы · 128 корзин', 'Intervals · 128 bins'), 204)
+    const split = !!shards[0].repeated
+    const histX = 1009, plotX = histX + 48, end = 1195
+    const gap = 8, plotW = split ? (end - plotX - gap) / 2 : end - plotX
+    const left = (group: number) => plotX + group * (plotW + gap)
+    const bx = (group: number, j: number) =>
+      left(group) + plotW * binOffset(j)
+    if (split) {
+      text(t('Интервалы · 2 × 128', 'Intervals · 2 × 128'), 1102, 9, 12, dim, 186, 'Manrope')
+      text(t('0 · Старт', '0 · New'), left(0) + plotW / 2, 25, 11, blue, plotW, 'Manrope')
+      text(t('1 · Повтор', '1 · Reused'), left(1) + plotW / 2, 25, 11, mint, plotW, 'Manrope')
+    } else heading(1095, t('Интервалы · 128 корзин', 'Intervals · 128 bins'), 204)
     heading(1280, t('Ранг', 'Rank'), 108)
     heading(1429, t('Частоты · count', 'Count distribution'), 150, mint)
     // Backgrounds are targets too, including the labels and spaces between cells.
@@ -837,64 +847,52 @@ export class Flow {
           : t('Четыре адреса запроса', 'Four request addresses'),
       )
       arrow(1002, cy, edge)
-      const histX = 1009,
-        histW = 186
+      const activeGroup = e?.group ?? 0
       const b = e?.hit ? bin(e.age) : e?.victim ? bin(e.victim.age) : undefined
       const axes = ['ends', 'hits', 'partial', 'value'] as const
-      const end = histX + histW
-      const bx = (j: number) => histX + 48 + (histW - 48) * (j < 32 ? j * 0.025 : 0.8 + ((j - 32) * 0.2) / 96)
-      const histPoint: Pt = [bx((b ?? 0) + 0.5), cy]
+      const histPoint: Pt = [bx(activeGroup, (b ?? 0) + 0.5), cy]
+      const h = height / axes.length
       axes.forEach((name, i) => {
-        const values =
+        const z = top + h * i
+        text(name, histX, z + h / 2, 11, dim, 46, 'Plex', 'left')
+        zone(histX, z, 48, h, name)
+      })
+      for (let group = 0; group < (split ? 2 : 1); group++) {
+        const x = left(group)
+        const active = b !== undefined && group === activeGroup
+        if (active && split) box(x - 2, top - 2, plotW + 4, height + 4, '#382d26', 4, amber, 1)
+        const label = 'P' + id + (split ? t(' · Группа ', ' · Group ') + group : '')
+        const curve = hist.history(group)
+        axes.forEach((name, i) => {
+          const values =
             e?.fit && v >= 0.37 && v < 0.83
               ? name === 'value'
-                ? s.hist.value
-                : prev.hist[name].map((val) => val * 0.875)
-              : hist.hist[name],
-          max = Math.max(1e-9, ...values)
-        const h = height / 4,
-          z = top + h * i,
-          color = [blue, mint, '#ffc079', purple][i]
-        text(name, histX, z + h / 2, 11, dim, 46, 'Plex', 'left')
-
-        box(histX + 48, z + 1, histW - 48, h - 2, '#0e1721', 2)
-        for (let j = 0; j < 128; j++) {
-          const size = ((h - 4) * values[j]) / max
-          ctx.fillStyle = j === b ? amber : color
-          const bar = bx(j + 1) - bx(j)
-          if (size > 0) ctx.fillRect(bx(j), z + h - 2 - size, bar * 0.84, size)
-          if (!this.frame || this.focusAt)
-            zone(
-              bx(j),
-              z,
-              bar,
-              h,
-              'P' +
-                id +
-                ' · ' +
-                name +
-                '[' +
-                j +
-                '] = ' +
-                fmt(values[j]) +
-                ' · ' +
-                t('возраст ', 'age ') +
-                lower(j) +
-                '–' +
-                (lower(j + 1) - 1),
-            )
-        }
-        if (b !== undefined)
-          line(
-            [
-              [histPoint[0], z + 2],
-              [histPoint[0], z + h - 2],
-            ],
-            amber + '99',
-            1.2,
-          )
-        zone(histX, z, 48, h, name + ' · ' + t('корзина ', 'bin ') + (b ?? 0) + ' = ' + fmt(values[b ?? 0]))
-      })
+                ? s.history(group).value
+                : prev.history(group)[name].map((val) => val * 0.875)
+              : curve[name]
+          const max = Math.max(1e-9, ...values)
+          const z = top + h * i
+          const color = [blue, mint, '#ffc079', purple][i]
+          box(x, z + 1, plotW, h - 2, '#0e1721', 2)
+          for (let j = 0; j < 128; j++) {
+            const size = ((h - 4) * values[j]) / max
+            const start = bx(group, j)
+            const bar = bx(group, j + 1) - start
+            if (size > 0) {
+              ctx.fillStyle = active && j === b ? amber : color
+              ctx.fillRect(start, z + h - 2 - size, bar * 0.84, size)
+            }
+            if (!this.frame || this.focusAt)
+              zone(
+                start, z, bar, h,
+                label + ' · ' + name + '[' + j + '] = ' + fmt(values[j]) +
+                  ' · ' + t('возраст ', 'age ') + lower(j) + '–' + (lower(j + 1) - 1),
+              )
+          }
+          if (active)
+            line([[histPoint[0], z + 2], [histPoint[0], z + h - 2]], amber + '99', 1.2)
+        })
+      }
       arrow(end + 19, cy, edge)
       const stats = [
         ['q', num(rank.q)],

@@ -308,7 +308,7 @@ def gallery(key, traces, ps):
     page(
         key,
         f"""<header><div><h1>{heading}</h1><p id="subtitle"></p></div><button id="save">Download CSV</button></header>
-<p>{note}</p><p><strong>Hotter</strong> uses the public API at its default settings. <a href="guide.html">How Hotter works</a> · <a href="data/{key}.csv">Raw counts</a></p>
+<p>{note}</p><p><strong>Hotter</strong> uses the public API with two reuse histories. <a href="guide.html">How Hotter works</a> · <a href="data/{key}.csv">Raw counts</a></p>
 <nav aria-label="Traces"></nav>
 <div class="tools"><div class="buttons"><button data-preset="all">All {len(ps)}</button><button data-preset="orig">Original seven</button><button data-preset="wr">Otter + Hotter</button></div>
 <div class="line"><label><input id="delta" type="checkbox"> Difference in pp vs</label><select aria-label="Reference" id="baseline">{opts}</select></div></div>
@@ -398,22 +398,17 @@ for t, label in zip(
 ):
     figures.append(graph(t, label + " · M requests/s"))
 platform = "Windows amd64 · Ryzen 5 5600 · Go 1.27.5."
-timing_note = (
-    "Timing and latency come from this replay."
-    if "scaling.csv" in changes
-    else "Timing and latency use the earlier Smooth sketch with 32 counters per slot."
-)
 if changes:
     platform = "Local replay. The machine and Go version may differ from the published results."
 page(
     "performance",
     f"""<h1>Speed and memory</h1>
-<p class="intro">{platform} {timing_note} The published heap chart uses the current default of 16 counters per slot. Otter uses its default executor here.</p>
+<p class="intro">{platform} Hotter uses two return curves and 32 two-bit counters per slot. Otter uses its default executor here.</p>
 <div class="split">"""
     + "".join(figures[:6])
     + """</div>
 <section class="prose"><h2>Reading the measurements</h2>
-<p>Four rotated passes at each worker count. Each pass covers a million requests each from P3, S3, P8 and DS1, and half a million from Twitter 52. We start halfway through each trace with a warm-up of up to twice the capacity. Capacity is 5% of distinct keys. Throughput divides total requests by total elapsed time. Latencies come from separate passes sampling one request per 16. The median of each pooled percentile is shown above.</p>
+<p>Four repetitions at each worker count. Each pass covers a million requests each from P3, S3, P8 and DS1, and half a million from Twitter 52. We start halfway through each trace with a warm-up of up to twice the capacity. Capacity is 5% of distinct keys. Throughput divides total requests by total elapsed time. Latencies come from separate passes sampling one request per 16. The median of each pooled percentile is shown above.</p>
 <p>The heap chart measures the median of five differences in Go HeapAlloc after GC using uint64 keys and values. It includes the preallocated slots. It does not measure process RSS or peak memory. Larger objects change the result. Partitions allow independent updates, but a very hot key concentrates lock contention. Check the all-hit cases below before extrapolating from mixed traffic.</p>
 <p><a href="data/scaling.csv">Raw timings</a> · <a href="data/pooled.csv">Latency passes</a> · <a href="data/heap.csv">Heap samples</a></p></section>
 <h1>Individual workloads</h1><p class="intro">The three synthetic workloads use a capacity of 100,000. They are excluded from the five-trace aggregate.</p><div class="split">"""
@@ -499,8 +494,8 @@ page(
 <p>The MSR servers serve different purposes, so only volumes with the same role share a weight. Mixed measures the transition between Corda and LOOP with a warm cache and forms its own family.</p>"""
     + family_table
     + """</section>
-<section class="prose"><h2>Protocol and provenance</h2><p>We call GetIfPresent and insert on a miss. Hotter uses the public API with default settings. Otter uses the original simulator adapter with a synchronous executor, adaptive W-TinyLFU and initial capacity equal to the limit. The benchmark counts requests, ignoring object size and future-use hints. Only Optimal looks ahead. It can skip an insertion if every cached key will be needed sooner.</p>
-<p>In the published snapshot, we refreshed all 320 Hotter points using Smooth with 16 two-bit counters per slot. The other series retain their original measurements. Archived timings and latency use the previous 32-counter default. <a href="https://github.com/floatdrop/evict/tree/v0.5.0">Evict v0.5.0</a> provides Evict/TinyLFU, Evict/S3-FIFO and SIEVE. <a href="https://github.com/floatdrop/evict/blob/v0.5.0/s3fifo/s3fifo.go">Evict/S3-FIFO</a> uses the standard 10% small queue target within each shard. It remembers fingerprints of evicted keys. A match guides the next insertion and counts as a miss. Evict/TinyLFU combines adaptive window sizing and TinyLFU admission with FIFO queues that give frequently accessed entries additional chances. The other two are <a href="https://github.com/codeGROOVE-dev/fido/tree/v1.11.0">Fido v1.11.0</a> and <a href="https://github.com/hashicorp/golang-lru/tree/v2.0.7">HashiCorp 2Q v2.0.7</a>. All five use default settings apart from capacity.</p>
+<section class="prose"><h2>Protocol and provenance</h2><p>We call GetIfPresent and insert on a miss. Hotter uses the public API with two reuse histories and 32 two-bit sketch counters per slot. Otter uses the original simulator adapter with a synchronous executor, adaptive W-TinyLFU and initial capacity equal to the limit. The benchmark counts requests, ignoring object size and future-use hints. Only Optimal looks ahead. It can skip an insertion if every cached key will be needed sooner.</p>
+<p><a href="https://github.com/floatdrop/evict/tree/v0.5.0">Evict v0.5.0</a> provides Evict/TinyLFU, Evict/S3-FIFO and SIEVE. <a href="https://github.com/floatdrop/evict/blob/v0.5.0/s3fifo/s3fifo.go">Evict/S3-FIFO</a> uses the standard 10% small queue target within each shard. It remembers fingerprints of evicted keys. A match guides the next insertion and counts as a miss. Evict/TinyLFU combines adaptive window sizing and TinyLFU admission with FIFO queues that give frequently accessed entries additional chances. The other two are <a href="https://github.com/codeGROOVE-dev/fido/tree/v1.11.0">Fido v1.11.0</a> and <a href="https://github.com/hashicorp/golang-lru/tree/v2.0.7">HashiCorp 2Q v2.0.7</a>. All five use default settings apart from capacity.</p>
 <p>Fido can still serve up to max(8, floor(capacity / 768)) entries from its <a href="https://github.com/codeGROOVE-dev/fido/blob/v1.11.0/s3fifo.go#L429-L432">pending eviction buffer</a>. This matters most at small capacities. The <a href="https://github.com/AlexeyKupershtokh/hotter/tree/main/benchmarks/comparison">comparison runner</a> includes a separate check that counts this buffer against the limit.</p>
 <p>Each series uses the same keys in the same order. Randomized hashes and sampling can change admission decisions. Capacity labels follow Otter’s equally spaced categories.</p>
 <p>Inputs come from <a href="https://github.com/maypok86/otter/tree/d280b153f762a84d38d6de9976dfbb33632eb008/benchmarks/simulator">Otter</a>, <a href="https://github.com/1a1a11a/libCacheSim/tree/9fb64effd98517b3939f64b1da806be0ade518fa/data">libCacheSim</a> and <a href="https://github.com/cacheMon/cache_dataset">CacheMon</a> (CC BY 4.0). The runner decodes object IDs and truncates selected streams to their first million requests. The traces remain with their providers.</p>

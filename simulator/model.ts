@@ -1,5 +1,5 @@
 // Sequential GetIfPresent + Set on miss. Mirrors hotter/{cache,policy,history,v2}.go.
-export type Policy = 'Smooth' | 'Adaptive' | 'Lite+' | 'WaitRank2'
+export type Policy = 'Hotter' | 'Smooth' | 'Adaptive' | 'Lite+' | 'WaitRank2'
 export interface Config {
   policy: Policy
   capacity: number
@@ -11,7 +11,7 @@ export interface Config {
   seed: number
 }
 export const defaults: Config = {
-  policy: 'Smooth',
+  policy: 'Hotter',
   capacity: 48,
   shards: 4,
   window: 0,
@@ -60,10 +60,17 @@ export function bin(t: number) {
 export const lower = (b: number) => (b < 4 ? b : (4 + (b % 4)) * 2 ** (Math.floor(b / 4) - 1))
 
 export class History {
-  ends = new Float64Array(128)
-  hits = new Float64Array(128)
-  partial = new Float64Array(128)
-  value = new Float64Array(128)
+  ends: Float32Array | Float64Array
+  hits: Float32Array | Float64Array
+  partial: Float32Array | Float64Array
+  value: Float32Array | Float64Array
+  constructor(compact = false) {
+    const Storage = compact ? Float32Array : Float64Array
+    this.ends = new Storage(128)
+    this.hits = new Storage(128)
+    this.partial = new Storage(128)
+    this.value = new Storage(128)
+  }
   finish(age: number, hit: boolean) {
     const b = bin(age)
     this.ends[b]++
@@ -96,6 +103,7 @@ export interface Entry {
   last: number
   count: number
   next: number
+  group: 0 | 1
 }
 export interface Candidate extends Entry {
   slot: number
@@ -115,6 +123,7 @@ export interface Event {
   before: number[]
   positions: number[]
   after: number[]
+  group: 0 | 1 // class of the closing interval
   prevCount: number
   age: number
   candidates: Candidate[]
@@ -139,7 +148,14 @@ export class Shard {
   sketch: Uint8Array
   high?: Uint32Array
   bits: number
-  hist = new History()
+  hist: History
+  repeated?: History
+  history(group: number) {
+    return group === 1 && this.repeated ? this.repeated : this.hist
+  }
+  incrementFor(age: number) {
+    return Number(!this.repeated || age > Math.floor(this.cap / 16))
+  }
   now = 0
   cursor = 0
   recent = 0
@@ -154,6 +170,8 @@ export class Shard {
   constructor(cap: number, cfg: Config, id: number, hash: (k: number) => bigint) {
     this.cap = cap
     this.policy = cfg.policy
+    this.hist = new History(this.policy === 'Hotter')
+    if (this.policy === 'Hotter') this.repeated = new History(true)
     this.hash = hash
     this.rng = new PCG(11 + id, cfg.seed)
     this.window = cfg.window || Math.max(1, Math.floor(cap / 100))
@@ -178,13 +196,15 @@ export class Shard {
   }
   private updateRank() {
     this.hist.fit()
-    if (this.policy === 'Smooth' || this.policy === 'Adaptive') {
+    this.repeated?.fit()
+    if (this.repeated || this.policy === 'Smooth' || this.policy === 'Adaptive') {
       let mass = 0,
         pairs = 0,
         total = 0
       const start = bin(this.window),
         end = bin(Math.floor(this.cap / 4))
       this.hist.hits.forEach((n, i) => {
+        n += this.repeated?.hits[i] ?? 0
         total += n
         if (i > start) {
           mass += n
@@ -204,7 +224,11 @@ export class Shard {
         const g = (1 - t) * (1 - x)
         const guard = (this.guard = g * g * g * g)
         this.boost = 4 * (s * s * x + guard * (1 - guard) * (1 - s) * (1 - s))
-        for (let i = 0; i < 128; i++) this.hist.value[i] *= 1 - guard
+        const factor = this.repeated ? Math.fround(1 - guard) : 1 - guard
+        for (let i = 0; i < 128; i++) {
+          this.hist.value[i] *= factor
+          if (this.repeated) this.repeated.value[i] *= factor
+        }
       }
     }
     this.q = (7 * this.q + this.recent / this.refresh) / 8
@@ -263,7 +287,7 @@ export class Shard {
     const e = this.entries[i],
       age = this.age(i),
       a = age + 1,
-      value = this.hist.value[bin(a)]
+      value = this.history(e.group).value[bin(a)]
     return {
       ...e,
       slot: i,
@@ -329,6 +353,7 @@ export class Shard {
       hit: slot >= 0,
       candidates: [],
       age: 0,
+      group: 0,
       prevCount: 0,
       positions: this.positions(h),
       frequency: 0,
@@ -342,16 +367,19 @@ export class Shard {
       const e = this.entries[slot]
       ev.age = this.age(slot)
       ev.prevCount = e.count
-      this.hist.finish(ev.age, true)
+      ev.group = e.group
+      this.history(e.group).finish(ev.age, true)
       this.recent++
-      if (this.policy === 'Smooth' && e.count === 15) this.saturated++
-      e.count = Math.min(15, Math.max(ev.frequency, e.count + 1))
+      if ((this.repeated || this.policy === 'Smooth') && e.count === 15) this.saturated++
+      e.count = Math.min(15, Math.max(ev.frequency, e.count + this.incrementFor(ev.age)))
+      if (this.repeated && ev.age > Math.max(1, Math.floor(this.window / 4))) e.group = 1
       e.last = this.now >>> 0
     } else {
       ev.slot = this.entries.length
       if (ev.slot === this.cap) {
         const j = (ev.victim = this.victim(ev)).slot
-        this.hist.finish(this.age(j), false)
+        ev.group = ev.victim.group
+        this.history(ev.group).finish(this.age(j), false)
         this.unlink(j)
         const i = (ev.slot = this.cursor)
         if (i !== j) {
@@ -363,7 +391,7 @@ export class Shard {
         }
         this.cursor = (i + 1) % this.window
       }
-      this.place(ev.slot, bucket, { key, last: this.now >>> 0, count: ev.frequency, next: 0 }, key)
+      this.place(ev.slot, bucket, { key, last: this.now >>> 0, count: ev.frequency, next: 0, group: 0 }, key)
     }
     if (this.high) this.high[ev.slot] = Math.floor(this.now / 2 ** 32)
     return ev

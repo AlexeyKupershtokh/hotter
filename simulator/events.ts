@@ -30,8 +30,9 @@ export function requestEvents(r: Replay) {
   }
   if (e.fit) {
     // fit reads the old samples, then decays their weights before the current interval closes.
-    const b = p.hist.hits.reduce((best, x, i) => (x > p.hist.hits[best] ? i : best), 1)
-    const n = p.hist.hits[b]
+    const previous = p.history(e.group)
+    const b = Array.from(previous.hits).reduce((best, x, i) => (x > previous.hits[best] ? i : best), 1)
+    const n = previous.hits[b]
     add(
       'decay',
       t('История × ⅞', 'History × ⅞'),
@@ -50,7 +51,7 @@ export function requestEvents(r: Replay) {
       t('Пересчёт value', 'Refit value'),
       0.38,
       6,
-      'value[' + b + '] ' + change(p.hist.value[b], s.hist.value[b]),
+      'value[' + b + '] ' + change(previous.value[b], s.history(e.group).value[b]),
       t(
         'По истории до затухания оцениваем попадания за единицу времени. Объединяем соседние корзины, чтобы редкий всплеск не завысил выгоду ожидания.',
         'Estimate hits per unit of time from history before decay. Pool adjacent bins to reduce the influence of isolated spikes.',
@@ -71,7 +72,7 @@ export function requestEvents(r: Replay) {
           ' a weight of ⅛ so a short slump has less impact on the age penalty.',
         ),
     )
-    if (s.policy === 'Smooth') {
+    if (s.repeated || s.policy === 'Smooth') {
       add(
         'sat',
         'sat × ⅞',
@@ -90,8 +91,8 @@ export function requestEvents(r: Replay) {
         5,
         'guard ' + change(p.guard, s.guard) + ' · boost ' + change(p.boost, s.boost),
         t(
-          'Smooth подстраивается под повторы. guard снижает вклад value и усиливает штраф FIFO. boost ускоряет снижение ранга с возрастом.',
-          'Smooth adapts to reuse. Guard reduces value and raises the FIFO penalty. Boost makes rank fall faster with age.',
+          'Политика подстраивается под повторы. guard снижает вклад value и усиливает штраф FIFO. boost ускоряет снижение ранга с возрастом.',
+          'The policy adapts to reuse. Guard reduces value and raises the FIFO penalty. Boost makes rank fall faster with age.',
         ),
       )
     }
@@ -312,7 +313,9 @@ export function requestEvents(r: Replay) {
       0.8,
       4,
       k + ' · count ' + change(e.prevCount, n) + ' · last ' + change(p.entries[e.slot].last, s.now),
-      n === 15
+      s.repeated
+        ? t('К частоте слота прибавляем единицу только после паузы больше ⌊C/16⌋. Оценка CMS учитывает каждый запрос. Предел равен 15.', 'Increase the resident count only after a gap above floor(C/16). The sketch sees every request. Cap the result at 15.')
+        : n === 15
         ? t(
             'Четыре бита вмещают максимум 15. Сохраняем предел без переполнения. Обновлённый last показывает, что ключ ещё востребован.',
             'Four bits hold up to 15. Cap the count to avoid wrapping. Updating last records continuing demand.',
@@ -322,7 +325,7 @@ export function requestEvents(r: Replay) {
             'A repeat confirms demand. Take the larger of count + 1 and f. Age resets while the slot stays in place.',
           ),
     )
-    if (s.policy === 'Smooth' && e.prevCount === 15)
+    if ((s.repeated || s.policy === 'Smooth') && e.prevCount === 15)
       add(
         'sat-hit',
         'sat + 1',
@@ -338,13 +341,14 @@ export function requestEvents(r: Replay) {
   if (e.hit || v) {
     const age = v?.age ?? e.age,
       b = bin(age),
-      end = s.hist.ends[b]
+      end = s.history(e.group).ends[b]
     add(
       'interval',
       t('Интервал', 'Interval'),
       0.86,
       1,
       key(v?.key ?? e.key) +
+        (s.repeated ? ' · g' + e.group : '') +
         ' · ends[' +
         b +
         '] ' +

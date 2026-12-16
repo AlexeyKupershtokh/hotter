@@ -2,7 +2,7 @@
 
 Open [the built page](../docs/simulator.html) locally in a modern browser. It includes all scripts, fonts and styles. Choose RU or EN, pick a workload, then use the walkthrough to inspect specific events. The pencil accepts up to 5,000 numeric keys. Hover over a block for an explanation, or click to pin it. Use the arrows beside the short slider to step through a request.
 
-The initial view shows step 595 of the hot-key trace. Replay it to follow the key through seven stages. Use the short slider to scrub through one request and the lower slider to navigate the trace. Each row shows one partition. The purple outlines track counters of the most recently evicted key that is still absent. The animated substeps use a snapshot of the previous state. Totals and inspector tables report the completed request. The default configuration has four independent 12-slot partitions using Smooth, each with one FIFO slot, 384 two-bit counters, and 128 history bins. For this small capacity the Go constructor would automatically choose one partition. Four are selected explicitly to show partition skew. The teal threshold of five applies only to rendering.
+The initial view shows step 595 of the hot-key trace. Replay it to follow the key through seven stages. Use the short slider to scrub through one request and the lower slider to navigate the trace. Each row shows one partition. The purple outlines track counters of the most recently evicted key that is still absent. The animated substeps use a snapshot of the previous state. Totals and inspector tables report the completed request. The default configuration has four independent 12-slot partitions using Hotter, each with one FIFO slot, 384 two-bit counters and two 128-bin histories. The diagram shows both histories side by side. An orange outline marks the group receiving the completed interval. [Open History](https://alexeykupershtokh.github.io/hotter/simulator.html?view=history&lang=en) to compare both hit histograms and their tables. Select Smooth for the previous single-curve model with 16 counters per slot. For this small capacity the Go constructor would automatically choose one partition. Four are selected explicitly to show partition skew. The teal threshold of five applies only to rendering.
 
 Select **Why these blocks?** to see the problem each structure addresses. **Colors & keys** explains colors by area and the current workload’s key families. In a scan, H identifies hot keys and B marks the one-off scan. The prefix stays with the numeric key and has no effect on hashing, admission or replay.
 
@@ -10,7 +10,7 @@ Each event button below the diagram pauses playback at the corresponding stage. 
 
 ## Walkthrough links
 
-Use [CMS aging](https://alexeykupershtokh.github.io/hotter/simulator.html?scenario=cmsAge&lesson=3&lang=en), [history decay](https://alexeykupershtokh.github.io/hotter/simulator.html?scenario=decay&lesson=3&lang=en) or [age and rank](https://alexeykupershtokh.github.io/hotter/simulator.html?scenario=rankAge&lesson=3&lang=en) to jump to the relevant event. The frequency chart is computed from slot counts for display. The age histogram and frequency sketch are shared by keys in the same partition.
+Use [CMS aging](https://alexeykupershtokh.github.io/hotter/simulator.html?scenario=cmsAge&lesson=3&lang=en), [history decay](https://alexeykupershtokh.github.io/hotter/simulator.html?scenario=decay&lesson=3&lang=en) or [age and rank](https://alexeykupershtokh.github.io/hotter/simulator.html?scenario=rankAge&lesson=3&lang=en) to jump to the relevant event. The frequency chart is computed from slot counts for display. Each partition shares a frequency sketch. Hotter fits two age curves. The [algorithm guide](../docs/guide.html) explains promotion, frequency updates and the relation to [EVA](https://www.cs.cmu.edu/~beckmann/publications/papers/2017.hpca.eva.pdf#page=5).
 
 ## Model boundaries
 
@@ -33,4 +33,4 @@ npm run build
 npm test
 ```
 
-The build type-checks the TypeScript sources and emits `../docs/simulator.html`. The tests reproduce the 16 reference streams in `../testdata/streams.txt` using the injected hashes and random seeds from `../equivalence_test.go`. They also check the guided workloads, chains, occupancy, eviction history and deterministic rewind.
+The build type-checks the TypeScript sources and emits `../docs/simulator.html`. The tests reproduce the 20 reference streams in `../testdata/streams.txt` using the injected hashes and random seeds from `../equivalence_test.go`. They also check the guided workloads, chains, occupancy, eviction history and deterministic rewind.

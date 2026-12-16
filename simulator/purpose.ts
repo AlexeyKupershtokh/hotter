@@ -124,7 +124,7 @@ export function catalog(s: Shard) {
         ? name
         : id +
           ' · ' +
-          (id === 'protect' ? 'Adaptive' : id === 'q' ? t('все политики', 'all policies') : 'Smooth'),
+          (id === 'protect' ? 'Adaptive' : id === 'q' ? t('все политики', 'all policies') : 'Hotter / Smooth'),
       why[id],
       how,
     ]
@@ -139,8 +139,8 @@ export function catalog(s: Shard) {
         'Last access alone cannot distinguish a regular favorite from a random newcomer.',
       ),
       t(
-        'count хранит частоту в слоте. При попадании берём большее из count + 1 и оценки скетча, максимум 15. last хранит время последнего обращения. Возраст равен t − last. Деление CMS не уменьшает count.',
-        'The slot count on a hit is the larger of count + 1 and the sketch estimate, capped at 15. The last field records access time. Age is t − last. Halving CMS leaves count intact.',
+        'count хранит частоту в слоте. В Hotter при паузе больше ⌊C/16⌋ прибавляем 1, затем учитываем максимум с оценкой скетча. Предел равен 15. last хранит время последнего обращения. Возраст равен t − last. Деление CMS не уменьшает count.',
+        'Hotter adds 1 only after a gap above floor(C/16), then takes the larger of this count and the sketch estimate, capped at 15. The last field records access time. Age is t − last. Halving CMS leaves count intact.',
       ),
     ],
     [
@@ -163,8 +163,8 @@ export function catalog(s: Shard) {
         'Similar intervals may reflect a long cycle or recurring hits on hot keys.',
       ),
       t(
-        'S измеряет концентрацию попаданий в корзинах длинных интервалов. В Smooth X показывает долю попаданий при полном count. Чем выше X, тем слабее guard при том же S.',
-        'S measures how hits cluster in long interval bins. In Smooth, X measures the share of hits at full count. Higher X reduces guard at the same S.',
+        'S измеряет концентрацию попаданий в корзинах длинных интервалов. В Hotter и Smooth X показывает долю попаданий при полном count. Чем выше X, тем слабее guard при том же S.',
+        'S measures how hits cluster in long interval bins. In Hotter and Smooth, X measures the share of hits at full count. Higher X reduces guard at the same S.',
       ),
     ],
     [

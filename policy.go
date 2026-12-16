@@ -7,6 +7,7 @@ import (
 )
 
 const (
+	reusedBit uint32 = 1 << 27 // Hotter reserves the high link bit for the interval class.
 	linkMask  uint32 = 1<<28 - 1
 	halfCycle uint32 = 1 << 31
 )
@@ -16,7 +17,7 @@ type slot[K comparable] struct {
 	last, link uint32 // clock, then four bits of frequency and a one-based chain link
 }
 
-func (s *slot[K]) next() uint32  { return s.link & linkMask }
+func (s *slot[K]) class() uint32 { return (s.link & reusedBit) >> 27 }
 func (s *slot[K]) count() uint32 { return s.link >> 28 }
 
 type shard[K comparable, V any] struct {
@@ -32,7 +33,9 @@ type shard[K comparable, V any] struct {
 	now                                        uint64
 	n, window, cursor, refresh, period, recent int
 	q                                          float64
-	hist                                       history
+	mask                                       uint32
+	hist                                       *history
+	split                                      *splitHistory
 	adaptive, protect                          bool
 	smooth                                     bool
 	saturated, guard, boost                    float64
@@ -42,6 +45,13 @@ func (s *shard[K, V]) init(c int, hash func(K) uint64, policy Policy) {
 	s.hash = hash
 	s.adaptive = policy == Adaptive
 	s.smooth = policy == Smooth
+	s.mask = linkMask
+	if policy == Hotter {
+		s.mask = reusedBit - 1
+		s.split = new(splitHistory)
+	} else {
+		s.hist = new(history)
+	}
 	s.entries = make([]slot[K], c)
 	s.values = make([]V, c)
 	s.head = make([]uint32, (c+1)/2)
@@ -84,12 +94,17 @@ func (s *shard[K, V]) observe(h uint64) uint32 {
 		}
 	}
 	if s.now%uint64(s.refresh) == 0 {
-		s.hist.fit()
-		if s.adaptive {
-			s.protect = s.hist.concentrated(s.window, len(s.entries))
-		} else if s.smooth {
+		if s.split != nil {
 			s.saturated *= .875
-			s.guard, s.boost = s.hist.smoothRank(s.window, len(s.entries), s.saturated)
+			s.guard, s.boost = s.split.refresh(s.window, len(s.entries), s.saturated)
+		} else {
+			s.hist.fit()
+			if s.adaptive {
+				s.protect = s.hist.concentrated(s.window, len(s.entries))
+			} else if s.smooth {
+				s.saturated *= .875
+				s.guard, s.boost = s.hist.smoothRank(s.window, len(s.entries), s.saturated)
+			}
 		}
 		s.q = (7*s.q + float64(s.recent)/float64(s.refresh)) / 8
 		s.recent = 0
@@ -124,7 +139,7 @@ func (s *shard[K, V]) observe(h uint64) uint32 {
 }
 
 func (s *shard[K, V]) find(k K, h uint64) int {
-	for j := s.head[index(h, len(s.head))]; j != 0; j = s.entries[j-1].next() {
+	for j := s.head[index(h, len(s.head))]; j != 0; j = s.entries[j-1].link & s.mask {
 		if s.entries[j-1].key == k {
 			return int(j - 1)
 		}
@@ -135,27 +150,43 @@ func (s *shard[K, V]) find(k K, h uint64) int {
 func (s *shard[K, V]) touch(i int, h uint64) {
 	f := s.observe(h)
 	e := &s.entries[i]
-	s.hist.finish(s.age(i), true)
+	age := s.age(i)
 	s.recent++
-	if s.smooth && e.count() == 15 {
+	count := e.count()
+	if (s.split != nil || s.smooth) && count == 15 {
 		s.saturated++
 	}
-	f = min(15, max(f, e.count()+1))
-	e.last, e.link = uint32(s.now), e.next()|(f<<28)
+	link := e.link & linkMask
+	if s.split != nil {
+		// Finish in the starting class. A spaced hit promotes the next interval.
+		s.split[e.class()].finish(age, true)
+		if age > max(1, s.window/4) {
+			link |= reusedBit
+		}
+		// The sketch still sees every hit, including bursts.
+		if age > len(s.entries)/16 {
+			count++
+		}
+	} else {
+		s.hist.finish(age, true)
+		count++
+	}
+	f = min(15, max(f, count))
+	e.last, e.link = uint32(s.now), link|(f<<28)
 	if s.high != nil {
 		s.high[i] = uint32(s.now >> 32)
 	}
 }
 func (s *shard[K, V]) unlink(i int) {
 	p := &s.head[index(mix(s.hash(s.entries[i].key)), len(s.head))]
-	for *p&linkMask != uint32(i+1) {
-		p = &s.entries[(*p&linkMask)-1].link
+	for *p&s.mask != uint32(i+1) {
+		p = &s.entries[(*p&s.mask)-1].link
 	}
-	*p = (*p &^ linkMask) | s.entries[i].next()
+	*p = (*p &^ s.mask) | (s.entries[i].link & s.mask)
 }
 func (s *shard[K, V]) place(i int, h uint64, e slot[K], v V) {
 	b := index(h, len(s.head))
-	e.link = (e.link &^ linkMask) | s.head[b]
+	e.link = (e.link &^ s.mask) | s.head[b]
 	s.head[b] = uint32(i + 1)
 	s.entries[i], s.values[i] = e, v
 }
@@ -171,7 +202,13 @@ func (s *shard[K, V]) move(from, to int) {
 func (s *shard[K, V]) score(i int, d float64) float64 {
 	e := &s.entries[i]
 	a := s.age(i) + 1
-	return s.hist.value[bin(a)] + (float64(e.count())-d)/(float64(s.period)+(s.q+s.boost)*float64(a))
+	var rate float64
+	if s.split != nil {
+		rate = float64(s.split[e.class()].value[bin(a)])
+	} else {
+		rate = s.hist.value[bin(a)]
+	}
+	return rate + (float64(e.count())-d)/(float64(s.period)+(s.q+s.boost)*float64(a))
 }
 
 func (s *shard[K, V]) victim() int {
@@ -217,7 +254,11 @@ func (s *shard[K, V]) insert(k K, h uint64, v V) {
 	i := s.n
 	if i == len(s.entries) {
 		j := s.victim()
-		s.hist.finish(s.age(j), false)
+		if s.split != nil {
+			s.split[s.entries[j].class()].finish(s.age(j), false)
+		} else {
+			s.hist.finish(s.age(j), false)
+		}
 		s.unlink(j)
 		i = s.cursor
 		if i != j {
@@ -249,7 +290,11 @@ func (s *shard[K, V]) clear() {
 	clear(s.values[:s.n])
 	clear(s.head)
 	clear(s.sketch)
-	s.hist = history{}
+	if s.split != nil {
+		*s.split = splitHistory{}
+	} else {
+		*s.hist = history{}
+	}
 	s.protect = false
 	s.saturated, s.guard, s.boost = 0, 0, 0
 	s.n, s.cursor, s.recent, s.now, s.q = 0, 0, 0, 0, 0

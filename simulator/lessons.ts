@@ -44,7 +44,7 @@ export function lessons(kind: Scenario, cfg: Config, trace: Trace) {
           e.hit &&
           e.slot >= full.model.shards[e.shard].window &&
           e.prevCount < 5 &&
-          Math.max(e.prevCount + 1, e.frequency) >= 5,
+          Math.max(e.prevCount + full.model.shards[e.shard].incrementFor(e.age), e.frequency) >= 5,
       )
       if (hot) {
         const e = events[hot - 1]
@@ -341,7 +341,7 @@ export function lessons(kind: Scenario, cfg: Config, trace: Trace) {
           s = replay.model.shards[id]
         const decay = 'hits[1] ' + fmt(b.hist.hits[1]) + ' × 7/8 → ' + fmt(s.hist.hits[1]) + '. '
         const sat =
-          s.policy === 'Smooth'
+          s.repeated || s.policy === 'Smooth'
             ? 'sat ' + fmt(b.saturated) + ' × 7/8 → ' + fmt(b.saturated * 0.875) + '. '
             : ''
         add(

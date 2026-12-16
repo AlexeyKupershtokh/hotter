@@ -45,7 +45,7 @@ func TestSmoothResponse(t *testing.T) {
 }
 
 func TestDefaultPolicySelection(t *testing.T) {
-	for _, policy := range []Policy{defaultPolicy, Smooth, LitePlus, Adaptive, WaitRankV2} {
+	for _, policy := range []Policy{Hotter, Smooth, LitePlus, Adaptive, WaitRankV2} {
 		opts := Options[int, int]{MaximumSize: 10_000, Policy: policy}
 		c, err := New(&opts)
 		if err != nil {
@@ -55,7 +55,7 @@ func TestDefaultPolicySelection(t *testing.T) {
 			t.Fatal("New modified caller options")
 		}
 		for i := range c.shards {
-			want := policy == defaultPolicy || policy == Smooth
+			want := policy == Smooth
 			s := &c.shards[i]
 			bytesPerSlot := 8
 			if want {
@@ -66,15 +66,23 @@ func TestDefaultPolicySelection(t *testing.T) {
 			if len(s.sketch) != bytesPerSlot*len(s.entries) {
 				t.Fatalf("policy %d, partition %d: got %d sketch bytes for %d slots", policy, i, len(s.sketch), len(s.entries))
 			}
-			if s.smooth != want {
+			if s.smooth != want || (s.split != nil) != (policy == Hotter) || (s.hist != nil) != (policy != Hotter) {
 				t.Fatalf("policy %d, partition %d: unexpected protection mode", policy, i)
 			}
 		}
 	}
 }
 
-func TestDefaultPolicyPhases(t *testing.T) {
-	c := Must(&Options[uint64, uint64]{MaximumSize: 1024})
+func TestSmoothAndHotterPhases(t *testing.T) {
+	for _, tt := range testPolicies {
+		if tt.policy == Hotter || tt.policy == Smooth {
+			t.Run(tt.name, func(t *testing.T) { checkPhases(t, tt.policy) })
+		}
+	}
+}
+
+func checkPhases(t *testing.T, policy Policy) {
+	c := Must(&Options[uint64, uint64]{MaximumSize: 1024, Policy: policy})
 	s := &c.shards[0]
 	var high, fast float64
 	for i := range 45000 {
@@ -89,7 +97,9 @@ func TestDefaultPolicyPhases(t *testing.T) {
 		t.Fatal(high, fast)
 	}
 	c.InvalidateAll()
-	if !s.smooth || s.guard+s.boost+s.saturated != 0 || s.n != 0 || s.hist != (history{}) {
+	if s.guard+s.boost+s.saturated != 0 || s.n != 0 ||
+		(policy == Hotter && *s.split != (splitHistory{})) ||
+		(policy == Smooth && *s.hist != (history{})) {
 		t.Fatal("reset")
 	}
 	var k uint64

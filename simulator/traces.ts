@@ -158,6 +158,7 @@ export class Replay {
           head: s.head.slice(),
           sketch: s.sketch.slice(),
           hist: structuredClone(s.hist),
+          repeated: structuredClone(s.repeated),
         })
       }
       const e = this.model.access(k)

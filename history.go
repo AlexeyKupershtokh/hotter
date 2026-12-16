@@ -5,15 +5,48 @@ import "math/bits"
 const nBins = 128
 
 type pool struct{ hits, time float64 }
-type history struct{ ends, hits, partial, value [nBins]float64 }
+
+// Both layouts store 4 KiB per shard. Fit always computes slopes in float64.
+type curve[T float32 | float64] struct{ ends, hits, partial, value [nBins]T }
+type history = curve[float64]
+type splitHistory [2]curve[float32]
+
+func (h *splitHistory) refresh(window, capacity int, saturated float64) (float64, float64) {
+	h[0].fit()
+	h[1].fit()
+	// The two curves rank entries separately but share admission protection.
+	var hits [nBins]float64
+	for i := 1; i < nBins; i++ {
+		hits[i] = float64(h[0].hits[i]) + float64(h[1].hits[i])
+	}
+	guard, boost := protection(&hits, window, capacity, saturated)
+	for i := range h {
+		for j := range h[i].value {
+			h[i].value[j] *= float32(1 - guard)
+		}
+	}
+	return guard, boost
+}
+
+func (h *curve[T]) smoothRank(window, capacity int, saturated float64) (float64, float64) {
+	var hits [nBins]float64
+	for i, n := range h.hits {
+		hits[i] = float64(n)
+	}
+	guard, boost := protection(&hits, window, capacity, saturated)
+	for i := range h.value {
+		h.value[i] *= T(1 - guard)
+	}
+	return guard, boost
+}
 
 // The existing age histogram is already decayed. S is the chance that
 // two draws outside the window coincide in the same long-interval bin.
 // X is the share of hits that found a saturated resident counter.
-func (h *history) smoothRank(window, capacity int, saturated float64) (guard, boost float64) {
+func protection(hits *[nBins]float64, window, capacity int, saturated float64) (guard, boost float64) {
 	var mass, pairs, total float64
 	start, end := bin(window), bin(capacity/4)
-	for i, n := range h.hits {
+	for i, n := range hits {
 		total += n
 		if i > start {
 			mass += n
@@ -32,9 +65,6 @@ func (h *history) smoothRank(window, capacity int, saturated float64) (guard, bo
 	guard = g * g * g * g
 	// Let old entries lose rank faster under saturation or uncertain protection.
 	boost = 4 * (s*s*x + guard*(1-guard)*(1-s)*(1-s))
-	for i := range h.value {
-		h.value[i] *= 1 - guard
-	}
 	return guard, boost
 }
 
@@ -42,11 +72,11 @@ func (h *history) smoothRank(window, capacity int, saturated float64) (guard, bo
 // window slots of time: even an item rejected from the main cache can
 // collect these hits. With no evidence we initially protect residents.
 // Recompute from the decaying histogram before every new epoch.
-func (h *history) concentrated(window, capacity int) bool {
+func (h *curve[T]) concentrated(window, capacity int) bool {
 	var mass, pairs float64
 	end := bin(capacity / 4)
 	for i := bin(window) + 1; i < len(h.hits); i++ {
-		n := h.hits[i]
+		n := float64(h.hits[i])
 		mass += n
 		if i > end {
 			pairs += n * n
@@ -77,10 +107,10 @@ func lower(b int) int {
 
 // A completed interval contributes full exposure to all earlier bins
 // and partial exposure to its last bin. Eviction ends it without a hit.
-func (h *history) finish(age int, hit bool) {
+func (h *curve[T]) finish(age int, hit bool) {
 	b := bin(age)
 	h.ends[b]++
-	h.partial[b] += float64(age - lower(b) + 1)
+	h.partial[b] += T(age - lower(b) + 1)
 	if hit {
 		h.hits[b]++
 	}
@@ -89,14 +119,14 @@ func (h *history) finish(age int, hit bool) {
 // The upper hull of cumulative (time, hits) computed right to left.
 // Once a pool is dominated by its right neighbor, merge them.
 // The first slope for each starting age is its best forward hit/time ratio.
-func (h *history) fit() {
+func (h *curve[T]) fit() {
 	var stack [nBins]pool
 	top := 0
 	longer := 0.0
 	for b := nBins - 1; b >= 1; b-- {
 		width := float64(lower(b+1) - lower(b))
-		p := pool{h.hits[b], (longer+1)*width + h.partial[b]}
-		longer += h.ends[b]
+		p := pool{float64(h.hits[b]), (longer+1)*width + float64(h.partial[b])}
+		longer += float64(h.ends[b])
 		h.hits[b] *= .875
 		h.ends[b] *= .875
 		h.partial[b] *= .875
@@ -107,6 +137,6 @@ func (h *history) fit() {
 		}
 		stack[top] = p
 		top++
-		h.value[b] = p.hits / p.time
+		h.value[b] = T(p.hits / p.time)
 	}
 }

@@ -146,7 +146,7 @@ func TestRandomReference(t *testing.T) {
 					if count > s.n || int(j) > s.n || e.count() == 0 || index(mix(s.hash(e.key)), len(s.head)) != b {
 						t.Fatal("bad link")
 					}
-					j = e.next()
+					j = e.link & s.mask
 				}
 			}
 			if count != s.n {
@@ -185,6 +185,7 @@ var testPolicies = []struct {
 	{WaitRankV2, "WaitRank2"},
 	{Adaptive, "Adaptive"},
 	{Smooth, "Smooth"},
+	{Hotter, "Hotter"},
 }
 
 func TestConcurrentMutation(t *testing.T) {

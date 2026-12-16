@@ -2,6 +2,9 @@ import { bin, mix, lower, type Shard, type Event } from './model.ts'
 import type { Replay } from './traces.ts'
 import { key, t, fmt } from './text.ts'
 
+// Give the first 32 bins 80% of the width in the flow and in History.
+export const binOffset = (i: number) => i < 32 ? i / 40 : 0.8 + (i - 32) / 480
+
 export function counts(s: Shard) {
   const values = new Uint32Array(16)
   for (const e of s.entries) values[e.count]++
@@ -146,12 +149,18 @@ export function explain(x: number, detail: string, s: Shard) {
     const name = (Object.keys(notes) as (keyof typeof notes)[]).find((n) => detail.includes(n))
     return info(
       t('Гистограмма интервалов', 'Interval histogram') + (name ? ' · ' + name : ''),
-      'Общая для всех ключей партиции. Возраст по горизонтали измеряется в локальных запросах. ' +
+      (s.repeated
+        ? 'Слева — интервалы после вставки, справа — после первого повтора с паузой больше ' + Math.max(1, Math.floor(s.window / 4)) + '. У каждой строки свой масштаб. '
+        : 'Общая для всех ключей партиции. ') +
+        'По горизонтали — возраст в запросах партиции. ' +
         (name ? notes[name] : '128 корзин. Первые 32 показаны крупнее.') +
         ' Каждые ' +
         s.refresh +
         ' запросов вес ends, hits и partial умножается на 7/8.',
-      'Shared across keys in this partition. Age on the horizontal axis is measured in local requests. ' +
+      (s.repeated
+        ? 'Left shows intervals after insertion. Right shows intervals following a hit with a gap above ' + Math.max(1, Math.floor(s.window / 4)) + '. Each row is scaled separately. '
+        : 'Shared across keys in this partition. ') +
+        'Age on the horizontal axis is measured in local requests. ' +
         (name ? notes[name] : '128 bins. The first 32 are enlarged.') +
         ' Every ' +
         s.refresh +
@@ -166,8 +175,8 @@ export function explain(x: number, detail: string, s: Shard) {
         )
       : detail.startsWith('sat')
         ? t(
-            'В Smooth это взвешенное число попаданий при count = 15. На границе эпохи старое значение умножается на 7/8.',
-            'In Smooth this counts weighted hits at count = 15. Prior mass is multiplied by 7/8 each epoch.',
+            'В Hotter и Smooth это взвешенное число попаданий при count = 15. На границе эпохи старое значение умножается на 7/8.',
+            'In Hotter and Smooth this counts weighted hits at count = 15. Prior mass is multiplied by 7/8 each epoch.',
           )
         : detail.startsWith('boost')
           ? t(
@@ -295,7 +304,10 @@ export function explainStage(r: Replay, v: number) {
       if (a.hit)
         return card(
           t('Обновляем слот', 'Update the slot'),
-          t(
+          s.repeated ? t(
+            'Берём максимум из f и count с прибавкой 1 только после паузы больше ⌊C/16⌋. Предел равен 15.',
+            'Take the larger of f and the resident count. Only add 1 to the resident count after a gap above floor(C/16). Cap at 15.',
+          ) : t(
             'Берём большее из f и count + 1. Предел равен 15.',
             'Take the larger of f and count + 1, capped at 15.',
           ),
@@ -346,7 +358,7 @@ export function explainStage(r: Replay, v: number) {
         )
       const b = bin(age)
       return card(
-        t('Записываем интервал', 'Record an interval'),
+        t('Записываем интервал', 'Record an interval') + (s.repeated ? t(' · группа ', ' · group ') + a.group : ''),
         a.hit
           ? t('Повтор ключа пополняет и ends, и hits.', 'A reuse increments both ends and hits.')
           : key(victim!.key) +

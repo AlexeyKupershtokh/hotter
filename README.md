@@ -50,6 +50,8 @@ Use `hotter.New` for an error instead of a panic on invalid options. Use `GetEnt
 
 New keys enter a short FIFO window. When a key leaves the window, Hotter compares it with a sample of resident keys. The score combines recent frequency with an estimate of how many hits a slot can earn while waiting.
 
+The default policy, `hotter.Hotter`, learns separate return patterns for new entries and entries that have already been reused after a gap. A burst of immediate hits can raise the frequency estimate without moving an entry to the second group. This grouping builds on the reuse classes in [EVA (HPCA 2017)](https://www.cs.cmu.edu/~beckmann/publications/papers/2017.hpca.eva.pdf#page=5).
+
 When keys tend to return after similar long intervals, Hotter gives residents more time to survive the gap. If a few very frequent keys dominate the hits, it relaxes that protection so new keys can compete. This happens automatically with just `MaximumSize` set.
 
 The [algorithm guide](https://alexeykupershtokh.github.io/hotter/guide.html) walks through the storage layout, the scoring equations and the research behind them, including TinyLFU, the Gittins index, LHD and S3-FIFO.
@@ -57,7 +59,7 @@ The [algorithm guide](https://alexeykupershtokh.github.io/hotter/guide.html) wal
 ## Trade-offs
 
 - The capacity bounds entries. Slots are allocated up front. Memory for pointed-to values and pending loads is additional. There is no TTL, weighted eviction or background refresh.
-- The default Smooth policy uses 16 two-bit sketch counters per slot (4 bytes). A smaller sketch saves memory but can overestimate frequency more often. The cache always respects `MaximumSize`. To use the savings for more entries, raise this limit explicitly.
+- Hotter uses 32 two-bit sketch counters per slot (8 bytes) and 4 KiB of history per partition. The reuse class takes one bit of the chain link, limiting each partition to 2²⁷ − 1 slots. Set `Policy: hotter.Smooth` for the previous single-curve policy with 16 two-bit counters per slot (4 bytes).
 - Independent partitions allow concurrent updates. Uneven traffic can leave space unused, and a hot key can serialize readers.
 - Compute callbacks run under a lock. Keep them short and never re-enter this cache. Values are copied like Go map values. Synchronize mutations of shared objects yourself.
 - Keys must compare equal to themselves. Floating-point NaNs are unsupported. Iterators snapshot one partition at a time.
@@ -66,7 +68,7 @@ The [algorithm guide](https://alexeykupershtokh.github.io/hotter/guide.html) wal
 
 [Otter's nine trace configurations](https://alexeykupershtokh.github.io/hotter/otter.html) · [31 additional workloads](https://alexeykupershtokh.github.io/hotter/extra.html) · [Throughput, latency and memory](https://alexeykupershtokh.github.io/hotter/performance.html) · [Raw results](https://alexeykupershtokh.github.io/hotter/measurements.html)
 
-The hit-rate and heap measurements use the default Smooth policy with 16 counters per slot. The timing charts use the previous 32-counter default. The charts include workloads where Otter wins. Download a chart as SVG, inspect the CSV, or [rebuild the entire site locally](benchmarks/README.md).
+The hit-rate, heap and speed charts measure the default Hotter policy. The charts include workloads where Otter wins. Download a chart as SVG, inspect the CSV, or [rebuild the entire site locally](benchmarks/README.md).
 
 ```sh
 go test ./...

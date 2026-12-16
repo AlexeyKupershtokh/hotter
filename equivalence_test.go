@@ -29,7 +29,7 @@ func TestReferenceStreams(t *testing.T) {
 				if i%5 == 0 {
 					k %= uint64(c/4 + 1)
 				}
-				if (policy == Adaptive || policy == Smooth) && i >= 50000 && i < 100000 {
+				if (policy == Adaptive || policy == Smooth || policy == Hotter) && i >= 50000 && i < 100000 {
 					k = uint64(i % (c + c/2))
 				}
 				if v, ok := cache.GetIfPresent(k); ok {

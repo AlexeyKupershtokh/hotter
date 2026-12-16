@@ -19,7 +19,7 @@ for (const line of readFileSync('../testdata/streams.txt', 'utf8').trim().split(
   for (let i = 0; i < bytes.length; i++) {
     let k = r.int(3 * capacity)
     if (i % 5 === 0) k %= Math.floor(capacity / 4) + 1
-    if ((policy === 'Adaptive' || policy === 'Smooth') && i >= 50000 && i < 100000)
+    if ((policy === 'Adaptive' || policy === 'Smooth' || policy === 'Hotter') && i >= 50000 && i < 100000)
       k = i % (capacity + Math.floor(capacity / 2))
     bytes[i] = Number(model.access(k).hit)
   }
@@ -30,6 +30,35 @@ for (const line of readFileSync('../testdata/streams.txt', 'utf8').trim().split(
 
 import { generate, Replay, scenarios, type Scenario } from './traces.ts'
 import { lessons } from './lessons.ts'
+import { detail } from './detail.ts'
+
+const cfgHotter = { ...defaults, capacity: 1600, shards: 1 }
+const keys = [1, 1, 1]
+for (const gap of [4, 5, 1, 100, 101]) keys.push(...Array(gap - 1).fill(2), 1)
+const repeated = new Replay(cfgHotter, generate('custom', cfgHotter, keys))
+const first = repeated.seek(7).model.shards[0]
+assert.equal(first.entries[0].group, 0)
+assert.equal(first.entries[0].count, 5)
+assert.equal(repeated.seek(12).last?.group, 0)
+assert.equal(first.entries[0].group, 1)
+assert.equal(repeated.seek(13).last?.group, 1)
+assert.equal(repeated.before?.repeated?.hits[1], 0)
+assert.equal(first.repeated?.hits[1], 1)
+assert.equal(repeated.seek(113).model.shards[0].entries[0].count, 5)
+assert.equal(repeated.seek(214).model.shards[0].entries[0].count, 6)
+
+for (const [step, active] of [[12, 0], [13, 1]]) {
+  repeated.seek(step)
+  const html = detail(repeated, 0, 2, repeated)
+  assert.equal(html.match(/class="hitPlot[ "]/g)?.length, 2)
+  assert.equal(html.match(/class="hitPlot receiving"/g)?.length, 1)
+  assert.equal(html.match(/<table>/g)?.length, 2)
+  assert.ok(html.includes(`data-history="${active}" class="hitPlot receiving"`))
+}
+const single = new Replay({ ...cfgHotter, policy: 'Smooth' }, repeated.trace).seek(13)
+const singleHtml = detail(single, 0, 2, single)
+assert.equal(singleHtml.match(/<table>/g)?.length, 1)
+assert.ok(!singleHtml.includes('hitPlot'))
 
 const memory = new Replay(defaults, generate('memory', defaults, []))
 memory.seek(13)
@@ -135,13 +164,13 @@ import { windowStay } from './teaching.ts'
 const hot = ages('hot')
 hot.seek(hot.trace.keys.length)
 assert.deepEqual(windowStay(hot.events, 2, 0, 595), {
-  since: 595,
+  since: 592,
   until: undefined,
   hits: 46,
   other: 127,
   localInserts: 0,
 })
-assert.equal(windowStay(hot.events, 1, 0, 595)?.until, 596)
+assert.equal(windowStay(hot.events, 1, 0, 595)?.until, 605)
 console.log('OK FIFO residence and promotion')
 
 import { requestEvents } from './events.ts'
@@ -154,7 +183,7 @@ assert.equal(note(ages('decay').seek(128), 'decay')?.data, 'hits[1] 126 → 110.
 assert.ok(note(ages('memory').seek(14), 'return'))
 assert.ok(note(ages('rankAge').seek(193), 'age'))
 const both = new Replay(
-  { ...defaults, shards: 1, refresh: 32, period: 32 },
+  { ...defaults, policy: 'Smooth', shards: 1, refresh: 32, period: 32 },
   { keys: Array(32).fill(1), phases: [] },
 ).seek(32)
 for (const id of ['decay', 'halve', 'q', 'guard', 'fit', 'sat', 'sat-hit', 'interval'])

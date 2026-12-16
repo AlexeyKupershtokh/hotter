@@ -1,4 +1,5 @@
-import { mix } from './model.ts'
+import { mix, type History } from './model.ts'
+import { binOffset } from './teaching.ts'
 import { Replay } from './traces.ts'
 import { lower, bin } from './model.ts'
 import { t, key, fmt } from './text.ts'
@@ -30,6 +31,25 @@ const row = (cells: unknown[], active = false, attrs = '') =>
   cells.map((v) => '<td>' + v + '</td>').join('') +
   '</tr>'
 const note = (s: string) => '<p class="explain">' + s + '</p>'
+function hitPlot(curve: History, group: number, activeBin?: number) {
+  const title = group === 0 ? t('0 · Старт', '0 · New') : t('1 · Повтор', '1 · Reused')
+  const peak = Math.max(...curve.hits)
+  const bars = Array.from(curve.hits, (hits, i) => {
+    if (!hits) return ''
+    const x = 480 * binOffset(i)
+    const width = 480 * binOffset(i + 1) - x
+    const h = (hits / peak) * 72
+    return `<rect x="${x}" y="${72 - h}" width="${width * 0.86}" height="${h}"><title>hits[${i}] = ${fmt(hits)}</title></rect>`
+  }).join('')
+  const marker = activeBin === undefined ? '' :
+    `<path d="M${480 * binOffset(activeBin + 0.5)} 0v72" stroke="var(--accent)" stroke-width="2"/>`
+  return `<div data-history="${group}" class="hitPlot${activeBin === undefined ? '' : ' receiving'}">
+    <b>${title}</b><small>${t('Пик', 'Peak')} · ${fmt(peak)}</small>
+    <svg viewBox="0 0 480 72" preserveAspectRatio="none" role="img" aria-label="${title} · hits">${bars}${marker}</svg>
+    <small>0</small><small>${t('Корзина', 'Age bin')} → 127</small>
+  </div>`
+}
+
 export function detail(r: Replay, id: number, tab: number, all: Replay, slot?: number, counter?: number) {
   const { model, last } = r,
     s = model.shards[id],
@@ -86,8 +106,8 @@ export function detail(r: Replay, id: number, tab: number, all: Replay, slot?: n
       ' · entries / values</h3>' +
       note(
         t(
-          'link содержит 4 бита count и 28 бит next. Указатели head и next равны номеру слота плюс один, 0 завершает цепочку. В таблице и на карте номера слотов начинаются с 0.',
-          'link packs 4 count bits and 28 next bits. head and next use slot number plus one, with 0 terminating a chain. Tables and map use zero-based slots.',
+          'В Hotter поле link содержит 4 бита count, бит группы и 27 бит next. У других политик next занимает 28 бит. Указатели head и next равны номеру слота плюс один, 0 завершает цепочку. В таблице и на карте номера слотов начинаются с 0.',
+          'Hotter packs 4 count bits, a group bit and 27 next bits in link. Other policies use 28 next bits. head and next use slot number plus one, with 0 terminating a chain. Tables and map use zero-based slots.',
         ),
       ) +
       '<div class="subhead">' +
@@ -103,6 +123,7 @@ export function detail(r: Replay, id: number, tab: number, all: Replay, slot?: n
           'value',
           'bucket',
           'count',
+          ...(s.repeated ? [t('Группа', 'Group')] : []),
           'last',
           ...(s.high ? ['high'] : []),
           age,
@@ -122,10 +143,11 @@ export function detail(r: Replay, id: number, tab: number, all: Replay, slot?: n
                     s.values[i],
                     s.bucket(a.key),
                     a.count,
+                    ...(s.repeated ? [a.group] : []),
                     a.last,
                     ...(s.high ? [s.high[i]] : []),
                     s.age(i),
-                    '0x' + (a.count * 2 ** 28 + a.next).toString(16).padStart(8, '0'),
+                    '0x' + (a.count * 2 ** 28 + a.group * 2 ** 27 + a.next).toString(16).padStart(8, '0'),
                     a.next,
                     fmt(s.score(i).rank),
                   ]
@@ -235,6 +257,20 @@ export function detail(r: Replay, id: number, tab: number, all: Replay, slot?: n
       ' · ' +
       t('Интервалы повторов', 'Reuse intervals') +
       '</h3>' +
+      (s.repeated
+        ? note(t(
+            'После вставки ключ в группе 0. Первый повтор с интервалом Δ > ' +
+              Math.max(1, Math.floor(s.window / 4)) +
+              ' ещё учитывается слева. Следующие интервалы до удаления идут вправо. Высота столбцов показывает попадания (hits) в масштабе каждого графика. Рамка отмечает группу завершённого интервала.',
+            'Every key starts in group 0. The first hit with a gap Δ > ' +
+              Math.max(1, Math.floor(s.window / 4)) +
+              ' still counts on the left. All subsequent intervals until removal go on the right. Each chart scales hits to its own peak. The outline marks the group of the completed interval.',
+          )) +
+          '<div class="hitPlots">' +
+          hitPlot(s.hist, 0, e?.group === 0 ? b : undefined) +
+          hitPlot(s.repeated, 1, e?.group === 1 ? b : undefined) +
+          '</div>'
+        : '') +
       note(
         t(
           'Попадание или вытеснение завершает интервал (ends). Только попадания пополняют hits. partial учитывает время в последней корзине. При пересчёте fit объединяет соседние интервалы для оценки hits / time, затем статистика затухает с коэффициентом 0,875.',
@@ -255,26 +291,35 @@ export function detail(r: Replay, id: number, tab: number, all: Replay, slot?: n
       }) +
       note(
         t(
-          'В Smooth концентрация длинных интервалов S усиливает защиту, а доля насыщенных попаданий X ослабляет её. guard уменьшает value и повышает штраф окна. boost ускоряет падение частотной части ранга.',
-          'In Smooth, concentrated long intervals (S) raise protection. Hits on saturated counts (X) weaken it. guard reduces value and increases the window penalty. boost accelerates decay of the frequency term.',
+          'В Hotter и Smooth концентрация длинных интервалов S усиливает защиту, а доля насыщенных попаданий X ослабляет её. guard уменьшает value и повышает штраф окна. boost ускоряет падение частотной части ранга.',
+          'In Hotter and Smooth, concentrated long intervals (S) raise protection. Hits on saturated counts (X) weaken it. guard reduces value and increases the window penalty. boost accelerates decay of the frequency term.',
         ),
       ) +
-      table(
-        ['bin', age, 'ends', 'hits', 'partial', 'value'],
-        Array.from({ length: 128 }, (_, i) =>
-          row(
-            [
-              i,
-              lower(i) + '–' + (lower(i + 1) - 1),
-              fmt(s.hist.ends[i]),
-              fmt(s.hist.hits[i]),
-              fmt(s.hist.partial[i]),
-              fmt(s.hist.value[i]),
-            ],
-            i === b,
-          ),
-        ),
-      )
+      '<div class="historyTables">' +
+      (s.repeated ? [s.hist, s.repeated] : [s.hist])
+        .map(
+          (curve, group) =>
+            '<div>' +
+            (s.repeated ? '<h4>' + (group === 0 ? t('0 · Старт', '0 · New') : t('1 · Повтор', '1 · Reused')) + '</h4>' : '') +
+            table(
+              ['bin', age, 'ends', 'hits', 'partial', 'value'],
+              Array.from({ length: 128 }, (_, i) =>
+                row(
+                  [
+                    i,
+                    lower(i) + '–' + (lower(i + 1) - 1),
+                    fmt(curve.ends[i]),
+                    fmt(curve.hits[i]),
+                    fmt(curve.partial[i]),
+                    fmt(curve.value[i]),
+                  ],
+                  i === b && group === e?.group,
+                ),
+              ),
+            ) + '</div>',
+        )
+        .join('') +
+      '</div>'
     )
   }
   if (tab === 3) {

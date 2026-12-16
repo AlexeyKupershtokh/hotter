@@ -44,7 +44,7 @@ func TestAdaptiveLifecycle(t *testing.T) {
 		t.Fatal(n)
 	}
 	c.InvalidateAll()
-	if s.protect || !s.adaptive || s.n != 0 || s.hist != (history{}) {
+	if s.protect || !s.adaptive || s.n != 0 || *s.hist != (history{}) {
 		t.Fatal("clear")
 	}
 	if _, err := New(&Options[int, int]{Policy: Policy(255), MaximumSize: 4}); err == nil {

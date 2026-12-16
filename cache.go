@@ -18,14 +18,16 @@ import (
 type Policy uint8
 
 const (
-	defaultPolicy Policy = iota
+	// Hotter is the default. It learns separate return intervals for new
+	// entries and entries with a spaced repeat, and discounts rapid bursts.
+	Hotter Policy = iota
 	// WaitRankV2 uses four-bit counters and independent victim samples.
 	WaitRankV2
 	// Adaptive protects residents during long loops.
 	Adaptive
-	// Adjust protection continuously using concentration and saturation.
+	// Smooth learns a single return curve and uses a smaller frequency sketch.
 	Smooth
-	// Use a fixed admission penalty with conservative two-bit counters.
+	// LitePlus uses a fixed admission penalty with conservative two-bit counters.
 	LitePlus
 )
 
@@ -35,7 +37,8 @@ type Options[K comparable, V any] struct {
 	MaximumSize int
 	// Shards controls concurrency. Zero selects a count based on capacity.
 	Shards int
-	// By default Hotter adjusts admission and eviction using observed reuse intervals.
+	// Policy defaults to Hotter. Each shard supports up to 2^27-1 entries
+	// with Hotter and up to 2^28-1 entries with the other policies.
 	Policy Policy
 }
 
@@ -61,9 +64,6 @@ func New[K comparable, V any](o *Options[K, V]) (*Cache[K, V], error) {
 		return nil, errors.New("hotter: MaximumSize must be positive")
 	}
 	policy := o.Policy
-	if policy == defaultPolicy {
-		policy = Smooth
-	}
 	if policy > LitePlus {
 		return nil, errors.New("hotter: invalid policy")
 	}
@@ -73,6 +73,9 @@ func New[K comparable, V any](o *Options[K, V]) (*Cache[K, V], error) {
 	}
 	if n == 0 {
 		n = min(64, max(1, c/1024))
+	}
+	if policy == Hotter && (c-1)/n >= int(reusedBit-1) {
+		return nil, errors.New("hotter: maximum of 2^27-1 slots per shard with Hotter")
 	}
 	if (c-1)/n >= int(linkMask) {
 		return nil, errors.New("hotter: maximum of 2^28-1 slots per shard")
