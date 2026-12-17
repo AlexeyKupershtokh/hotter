@@ -52,7 +52,7 @@ New keys enter a short FIFO window. When a key leaves the window, Hotter compare
 
 The default policy, `hotter.Hotter`, learns separate return patterns for new entries and entries that have already been reused after a gap. A burst of immediate hits can raise the frequency estimate without moving an entry to the second group. This grouping builds on the reuse classes in [EVA (HPCA 2017)](https://www.cs.cmu.edu/~beckmann/publications/papers/2017.hpca.eva.pdf#page=5).
 
-When keys tend to return after similar long intervals, Hotter gives residents more time to survive the gap. If a few very frequent keys dominate the hits, it relaxes that protection so new keys can compete. This happens automatically with just `MaximumSize` set.
+When keys tend to return after similar long intervals, Hotter gives residents more time to survive the gap. If a few very frequent keys dominate the hits, it relaxes that protection so new keys can compete. The default implementation (M+) also recognizes repeated batches from the two interval histories. When most returns look like another pass over a batch, it temporarily drops the extra protection so the next batch can enter. It rechecks at each history update. This happens automatically with just `MaximumSize` set.
 
 Hotter automatically switches to shared reads after `2C` successful `GetIfPresent` calls in a partition with `C` slots and no mapping changes. It counts every hit separately for each key, recording the first two and then every sixteenth in the model. A write closes the shared read phase before changing data. Other stable workloads can also sample hits. Sampling affects eviction estimates and the model clock. All lookups still compare full keys and return the current value.
 

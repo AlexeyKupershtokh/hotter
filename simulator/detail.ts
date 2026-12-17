@@ -291,8 +291,8 @@ export function detail(r: Replay, id: number, tab: number, all: Replay, slot?: n
       }) +
       note(
         t(
-          'В Hotter и Smooth концентрация длинных интервалов S усиливает защиту, а доля насыщенных попаданий X ослабляет её. guard уменьшает value и повышает штраф окна. boost ускоряет падение частотной части ранга.',
-          'In Hotter and Smooth, concentrated long intervals (S) raise protection. Hits on saturated counts (X) weaken it. guard reduces value and increases the window penalty. boost accelerates decay of the frequency term.',
+          'В Hotter и Smooth концентрация длинных интервалов S усиливает защиту, а доля насыщенных попаданий X ослабляет её. guard уменьшает value и повышает штраф окна. boost ускоряет падение частотной части ранга. Если Hotter распознаёт повторное чтение пакета по двум гистограммам, он обнуляет guard и boost до следующего пересчёта.',
+          'In Hotter and Smooth, concentrated long intervals (S) raise protection. Hits on saturated counts (X) weaken it. guard reduces value and increases the window penalty. boost accelerates decay of the frequency term. When the two histories indicate repeated batches, Hotter sets guard and boost to zero until the next update.',
         ),
       ) +
       '<div class="historyTables">' +

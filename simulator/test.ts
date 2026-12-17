@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import assert from 'node:assert/strict'
-import { defaults, Hotter, PCG, type Policy } from './model.ts'
+import { defaults, Hotter, mix, PCG, type Policy } from './model.ts'
 
 // Replay the exact input and injected hash/RNG in ../equivalence_test.go.
 for (const line of readFileSync('../testdata/streams.txt', 'utf8').trim().split(/\r?\n/)) {
@@ -31,6 +31,15 @@ for (const line of readFileSync('../testdata/streams.txt', 'utf8').trim().split(
 import { generate, Replay, scenarios, type Scenario } from './traces.ts'
 import { lessons } from './lessons.ts'
 import { detail } from './detail.ts'
+
+// Same seed, hash and two-pass batches as TestHotterBatches in Go.
+const packets = new Hotter({ ...defaults, capacity: 1024, shards: 1 }, k => mix(BigInt(k + 1)))
+let packetHits = 0
+for (let i = 0; i < 2 * 768 * 24; i++) {
+  const key = Math.floor(i / (2 * 768)) * 768 + (i % 768)
+  if (packets.access(key).hit) packetHits++
+}
+assert.equal(packetHits, 18391)
 
 const cfgHotter = { ...defaults, capacity: 1600, shards: 1 }
 const keys = [1, 1, 1]

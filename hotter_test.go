@@ -1,9 +1,66 @@
 package hotter
 
 import (
+	"math/rand/v2"
 	"testing"
 	"unsafe"
 )
+
+// Stream shared with simulator/test.ts. Each batch is read twice, then
+// discarded. Protecting the old batch would crowd out the next one.
+func TestHotterBatches(t *testing.T) {
+	const capacity, width, batches = 1024, 768, 24
+	c := Must(&Options[uint64, uint64]{MaximumSize: capacity, Shards: 1})
+	s := &c.shards[0]
+	c.hash = func(k uint64) uint64 { return mix(k + 1) }
+	s.hash = c.hash
+	s.rng = rand.New(rand.NewPCG(11, 42))
+	hits := 0
+	for i := range 2 * width * batches {
+		k := uint64(i/(2*width)*width + i%width)
+		if v, ok := c.GetIfPresent(k); ok {
+			if v != ^k || i%(2*width) < width {
+				t.Fatalf("unexpected hit at request %d", i)
+			}
+			hits++
+		} else {
+			c.Set(k, ^k)
+		}
+	}
+	if hits != 18391 {
+		t.Fatalf("got %d of %d second-pass hits, want 18391", hits, width*batches)
+	}
+}
+
+func TestHotterPacketProtection(t *testing.T) {
+	const capacity = 1024
+	var h splitHistory
+	add := func(group, age, n int) {
+		for range n {
+			h[group].finish(age, true)
+		}
+	}
+	// Mid-range first returns can override both terms on cold start.
+	add(0, 768, 256)
+	if g, b := h.refresh(10, capacity, 4, false); g != 0 || b != 0 || h[0].value[bin(768)] == 0 {
+		t.Fatalf("batch protection g=%g b=%g, rate=%g", g, b, h[0].value[bin(768)])
+	}
+	// Long recurring loops must be able to restore protection.
+	add(1, 2048, 4096)
+	if g, _ := h.refresh(10, capacity, 0, true); g <= .25 {
+		t.Fatalf("protection did not recover, g=%g", g)
+	}
+	// After warmup, a smaller first-return share and a wider band qualify.
+	h = splitHistory{}
+	add(0, 1280, 128)
+	add(1, 1280, 1024)
+	if g, _ := h.refresh(10, capacity, 0, false); g <= .25 {
+		t.Fatal("applied warm thresholds on cold start")
+	}
+	if g, b := h.refresh(10, capacity, 0, true); g != 0 || b != 0 {
+		t.Fatalf("warm batch protection g=%g b=%g", g, b)
+	}
+}
 
 func TestHotterIntervals(t *testing.T) {
 	c := Must(&Options[int, int]{MaximumSize: 1600, Shards: 1})

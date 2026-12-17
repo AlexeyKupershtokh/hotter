@@ -22,6 +22,7 @@ type Policy uint8
 const (
 	// Hotter is the default. It learns separate return intervals for new
 	// entries and entries with a spaced repeat, and discounts rapid bursts.
+	// During repeated batches it can temporarily relax resident protection.
 	Hotter Policy = iota
 	// WaitRankV2 uses four-bit counters and independent victim samples.
 	WaitRankV2

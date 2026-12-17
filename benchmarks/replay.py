@@ -4,10 +4,12 @@ import argparse
 import csv
 import gzip
 import hashlib
+import json
 import lzma
 import os
 import re
 import subprocess
+import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -56,9 +58,17 @@ def download(url, dest, prefix=False):
     return dest
 
 
-def prepare(names):
+def prepare(names, extra=None):
     data.mkdir(exist_ok=True, parents=True)
     names = set(names) - {"zipf"}
+    if extra:
+        if any(not (data / (t + ".bin")).exists() for t in extra):
+            run(sys.executable, here / "comparison" / "datasets.py")
+        for t, meta in extra.items():
+            dest = data / (t + ".bin")
+            if digest(dest) != meta["u64le_sha256"]:
+                raise ValueError(f"Bad trace {dest}")
+            names.remove(t)
     if "mixed" in names:
         names.remove("mixed")
         names.update(["corda", "loop"])
@@ -177,14 +187,18 @@ if __name__ == "__main__":
         default="quick",
     )
     cli.add_argument("--traces", help="Comma-separated IDs for api or compare")
-    cli.add_argument("--hotter-only", action="store_true", help="Run speed or memory for Hotter alone")
+    cli.add_argument(
+        "--hotter-only",
+        action="store_true",
+        help="Run Hotter alone for speed, memory or all 40 traces plus both suites",
+    )
     cli.add_argument("--jobs", type=int, default=3)
     cli.add_argument("--output", type=Path, default=work / "run")
     args = cli.parse_args()
     if args.jobs < 1:
         cli.error("jobs must be positive")
-    if args.hotter_only and args.suite not in ("speed", "memory"):
-        cli.error("use --hotter-only with speed or memory")
+    if args.hotter_only and args.suite not in ("speed", "memory", "all"):
+        cli.error("use --hotter-only with speed, memory or all")
     if args.traces and args.suite not in ("api", "compare"):
         cli.error("use --traces with api or compare")
     dest = args.output.resolve()
@@ -193,17 +207,21 @@ if __name__ == "__main__":
     dest.mkdir(exist_ok=True, parents=True)
     work.mkdir(exist_ok=True)
     overall = args.suite == "all"
+    extra = {}
+    if overall and args.hotter_only:
+        extra = json.loads((here / "comparison" / "new.json").read_text(encoding="utf-8"))
+        grid.update(extra)
     names = args.traces.split(",") if args.traces else list(grid)
     if not set(names) <= grid.keys() or len(set(names)) != len(names):
         cli.error("unknown or repeated trace")
     if args.suite == "quick":
         names = ["zipf"]
     if overall or args.suite in ("quick", "api", "compare"):
-        prepare(names)
+        prepare(names, extra)
         collect(data, dest / "hotter.csv", names, args.jobs)
     if args.suite not in ("quick", "api"):
         exe = build()
-        if overall or args.suite == "compare":
+        if (overall and not args.hotter_only) or args.suite == "compare":
             comparisons(exe, dest, names, args.jobs)
         for suite, test, key, needed in [
             ("speed", "Scaling", "SCALING", "p3,s3,p8,ds1,twitter"),

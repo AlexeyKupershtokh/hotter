@@ -199,6 +199,21 @@ export class Shard {
     const b = j * this.bits
     this.sketch[b >> 3] += 1 << (b & 7)
   }
+  // Match splitHistory.packet in history.go, using the just-decayed counts.
+  private packet(total: number) {
+    if (!this.repeated) return false
+    const warm = this.now > 3 * this.cap
+    const lo = warm ? bin(Math.floor(this.cap / 8)) : bin(Math.floor(this.cap / 4)) + 1
+    const hi = warm ? bin(Math.floor((3 * this.cap) / 2)) : bin(this.cap)
+    let first = 0, reused = 0
+    for (let i = lo; i <= hi; i++) {
+      first += this.hist.hits[i]
+      reused += this.repeated.hits[i]
+    }
+    if (first <= this.cap / 32 || (!warm && total <= Math.max(8, this.cap / 16))) return false
+    return first > total * 0.8 ||
+      (first > total * (warm ? 1 / 16 : 1 / 4) && first + reused > total * (63 / 64))
+  }
   private updateRank() {
     this.hist.fit()
     this.repeated?.fit()
@@ -227,9 +242,14 @@ export class Shard {
         let t = 1 - s
         for (let i = 0; i < 5; i++) t *= t
         const g = (1 - t) * (1 - x)
-        const guard = (this.guard = g * g * g * g)
-        this.boost = 4 * (s * s * x + guard * (1 - guard) * (1 - s) * (1 - s))
-        const factor = this.repeated ? Math.fround(1 - guard) : 1 - guard
+        const guard = g * g * g * g
+        if (guard > 0.25 && this.packet(total)) {
+          this.guard = this.boost = 0
+        } else {
+          this.guard = guard
+          this.boost = 4 * (s * s * x + guard * (1 - guard) * (1 - s) * (1 - s))
+        }
+        const factor = this.repeated ? Math.fround(1 - this.guard) : 1 - this.guard
         for (let i = 0; i < 128; i++) {
           this.hist.value[i] *= factor
           if (this.repeated) this.repeated.value[i] *= factor

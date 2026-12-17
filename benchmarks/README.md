@@ -17,6 +17,8 @@ Open [the local site](http://127.0.0.1:8000/). The generator needs only the Pyth
 
 ## Run a small experiment
 
+For the repeated-batch check, run `go run benchmarks/cmd/batches/main.go` from the repository root. Each of five runs starts with 8,192 empty slots and reads 524,288 keys. The client scans a batch in order twice or three times before moving to disjoint keys. With 1,000 passes the trace ends while still cycling through the same 10,240 keys. The [saved samples](cmd/batches/results.csv) use independent random seeds. These synthetic streams are separate from the 40-trace ranking.
+
 ```sh
 python benchmarks/replay.py quick --output benchmarks/.work/zipf
 python benchmarks/site.py --run benchmarks/.work/zipf --out benchmarks/.work/preview
@@ -45,12 +47,24 @@ To refresh Hotter alone in the integer benchmarks, run `python benchmarks/replay
 | `speed` | Throughput and separate sampled latency passes with 1, 2, 4, 8 and 12 workers |
 | `memory` | Five retained heap measurements per size and implementation |
 | `all` | The original 1,984 hit ratios, speed and memory |
+| `all --hotter-only` | Standalone Hotter on all 40 traces at eight capacities, speed, latency and memory |
+
+To refresh only Hotter across both benchmark protocols, run these commands from the repository root. Use the pinned Otter fork checkout described in [the string benchmark instructions](otterbench/README.md) for the chart generator. No other cache is timed.
+
+```sh
+python benchmarks/replay.py all --hotter-only --jobs 4 --output benchmarks/.work/hotter-all
+python benchmarks/otterbench/run.py
+python benchmarks/otterbench/charts.py ../otter-bench-source
+python benchmarks/site.py --run benchmarks/.work/hotter-all --out benchmarks/.work/hotter-preview
+```
+
+The integer preview overlays the new Hotter rows on the saved comparisons. The string chart generator writes directly to `docs/otterbench/` and reads the other libraries' results from the pinned fork.
 
 Use `--traces` with `api` or `compare` to select IDs in [grid.json](grid.json). Full runs process billions of events. Allow several GB of RAM and disk space and substantial time. Use `--jobs 1` to limit parallel replays. Avoid background load when measuring timing. The input cache is in `benchmarks/.work/data`. SHA-256 checks cover decoded little-endian uint64 IDs. Upstream changes and unavailable sources fail the run rather than substituting another trace.
 
 ## Extend the hit-rate comparison
 
-The commands above cover the original 31 traces and eight series. The [comparison runner](comparison/README.md) adds five libraries to those 31 traces and runs all 13 series on [nine more streams](comparison/new.json). Together they give 4,160 points. The separate Fido reserve check stays outside the main tables.
+The original `all` suite covers 31 traces and eight series. The [comparison runner](comparison/README.md) adds five libraries to those 31 traces and runs all 13 series on [nine more streams](comparison/new.json). Together they give 4,160 points. The separate Fido reserve check stays outside the main tables.
 
 After the comparison run, use `python benchmarks/site.py --run ../results/hotter-comparison --out benchmarks/.work/extended` from the repository root. To update just the hit-rate snapshot, copy `otter.csv` and `extra.csv` from the preview's data folder into `docs/data/` and rebuild the site.
 

@@ -11,18 +11,25 @@ type curve[T float32 | float64] struct{ ends, hits, partial, value [nBins]T }
 type history = curve[float64]
 type splitHistory [2]curve[float32]
 
-func (h *splitHistory) refresh(window, capacity int, saturated float64) (float64, float64) {
-	h[0].fit()
-	h[1].fit()
+func (h *splitHistory) refresh(window, capacity int, saturated float64, warm bool) (float64, float64) {
+	end := max(h[0].fit(), h[1].fit())
 	// The two curves rank entries separately but share admission protection.
 	var hits [nBins]float64
-	for i := 1; i < nBins; i++ {
+	for i := 1; i < end; i++ {
 		hits[i] = float64(h[0].hits[i]) + float64(h[1].hits[i])
 	}
-	guard, boost := protection(&hits, window, capacity, saturated)
-	for i := range h {
-		for j := range h[i].value {
-			h[i].value[j] *= float32(1 - guard)
+	guard, boost, total := protection(hits[:end], window, capacity, saturated)
+	// Reconsider the decision on every refresh.
+	if guard > .25 && h.packet(capacity, warm, total) {
+		return 0, 0
+	}
+	// Bins after end are already zero. A rounded scale of one is a no-op.
+	if scale := float32(1 - guard); scale != 1 {
+		for i := range h {
+			v := h[i].value[:end]
+			for j := range v {
+				v[j] *= scale
+			}
 		}
 	}
 	return guard, boost
@@ -33,7 +40,7 @@ func (h *curve[T]) smoothRank(window, capacity int, saturated float64) (float64,
 	for i, n := range h.hits {
 		hits[i] = float64(n)
 	}
-	guard, boost := protection(&hits, window, capacity, saturated)
+	guard, boost, _ := protection(hits[:], window, capacity, saturated)
 	for i := range h.value {
 		h.value[i] *= T(1 - guard)
 	}
@@ -43,8 +50,8 @@ func (h *curve[T]) smoothRank(window, capacity int, saturated float64) (float64,
 // The existing age histogram is already decayed. S is the chance that
 // two draws outside the window coincide in the same long-interval bin.
 // X is the share of hits that found a saturated resident counter.
-func protection(hits *[nBins]float64, window, capacity int, saturated float64) (guard, boost float64) {
-	var mass, pairs, total float64
+func protection(hits []float64, window, capacity int, saturated float64) (guard, boost, total float64) {
+	var mass, pairs float64
 	start, end := bin(window), bin(capacity/4)
 	for i, n := range hits {
 		total += n
@@ -65,7 +72,7 @@ func protection(hits *[nBins]float64, window, capacity int, saturated float64) (
 	guard = g * g * g * g
 	// Let old entries lose rank faster under saturation or uncertain protection.
 	boost = 4 * (s*s*x + guard*(1-guard)*(1-s)*(1-s))
-	return guard, boost
+	return guard, boost, total
 }
 
 // Count pairs of hits in the same long-interval bin. Ignore the first
@@ -119,7 +126,8 @@ func (h *curve[T]) finish(age int, hit bool) {
 // The upper hull of cumulative (time, hits) computed right to left.
 // Once a pool is dominated by its right neighbor, merge them.
 // The first slope for each starting age is its best forward hit/time ratio.
-func (h *curve[T]) fit() {
+// Return the exclusive upper bound of the fitted bins.
+func (h *curve[T]) fit() int {
 	var stack [nBins]pool
 	top := 0
 	longer := 0.0
@@ -127,9 +135,10 @@ func (h *curve[T]) fit() {
 	// merges with this tail, so it cannot affect earlier bins.
 	b := nBins - 1
 	for b > 0 && h.ends[b] == 0 && h.hits[b] == 0 && h.partial[b] == 0 {
-		h.value[b] = 0
 		b--
 	}
+	end := b + 1
+	clear(h.value[end:])
 	for ; b >= 1; b-- {
 		width := float64(binWidth(b))
 		p := pool{float64(h.hits[b]), (longer+1)*width + float64(h.partial[b])}
@@ -146,4 +155,28 @@ func (h *curve[T]) fit() {
 		top++
 		h.value[b] = T(p.hits / p.time)
 	}
+	return end
+}
+
+func (h *splitHistory) packet(capacity int, warm bool, total float64) bool {
+	// Narrow band on cold start. Once the shard has observed three
+	// capacities, allow a wider spread and longer series of repeats.
+	lo, hi := bin(capacity/4)+1, bin(capacity)
+	fraction := .25
+	if warm {
+		lo, hi = bin(capacity/8), bin(capacity*3/2)
+		fraction = 1.0 / 16
+	}
+	var first, reused float64
+	for i := lo; i <= hi; i++ {
+		first += float64(h[0].hits[i])
+		reused += float64(h[1].hits[i])
+	}
+	if first <= float64(capacity)/32 {
+		return false
+	}
+	if !warm && total <= max(8, float64(capacity)/16) {
+		return false
+	}
+	return first > total*.8 || first > total*fraction && first+reused > total*(63.0/64)
 }

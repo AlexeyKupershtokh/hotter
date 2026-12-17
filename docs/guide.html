@@ -123,7 +123,15 @@ Rank = (1 − G) Iᵍ(a) + (F − d) / (8C + (q + B) a)</pre>
 <p>Both groups share two signals for admission. <i>S</i> measures how often two intervals drawn from beyond the FIFO window fall into the same long-interval bin. <i>X</i> is the fraction of all hits that found the resident frequency counter already at 15. A high <i>X</i> suggests a small set of very frequent keys. Hotter then relaxes protection so other keys can compete.</p>
 <pre>G = ((1 − (1 − S)³²) (1 − X))⁴
 B = 4 (S² X + G (1 − G) (1 − S)²)</pre>
-<p>Protection <i>G</i> varies continuously from zero to one. The extra age penalty <i>B</i> makes old evidence lose influence faster. Both values are computed once per history update. Scoring a sample only needs the stored values.</p>
+<p>The base protection <i>G</i> ranges from zero to one. The extra age penalty <i>B</i> makes old evidence lose influence faster. Both values are computed once per history update. Scoring a sample only needs the stored values.</p>
+<h3 id="batches">When batches repeat</h3>
+<p>Suppose a client reads a batch twice, then switches to entirely new keys. Keeping the previous batch after its second pass would crowd out the next one. The default policy (M+) uses the existing two histories to spot this pattern. When the test below succeeds, it sets G and B to zero for this update. The two return curves keep their full weight and the FIFO penalty falls to 0.5. The next update evaluates the workload again.</p>
+<p>With 8,192 slots, the median hit rate was 49.53% for two passes over each batch of 6,144 keys. Increasing the batch to 10,240 keys reduced it to 32.89%. These <a href="https://github.com/AlexeyKupershtokh/hotter/blob/main/benchmarks/cmd/batches/results.csv">five runs per workload</a> are separate from the 40-trace ranking.</p>
+<details><summary>Exact batch test</summary>
+<p>Check only when the base G exceeds 0.25. Let T be the decayed hit mass across both groups and all bins. In the selected inclusive band, let A count hits in the new group and R count hits in the reused group. Use the partition's model clock and capacity C. Round fractional ages down before computing their bin.</p>
+<pre>Through 3C events    bin(C/4) + 1 … bin(C)     f = 1/4
+After 3C events      bin(C/8) … bin(3C/2)      f = 1/16</pre>
+<p>Require A &gt; C/32. Through 3C events also require T &gt; max(8, C/16). The batch test then succeeds if A &gt; 0.8T, or if both A &gt; fT and A + R &gt; 63T/64. The test uses decayed histogram counts and needs no extra per-key state.</p></details>
 <details><summary>Computing the concentration from the histogram</summary>
 <p>Let Hᵢ be the sum of decayed hit counts from both groups in bin i, w the bin of the window size and l the bin of floor(C/4). Let M be the sum of Hᵢ over i &gt; w. Then S is the sum of Hᵢ² over i &gt; max(w, l), divided by max(1, M²). This gives zero when there is no evidence of long intervals. The saturated-hit count decays at the same rate as the histogram.</p></details></section>
 <section class="prose"><h2>Memory and cost</h2>

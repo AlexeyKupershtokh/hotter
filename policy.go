@@ -1,6 +1,7 @@
 package hotter
 
 import (
+	"encoding/binary"
 	"math/bits"
 	"math/rand/v2"
 	"sync"
@@ -122,7 +123,7 @@ func (s *shard[K, V]) observe(h uint64, i int) uint32 {
 		s.nextRefresh += uint64(s.refresh)
 		if s.split != nil {
 			s.saturated *= .875
-			s.guard, s.boost = s.split.refresh(s.window, len(s.entries), s.saturated)
+			s.guard, s.boost = s.split.refresh(s.window, len(s.entries), s.saturated, s.now > uint64(3*len(s.entries)))
 		} else {
 			s.hist.fit()
 			if s.adaptive {
@@ -141,8 +142,15 @@ func (s *shard[K, V]) observe(h uint64, i int) uint32 {
 	if s.now == s.nextDecay {
 		s.nextDecay += uint64(s.period)
 		clear(s.cmsFull)
-		for i, b := range s.sketch {
-			s.sketch[i] = (b >> 1) & 0x55
+		// Halve 32 two-bit counters at a time without crossing lanes.
+		b := s.sketch
+		for len(b) >= 8 {
+			x := binary.LittleEndian.Uint64(b)
+			binary.LittleEndian.PutUint64(b, (x>>1)&0x5555555555555555)
+			b = b[8:]
+		}
+		for i, x := range b {
+			b[i] = (x >> 1) & 0x55
 		}
 	}
 	// Between decays counters only increase. Once all four reach 3,
@@ -159,27 +167,37 @@ func (s *shard[K, V]) observe(h uint64, i int) uint32 {
 
 func sketchCounter(sketch []byte, j int) byte { return (sketch[j>>2] >> ((j & 3) * 2)) & 3 }
 
-// Read all probes before writing. Recheck each minimum on update because
-// multiple probes can point to the same counter.
+// Write the value computed from the original minimum. Repeated
+// positions are idempotent, including when several probes share a byte.
+func writeCounter(sketch []byte, j int, v byte) {
+	b := &sketch[j>>2]
+	shift := (j & 3) * 2
+	*b = (*b &^ (3 << shift)) | v<<shift
+}
+
 func (s *shard[K, V]) updateSketch(h uint64) uint32 {
 	const step = 0x9e3779b97f4a7c15
-	n := len(s.sketch) * 4
-	pos := [4]int{index(h, n), index(h*step, n), index(h*step*step, n), index(h*step*step*step, n)}
-	m := min(
-		sketchCounter(s.sketch, pos[0]), sketchCounter(s.sketch, pos[1]),
-		sketchCounter(s.sketch, pos[2]), sketchCounter(s.sketch, pos[3]),
-	)
-	if m < 3 {
-		for _, j := range pos {
-			b := &s.sketch[j>>2]
-			shift := (j & 3) * 2
-			if (*b>>shift)&3 == m {
-				*b += 1 << shift
-			}
-		}
-		m++
+	b := s.sketch
+	n := len(b) * 4
+	i0, i1, i2, i3 := index(h, n), index(h*step, n), index(h*step*step, n), index(h*step*step*step, n)
+	a, c, d, e := sketchCounter(b, i0), sketchCounter(b, i1), sketchCounter(b, i2), sketchCounter(b, i3)
+	m := min(a, c, d, e)
+	if m == 3 {
+		return maxSketchEstimate
 	}
-	return 2*uint32(m) - 1
+	if a == m {
+		writeCounter(b, i0, m+1)
+	}
+	if c == m {
+		writeCounter(b, i1, m+1)
+	}
+	if d == m {
+		writeCounter(b, i2, m+1)
+	}
+	if e == m {
+		writeCounter(b, i3, m+1)
+	}
+	return 2*uint32(m) + 1
 }
 
 func (s *shard[K, V]) find(k K, h uint64) int {
@@ -311,6 +329,27 @@ func (s *shard[K, V]) victim() int {
 	}
 	best := s.score(result, d)
 	if best <= 0 {
+		return result
+	}
+	// The split policy always uses the compact request clock. Keep the
+	// same RNG order, tie handling and floating-point operations as score.
+	if curves := s.split; curves != nil {
+		now, period, ageWeight := uint32(s.now), float64(s.period), s.q+s.boost
+		for block := range 4 {
+			j := s.window + s.rng.IntN(c-s.window)
+			for range min(4, 15-4*block) {
+				e := &s.entries[j]
+				a := int(now-e.last) + 1
+				v := float64(curves[e.class()].value[bin(a)]) + float64(e.count())/(period+ageWeight*float64(a))
+				if v < best {
+					best, result = v, j
+				}
+				j++
+				if j == c {
+					j = s.window
+				}
+			}
+		}
 		return result
 	}
 	// Sample four blocks, 4+4+4+3 positions in the main region.
