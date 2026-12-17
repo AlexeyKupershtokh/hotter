@@ -122,7 +122,7 @@ def page(key, body, script=""):
     result = f'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{title}</title><style>{(base / "base.css").read_text(encoding="utf-8")}</style></head>
-<body><main><div class="top"><a class="brand" href="index.html">{flame}Hotter Cache</a>{nav}<a href="{repo}">GitHub ↗</a></div>
+<body><main><div class="top"><a class="brand" href="index.html">{flame}<span>Hotter</span> Cache</a>{nav}<a href="{repo}">GitHub ↗</a></div>
 {notice}{body}
 <footer>Hotter · Apache-2.0 &nbsp; / &nbsp; <a href="measurements.html#versions">Library versions</a> &nbsp; / &nbsp; <a href="{repo}/tree/main/benchmarks">Reproduce the measurements</a> &nbsp; / &nbsp; <a href="https://github.com/maypok86/otter">Inspired by Otter</a></footer>
 </main>''' + (script or "</body></html>")

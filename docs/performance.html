@@ -8,7 +8,7 @@ main{width:min(1120px,96%);margin:18px auto 50px}
 .top,header,.buttons,nav,.line,.legend,.foot,.tools,.more{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .top,header,.line,.more,.tools{justify-content:space-between}
 .top{border-bottom:1px solid var(--rule);padding-bottom:10px;font-size:13px}
-.brand{font-weight:770;color:var(--accent);letter-spacing:.07em;margin-right:auto}
+.brand{font-weight:770;margin-right:auto}
 a{color:var(--accent);text-underline-offset:3px}
 h1{font-size:clamp(23px,3vw,34px);letter-spacing:-.035em;margin:15px 0 2px}
 p,.small,small,.count{color:var(--muted)}
@@ -73,11 +73,11 @@ footer{padding:8px 0}
 @media print{.top,header,nav,.tools,.lower,footer{display:none}body{background:white}article{border:none;break-inside:avoid;break-after:page;margin:0}article:last-child{break-after:auto}.legend button{font-size:12px}.plot text{font-size:12px}}
 
 .top{gap:12px 18px;font-size:14px;padding-block:10px 15px}
-.top a.brand{font-size:21px;letter-spacing:-.7px;text-decoration:none}
-.top a:not(.brand){color:var(--ink);text-decoration:none}
+.top a{color:var(--ink);text-decoration:none}
 .top a:hover,.top a.active{text-decoration:underline;text-underline-offset:5px;color:var(--accent)}
+.top a.brand{font-size:21px;letter-spacing:-.7px;color:var(--ink)}
 .brand svg{width:21px;height:24px;vertical-align:-4px;margin-right:6px}
-.hero h1 svg{width:.83em;height:.92em;vertical-align:-.055em;margin-left:.15em}
+.hero h1 svg{width:.83em;height:.92em;vertical-align:-.055em;margin-right:.15em}
 .tools{flex-wrap:wrap}
 .intro{max-width:780px;margin:12px 0 20px;font-size:16px}
 .hero{display:grid;grid-template-columns:1fr 36%;gap:4%;align-items:center;margin:24px 0 20px}
@@ -91,7 +91,7 @@ footer{padding:8px 0}
 @media(max-width:500px){.sim-preview{display:flex;align-items:center}.sim-preview img{width:48%}.sim-preview>span{flex:1;gap:8px;font-size:13px}}
 @media(max-width:365px){.hero .strap{display:none}.hero h1{margin-top:0}.hero .intro{font-size:14px}.hero-links{gap:4px 8px;font-size:13px}.top:has(+ .hero){font-size:12px}}
 .hero h1{font-size:clamp(34px,6vw,65px);line-height:1.04;letter-spacing:-.05em;max-width:900px}
-.hero h1 span{color:var(--accent)}
+.brand span,.hero h1 span{color:var(--accent)}
 .strap{font:600 12px ui-monospace,monospace;text-transform:uppercase;letter-spacing:1px;color:var(--accent)}
 .split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
 .panel,.prose{background:white;border:1px solid var(--rule);padding:clamp(14px,3vw,30px);border-radius:14px;margin-bottom:18px;min-width:0}
@@ -129,7 +129,7 @@ pre{background:#1d2b37;color:#f9f9f7;padding:18px;border-radius:10px;overflow:au
 <path fill="#d94b1c" d="M19 1c2 12-9 14-9 24-2-2-4-5-4-8C-5 33 7 45 20 45c12 0 21-10 17-24-1-4-4-8-7-10 1 5 0 8-2 9C29 12 25 5 19 1Z"/>
 <path fill="#ff982b" d="M20 44C9 44 6 33 14 24c0 4 1 6 3 7-1-7 6-10 6-16 12 14 11 29-3 29Z"/>
 <path fill="#ffe39a" d="M20 44c-6 0-7-6-2-11l1 3c3-2 4-5 4-7 5 8 3 15-3 15Z"/>
-</svg>Hotter Cache</a><a class="" href="index.html">Overview</a><a class="" href="guide.html">How it works</a><a class="" href="otter.html">Otter traces</a><a class="" href="extra.html">More traces</a><a class="active" href="performance.html">Speed & memory</a><a class="" href="measurements.html">All runs</a><a href="https://github.com/AlexeyKupershtokh/hotter">GitHub ↗</a></div>
+</svg><span>Hotter</span> Cache</a><a class="" href="index.html">Overview</a><a class="" href="guide.html">How it works</a><a class="" href="otter.html">Otter traces</a><a class="" href="extra.html">More traces</a><a class="active" href="performance.html">Speed & memory</a><a class="" href="measurements.html">All runs</a><a href="https://github.com/AlexeyKupershtokh/hotter">GitHub ↗</a></div>
 <style>
 .perf{--hot:#d24b14;--cold:#496abd}
 .perf .intro{max-width:85ch;margin-bottom:14px}
