@@ -125,13 +125,17 @@ def table(head, body, *, heat=None):
     def cell(i, j, value):
         if heat is None or (i, j) not in heat:
             return f"<td>{value}</td>"
-        level = heat[i, j]
-        if level == 1:
-            value = f"<strong>{value}</strong>"
-        return f'<td class="heat" style="--level:{float(level):.6f}">{value}</td>'
+        rank, level, gap = heat[i, j]
+        shade = "heat cool" if level > .5 else "heat"
+        return (
+            f'<td class="{shade}" data-rank="{rank}" '
+            f'title="{head[j]} · Rank {rank} · Gap {percent(gap):.6f} pp" '
+            f'style="--level:{float(level):.6f}">{value}</td>'
+        )
 
+    table_class = ' class="heatmap"' if heat is not None else ""
     return (
-        '<div class="scroll"><table><thead><tr>'
+        f'<div class="scroll"><table{table_class}><thead><tr>'
         + "".join(f"<th>{x}</th>" for x in head)
         + "</tr></thead><tbody>"
         + "".join(
@@ -468,7 +472,9 @@ def comparison_table(datasets, policies, *, show_gaps):
         rates = {p: hit_fraction(traces, p, grid, obs) for p in series}
         gaps = {p: rates["optimal"] - rates[p] for p in policies if p != "optimal"}
         levels = row_heat(gaps)
-        cells.update({(i, j): levels[p] for j, p in enumerate(policies, 1) if p in levels})
+        for j, p in enumerate(policies, 1):
+            if p in levels:
+                cells[i, j] = (*levels[p], gaps[p])
         if show_gaps:
             body.append([title, *(f"{percent(gaps[p]):.3f}" for p in policies)])
         else:
@@ -476,8 +482,8 @@ def comparison_table(datasets, policies, *, show_gaps):
     head = ["Traces" if show_gaps else "Trace", *(labels.get(p, p) for p in policies)]
     direction = "Lower gaps are better." if show_gaps else "Higher hit rates are better."
     legend = (
-        '<div class="heat-key"><span>Worst</span><i aria-hidden="true"></i><strong>Best</strong>'
-        f'<span>Each row has its own scale. {direction}</span></div>'
+        '<div class="heat-key"><span>Worst</span><i aria-hidden="true"></i><span>Best</span>'
+        f'<span>Per row · 70% rank, 30% relative position between extremes. {direction}</span></div>'
     )
     return legend + table(head, body, heat=cells)
 

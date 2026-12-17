@@ -78,8 +78,18 @@ def hit_rate(traces, policy, grid, counts):
 
 
 def row_heat(gaps):
-    """Scale exact gaps within one row, from 0 (worst) to 1 (best)."""
+    """Return competition rank and a row-local score from 0 (worst) to 1 (best)."""
     best, worst = min(gaps.values()), max(gaps.values())
     if best == worst:
-        return dict.fromkeys(gaps, Fraction(1, 2))
-    return {p: (worst - gap) / (worst - best) for p, gap in gaps.items()}
+        return dict.fromkeys(gaps, (1, Fraction(1, 2)))
+
+    # Use the midpoint of tied ranks for color. Keep the distance component
+    # so equal changes in rank need not imply equal changes in performance.
+    result = {}
+    for policy, gap in gaps.items():
+        better = sum(other < gap for other in gaps.values())
+        worse = sum(other > gap for other in gaps.values())
+        rank_score = (1 + Fraction(worse - better, len(gaps) - 1)) / 2
+        distance_score = (worst - gap) / (worst - best)
+        result[policy] = (better + 1, (7 * rank_score + 3 * distance_score) / 10)
+    return result
