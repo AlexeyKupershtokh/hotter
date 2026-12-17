@@ -9,7 +9,9 @@ from pathlib import Path
 from statistics import median
 
 from otterbench.view import report as otter_report
-from comparison.weights import FAMILIES, WEIGHT, hit_rate, validate_families
+from comparison.weights import (
+    FAMILIES, WEIGHT, gap_leaders, hit_fraction, hit_rate, percent, validate_families,
+)
 
 base = Path(__file__).resolve().parent
 repo = "https://github.com/AlexeyKupershtokh/hotter"
@@ -119,12 +121,19 @@ def page(key, body, script=""):
     (out / (key + ".html")).write_text(result, encoding="utf-8", newline="\n")
 
 
-def table(head, body):
+def table(head, body, *, highlighted=()):
+    def cell(i, j, value):
+        attr = ' class="win"' if (i, j) in highlighted else ""
+        return f"<td{attr}>{value}</td>"
+
     return (
         '<div class="scroll"><table><thead><tr>'
         + "".join(f"<th>{x}</th>" for x in head)
         + "</tr></thead><tbody>"
-        + "".join("<tr>" + "".join(f"<td>{x}</td>" for x in row) + "</tr>" for row in body)
+        + "".join(
+            "<tr>" + "".join(cell(i, j, x) for j, x in enumerate(row)) + "</tr>"
+            for i, row in enumerate(body)
+        )
         + "</tbody></table></div>"
     )
 
@@ -448,6 +457,22 @@ def trace_link(t):
     return f'<a href="{link}.html#{t}">{names[t]}</a>'
 
 
+def comparison_table(datasets, policies, *, show_gaps):
+    # Both tables compare exact gaps, even when displaying rounded hit rates.
+    body, cells = [], set()
+    for i, (title, traces) in enumerate(datasets):
+        rates = {p: hit_fraction(traces, p, grid, obs) for p in series}
+        gaps = {p: rates["optimal"] - rates[p] for p in policies if p != "optimal"}
+        leaders = gap_leaders(gaps)
+        cells.update((i, j) for j, p in enumerate(policies, 1) if p in leaders)
+        if show_gaps:
+            body.append([title, *(f"{percent(gaps[p]):.3f}" for p in policies)])
+        else:
+            body.append([title, *(f"{percent(rates[p]):.3f}%" for p in policies)])
+    head = ["Traces" if show_gaps else "Trace", *(labels.get(p, p) for p in policies)]
+    return table(head, body, highlighted=cells)
+
+
 def optimal_tables():
     traces = main + more
     rates = {p: mean_hit_rate(traces, p) for p in series}
@@ -470,16 +495,8 @@ def optimal_tables():
         + [["Optimal", f"{mean_hit_rate(original, 'optimal'):.3f}%", f"{mean_hit_rate(additional, 'optimal'):.3f}%", f"{rates['optimal']:.3f}%", "0.000"]],
     )
 
-    def gap_row(title, group):
-        bound = mean_hit_rate(group, "optimal")
-        return [title, *(f"{bound - mean_hit_rate(group, p):.3f}" for p in policies)]
-
-    breakdown = table(
-        ["Traces", *(labels.get(p, p) for p in policies)],
-        [gap_row(name, ts) for name, ts in groups]
-        + [gap_row(trace_link(t), [t]) for t in traces],
-    )
-    return overall, breakdown
+    datasets = groups + [(trace_link(t), [t]) for t in traces]
+    return overall, comparison_table(datasets, policies, show_gaps=True)
 
 
 family_table = table(
@@ -497,9 +514,8 @@ page(
 <section class="prose"><h2>Public API results</h2>"""
     + summaryTable
     + "<br>"
-    + table(["Trace", *(labels.get(p, p) for p in series)], [
-        [trace_link(t), *(f"{mean_hit_rate([t], p):.3f}%" for p in series)] for t in main + more
-    ])
+    + """<p>Highlighted algorithms have the smallest <a href="index.html#trace-gaps">gap to Optimal</a> on that trace or a gap less than 1% above the minimum. Optimal is the reference. If the minimum is zero, only exact matches qualify.</p>"""
+    + comparison_table([(trace_link(t), [t]) for t in main + more], series, show_gaps=False)
     + """<p><a href="data/otter.csv">Otter grid</a> · <a href="data/extra.csv">Extra datasets</a></p></section>
 <section class="prose" id="weights"><h2>Trace weights</h2>
 <p>We group traces by source and workload. Each family has a total weight of 1, divided equally among its traces. Each trace averages its eight capacities. For any subset, we keep the weights below and divide by their sum within the subset.</p>

@@ -46,20 +46,38 @@ def validate_families(grid):
         raise ValueError("Each family must be nonempty and each trace assigned once")
 
 
-def weighted_percent(traces, fraction):
+def weighted_fraction(traces, fraction):
     """Average per-trace fractions, keeping the global trace weights in subsets."""
     numerator = denominator = Fraction()
     for t in traces:
         numerator += WEIGHT[t] * fraction(t)
         denominator += WEIGHT[t]
-    rate = 100 * numerator / denominator
+    return numerator / denominator
+
+
+def percent(fraction):
+    rate = 100 * fraction
     return Decimal(rate.numerator) / Decimal(rate.denominator)
 
 
-def hit_rate(traces, policy, grid, counts):
+def weighted_percent(traces, fraction):
+    return percent(weighted_fraction(traces, fraction))
+
+
+def hit_fraction(traces, policy, grid, counts):
     def trace_rate(t):
         caps = grid[t]["caps"]
         hits = sum(counts[t, c, policy] for c in caps)
         return Fraction(hits, len(caps) * grid[t]["requests"])
 
-    return weighted_percent(traces, trace_rate)
+    return weighted_fraction(traces, trace_rate)
+
+
+def hit_rate(traces, policy, grid, counts):
+    return percent(hit_fraction(traces, policy, grid, counts))
+
+
+def gap_leaders(gaps):
+    """Include exact ties and gaps strictly less than 1% above the minimum."""
+    best = min(gaps.values())
+    return {p for p, gap in gaps.items() if gap == best or 100 * (gap - best) < best}
