@@ -79,7 +79,16 @@ footer{padding:8px 0}
 .brand:before{content:'◒';margin-right:7px}
 .tools{flex-wrap:wrap}
 .intro{max-width:780px;margin:12px 0 20px;font-size:16px}
-.hero{margin:24px 0 20px}
+.hero{display:grid;grid-template-columns:1fr 36%;gap:4%;align-items:center;margin:24px 0 20px}
+.hero-links{display:flex;flex-wrap:wrap;gap:5px 18px}
+.sim-preview{display:block;border-radius:12px;overflow:hidden;background:#111923;color:white;text-decoration:none;box-shadow:0 3px 12px #1326391c}
+.sim-preview img{display:block;width:100%;height:auto}
+.sim-preview>span{display:flex;align-items:center;justify-content:space-between;padding:6px 14px 8px;font-weight:600;font-size:14px}
+.sim-preview>span span{font-size:18px;color:#ff986a}
+.sim-preview:hover,.sim-preview:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+@media(max-width:760px){.hero{grid-template-columns:1fr;gap:16px}.sim-preview{width:min(100%,440px);justify-self:center}}
+@media(max-width:500px){.sim-preview{display:flex;align-items:center}.sim-preview img{width:48%}.sim-preview>span{flex:1;gap:8px;font-size:13px}}
+@media(max-width:365px){.hero .strap{display:none}.hero h1{margin-top:0}.hero .intro{font-size:14px}.hero-links{gap:4px 8px;font-size:13px}.top:has(+ .hero){font-size:12px}}
 .hero h1{font-size:clamp(34px,6vw,65px);line-height:1.04;letter-spacing:-.05em;max-width:900px}
 .hero h1 span{color:var(--accent)}
 .strap{font:600 12px ui-monospace,monospace;text-transform:uppercase;letter-spacing:1px;color:var(--accent)}
@@ -116,10 +125,18 @@ pre{background:#1d2b37;color:#f9f9f7;padding:18px;border-radius:10px;overflow:au
 @media print{.comparison .scroll{max-height:none;overflow:visible}.comparison .heatmap{font-size:9px}}
 </style></head>
 <body><main><div class="top"><a class="brand" href="index.html">Hotter Cache</a><a class="active" href="index.html">Overview</a><a class="" href="guide.html">How it works</a><a class="" href="otter.html">Otter traces</a><a class="" href="extra.html">More traces</a><a class="" href="performance.html">Speed & memory</a><a class="" href="measurements.html">All runs</a><a href="https://github.com/AlexeyKupershtokh/hotter">GitHub ↗</a></div>
-<div class="hero"><div class="strap">An in-memory cache for Go</div>
-<h1>Hotter <span>Cache</span></h1>
+<div class="hero"><div><div class="strap">An in-memory cache for Go</div>
+<h1>Hotter <span>Cache</span><svg aria-hidden="true" width=".83em" height=".92em" viewBox="0 0 40 46" style="vertical-align:-.055em;margin-left:.15em">
+<path fill="#d94b1c" d="M19 1c2 12-9 14-9 24-2-2-4-5-4-8C-5 33 7 45 20 45c12 0 21-10 17-24-1-4-4-8-7-10 1 5 0 8-2 9C29 12 25 5 19 1Z"/>
+<path fill="#ff982b" d="M20 44C9 44 6 33 14 24c0 4 1 6 3 7-1-7 6-10 6-16 12 14 11 29-3 29Z"/>
+<path fill="#ffe39a" d="M20 44c-6 0-7-6-2-11l1 3c3-2 4-5 4-7 5 8 3 15-3 15Z"/>
+</svg></h1>
 <p class="intro">A bounded, concurrent cache with compact storage and adaptive eviction. Inspired by the brilliant <a href="https://github.com/maypok86/otter">Otter</a> library by Alexey Mayshev and contributors.</p>
-<a href="#get-started">Get started</a> &nbsp; · &nbsp; <a href="guide.html">How Hotter works</a> &nbsp; · &nbsp; <a href="measurements.html#versions">Library versions</a></div>
+<div class="hero-links"><a href="#get-started">Get started</a><a href="guide.html">How Hotter works</a><a href="measurements.html#versions">Library versions</a></div></div>
+<a class="sim-preview" href="simulator.html?lang=en">
+<img src="simulator-preview.png" width="1440" height="905" alt="Hotter simulator showing a hit in partition P2, its frequency counters and reuse histories">
+<span>Open interactive simulator <span aria-hidden="true">→</span></span>
+</a></div>
 <section class="prose comparison" id="optimal-gap">
 <h2 id="trace-rates"><span id="trace-gaps">Hit rate across 40 traces</span></h2>
 <p>Each trace averages eight capacities. The first row gives each of the <a href="measurements.html#weights">25 workload families</a> equal weight. Optimal is the offline upper bound.</p>

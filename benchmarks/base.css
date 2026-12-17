@@ -77,7 +77,16 @@ footer{padding:8px 0}
 .brand:before{content:'◒';margin-right:7px}
 .tools{flex-wrap:wrap}
 .intro{max-width:780px;margin:12px 0 20px;font-size:16px}
-.hero{margin:24px 0 20px}
+.hero{display:grid;grid-template-columns:1fr 36%;gap:4%;align-items:center;margin:24px 0 20px}
+.hero-links{display:flex;flex-wrap:wrap;gap:5px 18px}
+.sim-preview{display:block;border-radius:12px;overflow:hidden;background:#111923;color:white;text-decoration:none;box-shadow:0 3px 12px #1326391c}
+.sim-preview img{display:block;width:100%;height:auto}
+.sim-preview>span{display:flex;align-items:center;justify-content:space-between;padding:6px 14px 8px;font-weight:600;font-size:14px}
+.sim-preview>span span{font-size:18px;color:#ff986a}
+.sim-preview:hover,.sim-preview:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+@media(max-width:760px){.hero{grid-template-columns:1fr;gap:16px}.sim-preview{width:min(100%,440px);justify-self:center}}
+@media(max-width:500px){.sim-preview{display:flex;align-items:center}.sim-preview img{width:48%}.sim-preview>span{flex:1;gap:8px;font-size:13px}}
+@media(max-width:365px){.hero .strap{display:none}.hero h1{margin-top:0}.hero .intro{font-size:14px}.hero-links{gap:4px 8px;font-size:13px}.top:has(+ .hero){font-size:12px}}
 .hero h1{font-size:clamp(34px,6vw,65px);line-height:1.04;letter-spacing:-.05em;max-width:900px}
 .hero h1 span{color:var(--accent)}
 .strap{font:600 12px ui-monospace,monospace;text-transform:uppercase;letter-spacing:1px;color:var(--accent)}

@@ -1,0 +1,177 @@
+<style>
+.perf{--hot:#d24b14;--cold:#496abd}
+.perf .intro{max-width:85ch;margin-bottom:14px}
+.perf .jump{display:flex;flex-wrap:wrap;gap:7px 18px;margin:12px 0 22px}
+.perf .panel{padding:clamp(14px,2.3vw,25px)}
+.perf .strap{margin:0 0 6px;font-size:11px;letter-spacing:.08em}
+.perf .panel p,.perf .prose p{font-size:15px;line-height:1.5}
+.perf .panel p:last-child{margin-bottom:0}
+.perf nav{justify-content:flex-start;gap:5px;margin:14px 0}
+.perf button{font-size:13px;padding:6px 10px;border-radius:7px}
+.perf button[aria-pressed=true]{background:var(--ink);color:white;border-color:var(--ink)}
+.perf .switch .switch nav{border-top:1px solid var(--rule);padding-top:14px}
+.perf [id]{scroll-margin-top:14px}
+.pair-key{display:flex;gap:13px;align-items:center;font-size:13px;color:var(--muted);margin:18px 0 6px}
+.pair-key span{margin-right:auto}
+.pair-key b{font-weight:600;color:var(--ink)}
+.pair-key b:before{content:"";display:inline-block;background:var(--series);width:9px;height:9px;border-radius:2px;margin-right:5px}
+.perf .hotter{--series:var(--hot)}
+.perf .otter{--series:var(--cold)}
+.pair{display:grid;grid-template-columns:minmax(94px,28%) 1fr;align-items:center;gap:8px;border-top:1px solid #e8edf2;padding:8px 0;font-size:14px}
+.pair a{color:inherit;text-decoration-color:#a4b2bf}
+.pair a:hover{color:var(--accent)}
+.meter{display:grid;grid-template-columns:minmax(0,1fr) 58px;align-items:center;gap:6px;text-align:right;font-size:13px;line-height:1.4}
+.meter>span{background:#f0f3f6;border-radius:3px}
+.meter .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.meter i{display:block;height:8px;background:var(--series,#94a8b8);border-radius:3px}
+.meter b{font-weight:600}
+.perf td:has(.meter){width:50%;min-width:160px}
+.perf td .meter i{height:11px}
+.perf .svg-link{font-size:14px}
+.perf .note{padding:12px 14px;border-left:3px solid var(--hot);background:#fdf6f1}
+.perf .section-title{text-align:left;font-weight:650;letter-spacing:-.03em;color:var(--ink);margin:12px 0}
+.perf .caption{font-size:15px;margin-bottom:16px}
+.perf .bench-label{font-weight:600;margin-right:4px}
+.perf .panel .small{font-size:13px;color:var(--muted)}
+@media(max-width:740px){
+ .perf button{padding:6px 8px}.perf .pair,.perf .pair-key{font-size:12px}
+ .perf .meter{grid-template-columns:1fr 52px;font-size:12px}
+ .perf .panel p{font-size:14px}.perf .panel .small{font-size:12px}
+ .perf .jump{font-size:14px}.perf .pair{grid-template-columns:84px 1fr}
+}
+</style>
+<div class="perf">
+<h1>Speed and memory</h1>
+<p class="intro">A trace request can include both a lookup and an insertion. The Otter suite counts each API call separately. Compare the caches within each chart. The scales adjust to the selected workload.</p>
+<div class="jump"><a href="#throughput">Throughput</a><a href="#controls">Why speeds differ</a><a href="#latency">Scaling &amp; latency</a><a href="#suite">All libraries</a><a href="#memory">Memory</a><a href="#method">Method &amp; data</a></div>
+
+<div class="split" id="throughput">
+<section class="panel">
+<div class="strap">Trace replay · uint64</div>
+<h2>Requests per second</h2>
+<p>Each request calls <code>GetIfPresent</code>. A miss also calls <code>Set</code>. Both calls count as one request.</p>
+<div class="small"><span class="bench-label">Workers</span> GOMAXPROCS matches the worker count.</div>
+{{REAL}}
+<p class="small">Median of four runs. The combined rate divides 4.5 million requests by total time across the five traces.</p>
+</section>
+<section class="panel">
+<div class="strap">Otter suite · strings</div>
+<h2>API calls per second</h2>
+<p>Each worker runs only lookups or only writes. A missed lookup stops there. Each call counts once.</p>
+<div class="small"><span class="bench-label">Reader share</span> Eight workers with GOMAXPROCS set to 8.</div>
+{{STRING}}
+<p class="note">The <strong>50% readers</strong> setting assigns four workers to reads and four to writes. The faster group completes more calls. <a href="#controls">See the measured split</a>.</p>
+<p class="small">Median of eight rounds. Select a workload for all libraries, ranges and read hit rates. <a href="#loading">Loading</a> uses a separate API.</p>
+</section>
+</div>
+
+<h2 class="section-title" id="controls">Why speeds differ</h2>
+<p class="caption">Separate checks with eight workers and five repetitions per setting. The charts above use the main benchmark runs.</p>
+<div class="split">
+<section class="panel">
+<div class="strap">Trace replay · uint64</div>
+<h2>What happens on a miss?</h2>
+<p>Both runs start with the same warm-up requests. One leaves misses unfilled. The other inserts the missing key, which can evict an entry and change later lookups.</p>
+{{READING}}
+<p>Across these five traces, most lookups miss. Otter leads on lookups alone. Hotter leads when requests include the work of filling the cache.</p>
+<p class="small">Median pooled throughput · same key sequences and capacities · <a href="otterbench/trace-check.csv">Raw samples</a></p>
+</section>
+<section class="panel">
+<div class="strap">Otter suite · strings</div>
+<h2>How much work is reading?</h2>
+{{MIXING}}
+<p>In the alternating test, each worker switches between reads and writes on every call. In the shuffled test, each block mixes 128 reads and 128 writes. Both yield about 50% reads. The order can also change which keys are present.</p>
+<p class="small">Median throughput and read share · <a href="otterbench/reader-mix.csv">Raw samples</a></p>
+</section>
+</div>
+
+<div class="split" id="latency">
+<section class="panel">
+<div class="strap">Trace replay · uint64</div>
+<h2>Throughput by worker count</h2>
+<p>Explore the five traces and three synthetic cases. The synthetic cases use 100,000 slots and are excluded from the combined rate.</p>
+{{TREND}}
+<p class="small">All hits draws from 75,000 preloaded keys. One hot key concentrates all requests on one key. All misses inserts a fresh key on every request.</p>
+</section>
+<section class="panel">
+<div class="strap">Trace replay · uint64</div>
+<h2>Latency by worker count</h2>
+<p>Lower is better. Each percentile pools samples from the same five real traces. Separate passes time one request out of every 16.</p>
+{{LATENCY}}
+<p class="small">Median of four pooled percentiles, in microseconds. A sampled miss includes the insertion. Latency measurements are excluded from throughput timings.</p>
+</section>
+</div>
+
+<section class="panel" id="suite">
+<div class="strap">Otter suite · strings</div>
+<h2>Throughput across libraries</h2>
+<p>Eight workers, eight rounds. Reader percentages describe workers. Min and max show the range in millions of calls per second. Read hits exclude writes.</p>
+{{SUITE}}
+<p class="small"><strong>hotter</strong> runs standalone Hotter. <strong>otter</strong> uses W-TinyLFU. <strong>otter-hotter</strong> runs a different eviction policy inside Otter. Each chart links to its original SVG.</p>
+</section>
+
+<h2 class="section-title" id="memory">Memory overhead</h2>
+<p class="caption">Both suites measure changes in live Go heap after garbage collection. Each uses a different denominator. Lower is better within each test.</p>
+<div class="split">
+<section class="panel">
+<div class="strap">Integer keys and values</div>
+<h2>Bytes per configured slot</h2>
+<p>Divide the heap increase by the capacity limit, including any empty slots. Each run processes ten times the capacity in requests.</p>
+{{INTHEAP}}
+<p class="small">Median of five runs per capacity. Includes preallocated storage. Peak memory and process RSS are outside this measurement.</p>
+</section>
+<section class="panel">
+<div class="strap">String keys and values</div>
+<h2>Bytes per retained entry</h2>
+<p>Divide the heap increase by the number of keys still present. Each preallocated 32-byte string is also its own value. Ten lookups follow every insertion.</p>
+{{STRHEAP}}
+<p class="small">One fresh process per sample. The baseline excludes string payloads. Only the reference caches have one-hour expiration enabled.</p>
+</section>
+</div>
+<section class="panel" id="retained">
+<div class="strap">Otter suite · strings</div>
+<h2>Retained entries across libraries</h2>
+<p>Select a capacity to inspect occupancy and total heap growth. The cost of expiration is included for every cache except standalone Hotter.</p>
+{{MEMORY}}
+</section>
+<section class="prose" id="method"><h2>Method and downloads</h2>
+<p>{{PLATFORM}} · <a href="measurements.html#versions">Library versions</a></p>
+<p><strong>Trace replay.</strong> Capacity is 5% of the distinct keys in each trace. Measurement starts halfway through, after replaying up to twice the capacity in warm-up requests. Each run covers one million requests each from P3, S3, P8 and DS1, plus half a million from Twitter 52. Workers claim blocks of 128 requests. Otter uses its default executor. The final cleanup is timed separately.</p>
+<p><a href="data/scaling.csv">Timings CSV</a> · <a href="data/pooled.csv">Latency CSV</a> · <a href="data/heap.csv">Heap CSV</a> · <a href="https://github.com/AlexeyKupershtokh/hotter/tree/main/benchmarks">Run the trace suite</a></p>
+<p><strong>Otter suite.</strong> Go’s parallel benchmark runs a repeating stream of precomputed strings. Hotter and the reference libraries ran separately. The key distributions match, but hash seeds, generated traces and scheduling can vary. The throughput tests have expiration disabled. The separate loading test calls <code>Get</code> with an immediate loader.</p>
+<p><a href="otterbench/throughput.csv">Throughput CSV</a> · <a href="otterbench/memory.csv">Memory CSV</a> · <a href="https://github.com/AlexeyKupershtokh/hotter/tree/main/benchmarks/otterbench">Run the Otter suite and inspect raw logs</a></p>
+</section>
+</div>
+<script>
+const benchmark = document.querySelector('.perf')
+function showChoice(panel) {
+  const group = panel.parentElement
+  for (const other of group.querySelectorAll(':scope > .option')) other.hidden = other !== panel
+  for (const button of group.querySelectorAll(':scope > nav button')) {
+    button.setAttribute('aria-pressed', String(button.getAttribute('aria-controls') === panel.id))
+  }
+}
+function selectOption(panel) {
+  const selected = panel.id.match(/^(readers|classic|zipf|uniform|large|scaling)-([0-4])$/)
+  if (!selected) return showChoice(panel)
+  for (const prefix of ['readers','classic','zipf','uniform','large','scaling']) {
+    showChoice(document.getElementById(prefix + '-' + selected[2]))
+  }
+}
+function openSection() {
+  let target = document.getElementById(location.hash.slice(1))
+  if (!target || !benchmark.contains(target)) return
+  for (let el = target; el !== benchmark; el = el.parentElement) {
+    if (el.classList.contains('option')) selectOption(el)
+  }
+  if (target.classList.contains('option')) target.closest('section').scrollIntoView()
+}
+benchmark.addEventListener('click', event => {
+  const button = event.target.closest('button[aria-controls]')
+  if (button) selectOption(document.getElementById(button.getAttribute('aria-controls')))
+  const link = event.target.closest('a[href^="#"]')
+  if (link && link.hash === location.hash) openSection()
+})
+window.addEventListener('hashchange', openSection)
+openSection()
+</script>

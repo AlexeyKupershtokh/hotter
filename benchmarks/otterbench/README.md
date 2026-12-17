@@ -1,6 +1,6 @@
 # Otter workload suite for standalone Hotter
 
-[Throughput charts](https://alexeykupershtokh.github.io/hotter/otterbench.html#classic) · [Memory charts](https://alexeykupershtokh.github.io/hotter/otterbench.html#memory) · [Raw Go benchmarks](throughput/results/throughput.txt) · [Raw memory samples](memory/results/memory.txt)
+[Throughput charts](https://alexeykupershtokh.github.io/hotter/performance.html#classic) · [Memory charts](https://alexeykupershtokh.github.io/hotter/performance.html#memory) · [Raw Go benchmarks](throughput/results/throughput.txt) · [Raw memory samples](memory/results/memory.txt)
 
 The [standalone adapter](client/hotter.go) selects the default Hotter policy with the requested maximum entry count and automatic sharding. The separate `otter-hotter` series uses Otter’s storage and concurrency with its own Hotter eviction policy. The other ten series have separate raw [throughput](throughput/results/references.txt) and [memory](memory/results/references.txt) logs.
 

@@ -6,7 +6,16 @@ Run commands from the repository root. The library has no third-party dependenci
 
 ## Otter throughput and memory suite
 
-[Run standalone Hotter or regenerate the comparison charts](otterbench/README.md). This suite uses string keys, Go parallel benchmarks and memory per retained entry. The commands below rebuild its page from saved SVG and CSV files.
+[Run standalone Hotter or regenerate the comparison charts](otterbench/README.md). This suite uses string keys, Go parallel benchmarks and memory per retained entry. The commands below rebuild the shared [Speed and memory page](https://alexeykupershtokh.github.io/hotter/performance.html) from saved measurements.
+
+### How to compare throughput
+
+The [shared page](https://alexeykupershtokh.github.io/hotter/performance.html) shows millions of requests/s for the integer replay and millions of API calls/s for the string suite. The integer replay counts a lookup and its insertion on a miss as a single request. In the string suite, a worker does one type of operation. Only the loading test fills misses on behalf of a reader. Compare each pair of bars on its own scale.
+
+The [protocol checks](https://alexeykupershtokh.github.io/hotter/performance.html#controls) are separate five-run snapshots at eight workers. The main runners leave these files unchanged.
+
+- [Trace check](../docs/otterbench/trace-check.csv) uses the five real inputs from the integer benchmark and the same 128-request blocks. Each pass begins with a fresh cache warmed by lookup and insertion on miss. During measurement, `read` only looks up keys and `fill` also inserts after misses. Each repetition pools 4.5 million requests over the sum of `ticks_ns` across the five traces. The chart takes the median of these five rates.
+- [Reader mix](../docs/otterbench/reader-mix.csv) uses the string benchmarks for Hotter and Otter. The `mix` test measures four readers and four writers. Actual read percentage is 100 times the sum of read hits and misses divided by the Go benchmark iteration count. The `balanced` test alternates reads and writes per worker. The `shuffled` test uses a repeating 65,536-operation pattern with 128 reads and 128 writes per shuffled block of 256. The final block can be partial. Read percentages and throughput use separate medians. Ordering, scheduling and random seeds also vary across runs.
 
 ## Rebuild the site from saved measurements
 
@@ -15,7 +24,7 @@ python benchmarks/site.py
 python -m http.server 8000 --directory docs --bind 127.0.0.1
 ```
 
-Open [the local site](http://127.0.0.1:8000/). The generator needs only the Python standard library. The six HTML files are self-contained and can also be opened directly. Commit regenerated files under `docs/` to update GitHub Pages. CI checks for a clean rebuild.
+Open [the local site](http://127.0.0.1:8000/). The generator needs only the Python standard library. The six main pages work offline. Keep the CSV and SVG downloads alongside them. The previous otterbench.html address forwards to performance.html. Commit regenerated files under `docs/` to update GitHub Pages. CI checks for a clean rebuild.
 
 ## Run a small experiment
 

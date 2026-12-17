@@ -1,7 +1,15 @@
-<div class="hero"><div class="strap">An in-memory cache for Go</div>
-<h1>Hotter <span>Cache</span></h1>
+<div class="hero"><div><div class="strap">An in-memory cache for Go</div>
+<h1>Hotter <span>Cache</span><svg aria-hidden="true" width=".83em" height=".92em" viewBox="0 0 40 46" style="vertical-align:-.055em;margin-left:.15em">
+<path fill="#d94b1c" d="M19 1c2 12-9 14-9 24-2-2-4-5-4-8C-5 33 7 45 20 45c12 0 21-10 17-24-1-4-4-8-7-10 1 5 0 8-2 9C29 12 25 5 19 1Z"/>
+<path fill="#ff982b" d="M20 44C9 44 6 33 14 24c0 4 1 6 3 7-1-7 6-10 6-16 12 14 11 29-3 29Z"/>
+<path fill="#ffe39a" d="M20 44c-6 0-7-6-2-11l1 3c3-2 4-5 4-7 5 8 3 15-3 15Z"/>
+</svg></h1>
 <p class="intro">A bounded, concurrent cache with compact storage and adaptive eviction. Inspired by the brilliant <a href="https://github.com/maypok86/otter">Otter</a> library by Alexey Mayshev and contributors.</p>
-<a href="#get-started">Get started</a> &nbsp; · &nbsp; <a href="guide.html">How Hotter works</a> &nbsp; · &nbsp; <a href="measurements.html#versions">Library versions</a></div>
+<div class="hero-links"><a href="#get-started">Get started</a><a href="guide.html">How Hotter works</a><a href="measurements.html#versions">Library versions</a></div></div>
+<a class="sim-preview" href="simulator.html?lang=en">
+<img src="simulator-preview.png" width="1440" height="905" alt="Hotter simulator showing a hit in partition P2, its frequency counters and reuse histories">
+<span>Open interactive simulator <span aria-hidden="true">→</span></span>
+</a></div>
 <section class="prose comparison" id="optimal-gap">
 <h2 id="trace-rates"><span id="trace-gaps">Hit rate across 40 traces</span></h2>
 <p>Each trace averages eight capacities. The first row gives each of the <a href="measurements.html#weights">FAMILY_COUNT workload families</a> equal weight. Optimal is the offline upper bound.</p>

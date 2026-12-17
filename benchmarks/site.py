@@ -7,9 +7,9 @@ import math
 import re
 from collections import defaultdict
 from pathlib import Path
-from statistics import median
+from shutil import copyfile
 
-from otterbench.view import report as otter_report
+from performance import report as performance_report
 from comparison.weights import (
     FAMILIES, WEIGHT, hit_fraction, hit_rate, percent, row_heat, validate_families,
 )
@@ -32,6 +32,9 @@ data = out / "data"
 data.mkdir(exist_ok=True)
 changes = {}
 (out / ".nojekyll").touch()
+if out != source.parent:
+    for asset in ("simulator-preview.png", "simulator.html"):
+        copyfile(source.parent / asset, out / asset)
 grid = json.loads((base / "grid.json").read_text())
 
 
@@ -53,7 +56,6 @@ def load_csv(path):
         return list(csv.DictReader(file))
 
 
-lines = {"Otter": "#5470c6", "Hotter": "#df4f16"}
 extended = args.run and (args.run / "original.csv").is_file()
 if extended and not (args.run / "extra.csv").is_file():
     cli.error("the comparison run also needs extra.csv")
@@ -87,7 +89,7 @@ for f, count in [("scaling.csv", 640), ("pooled.csv", 40), ("heap.csv", 30)]:
     if (
         len(records) != count
         or len(keys) != count
-        or set(r["policy"] for r in records) != set(lines)
+        or {r["policy"] for r in records} != {"Otter", "Hotter"}
     ):
         raise ValueError(f"Incomplete performance results in {f}")
     if data != source:
@@ -379,78 +381,15 @@ for r in rows("pooled.csv"):
         rates[q, r["policy"], int(r["workers"])].append(int(r[q + "_ns"]) / 1000)
 for r in rows("heap.csv"):
     rates["heap", r["policy"], int(r["capacity"])].append(int(r["heap_delta"]) / int(r["capacity"]))
-workers = [1, 2, 4, 8, 12]
-caps = [10000, 100000, 500000]
+page("performance", performance_report(out, table, rates, bool(changes)))
 
-
-def graph(t, title, xs=workers):
-    vals = {p: [median(rates[t, p, i]) for i in xs] for p in lines}
-    upper = max(map(max, vals.values()))
-    tick = next(
-        (
-            i
-            for i in [0.05, 0.1, 0.25, 0.5, 1, 1.5, 2, 4, 5, 10, 20, 25, 30, 40, 50, 100]
-            if i * 5 >= upper
-        ),
-        math.ceil(upper / 5),
-    )
-    xx = lambda j: 52 + 360 * j / (len(xs) - 1)
-    yy = lambda v: 199 - 35 * v / tick
-    svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 456 265" role="img" aria-label="{title}" font-family="system-ui,sans-serif" font-size="13" fill="#404650"><title>{title}</title>'
-    for i in range(6):
-        y = yy(i * tick)
-        svg += f'<path d="M43 {y}H433" stroke="#dce4ef"/><text x="36" y="{y + 4}" text-anchor="end">{i * tick:g}</text>'
-    for i, w in enumerate(xs):
-        svg += f'<text x="{xx(i)}" y="221" text-anchor="middle">{w:,}</text>'
-    for j, (p, color) in enumerate(lines.items()):
-        pts = " ".join(f"{xx(i)},{yy(v):.2f}" for i, v in enumerate(vals[p]))
-        svg += f'<polyline points="{pts}" stroke="{color}" stroke-width="2.4" fill="none"/>'
-        name = p
-        for i, v in enumerate(vals[p]):
-            svg += f'<circle cx="{xx(i)}" cy="{yy(v):.2f}" r="{5 - 0.65 * j}" stroke="{color}" fill="white" stroke-width="1.7"><title>{name} · {xs[i]:,} · {v:.3f}</title></circle>'
-        svg += f'<rect x="{128 + j * 109}" y="243" width="17" height="9" fill="{color}"/><text x="{150 + j * 109}" y="252">{name}</text>'
-    cols = ["Slots" if t == "heap" else "Workers", "Otter", "Hotter"]
-    points = [[f"{i:,}"] + [f"{median(rates[t, p, i]):.3f}" for p in lines] for i in xs]
-    return (
-        f'<section class="panel"><h2>{title}</h2><p>By {"capacity" if t == "heap" else "worker count"} · median</p>'
-        + svg
-        + "</svg><details><summary>Exact values</summary>"
-        + table(cols, points)
-        + "</details></section>"
-    )
-
-
-figures = [
-    graph("total", "Throughput · M requests/s"),
-    graph("p99", "p99 latency · µs"),
-    graph("heap", "Live heap · bytes/slot", caps),
-    graph("p50", "p50 latency · µs"),
-    graph("p95", "p95 latency · µs"),
-    graph("p999", "p99.9 latency · µs"),
-]
-for t, label in zip(
-    ["hits", "same", "misses", "p3", "s3", "p8", "ds1", "twitter"],
-    ["All hits", "One hot key", "All misses", "P3", "S3", "P8", "DS1", "Twitter 52"],
-):
-    figures.append(graph(t, label + " · M requests/s"))
-platform = "Windows amd64 · Ryzen 5 5600 · Go 1.27.5."
-if changes:
-    platform = "Local replay. The machine and Go version may differ from the published results."
-page(
-    "performance",
-    f"""<h1>Speed and memory</h1>
-<p><a href="otterbench.html">Otter benchmark suite · throughput by read/write mix and memory per retained entry →</a></p>
-<p class="intro">{platform} Hotter uses two return curves, 32 two-bit counters per slot and <a href="guide.html">per-key read sampling</a>. Otter uses its default executor here.</p>
-<div class="split">"""
-    + "".join(figures[:6])
-    + """</div>
-<section class="prose"><h2>Reading the measurements</h2>
-<p>Hotter and Otter ran separately on the same machine, with four repetitions at each worker count. Each pass covers a million requests each from P3, S3, P8 and DS1, and half a million from Twitter 52. We start halfway through each trace with a warm-up of up to twice the capacity. Capacity is 5% of distinct keys. Throughput divides total requests by total elapsed time. Latencies come from separate passes sampling one request per 16. The median of each pooled percentile is shown above.</p>
-<p>The heap chart measures the median of five differences in Go HeapAlloc after GC using uint64 keys and values. It includes the preallocated slots. It does not measure process RSS or peak memory. Larger objects change the result. Partitions allow independent updates, but a very hot key concentrates lock contention. Check the all-hit cases below before extrapolating from mixed traffic.</p>
-<p><a href="data/scaling.csv">Raw timings</a> · <a href="data/pooled.csv">Latency passes</a> · <a href="data/heap.csv">Heap samples</a></p></section>
-<h1>Individual workloads</h1><p class="intro">The three synthetic workloads use a capacity of 100,000. They are excluded from the five-trace aggregate.</p><div class="split">"""
-    + "".join(figures[6:])
-    + "</div>",
+# Keep old links and their selected workload on the unified page.
+(out / "otterbench.html").write_text(
+    """<!doctype html><html lang="en"><meta charset="utf-8">
+<title>Hotter Cache · Speed and memory</title>
+<script>location.replace("performance.html" + location.search + (location.hash || "#classic"))</script>
+<a href="performance.html#classic">Continue to the Otter suite on Speed and memory</a></html>
+""", encoding="utf-8", newline="\n",
 )
 
 
@@ -565,6 +504,4 @@ page(
     )),
 )
 page("guide", (base / "guide.html").read_text(encoding="utf-8"))
-links["otterbench"] = "Otter benchmark suite"
-page("otterbench", otter_report(out, table))
 print("Verified", len(obs), "measurements across", len(grid), "traces. Site:", out)
