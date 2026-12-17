@@ -74,7 +74,8 @@ footer{padding:8px 0}
 .top a.brand{font-size:21px;letter-spacing:-.7px;text-decoration:none}
 .top a:not(.brand){color:var(--ink);text-decoration:none}
 .top a:hover,.top a.active{text-decoration:underline;text-underline-offset:5px;color:var(--accent)}
-.brand:before{content:'◒';margin-right:7px}
+.brand svg{width:21px;height:24px;vertical-align:-4px;margin-right:6px}
+.hero h1 svg{width:.83em;height:.92em;vertical-align:-.055em;margin-left:.15em}
 .tools{flex-wrap:wrap}
 .intro{max-width:780px;margin:12px 0 20px;font-size:16px}
 .hero{display:grid;grid-template-columns:1fr 36%;gap:4%;align-items:center;margin:24px 0 20px}
