@@ -103,7 +103,7 @@ visits, ok := c.GetIfPresent("visits")</pre>
 <section class="panel"><h2>40 traces, eight capacities each</h2>
 <p>The overall hit rate gives each of the 25 workload families equal weight. Each trace averages eight cold starts, one per capacity.</p>
 <div class="scroll"><table><thead><tr><th>Traces</th><th>Otter</th><th>Hotter</th></tr></thead><tbody><tr><td>Otter grid (9)</td><td>47.358%</td><td>48.511%</td></tr><tr><td>Earlier extras (22)</td><td>38.451%</td><td>40.702%</td></tr><tr><td>New (9)</td><td>39.494%</td><td>41.681%</td></tr><tr><td>All 40</td><td>41.496%</td><td>43.384%</td></tr></tbody></table></div>
-<p>The default policy (M+) uses <a href="simulator.html?view=history">two reuse histories</a> to recognize <a href="guide.html#batches">repeated batches</a>. Mixed includes Corda and LOOP, which also appear separately.</p>
+<p>Hotter uses <a href="simulator.html?view=history">two reuse histories</a> to recognize <a href="guide.html#batches">repeated batches</a>. Mixed includes Corda and LOOP, which also appear separately.</p>
 <p><a href="otter.html">9 Otter workloads →</a></p><p><a href="extra.html">31 additional workloads →</a></p>
 <a href="measurements.html">All series and raw CSV →</a></section></div>
 <section class="prose" id="optimal-gap">
