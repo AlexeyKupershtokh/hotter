@@ -77,7 +77,9 @@ def hit_rate(traces, policy, grid, counts):
     return percent(hit_fraction(traces, policy, grid, counts))
 
 
-def gap_leaders(gaps):
-    """Include exact ties and gaps strictly less than 1% above the minimum."""
-    best = min(gaps.values())
-    return {p for p, gap in gaps.items() if gap == best or 100 * (gap - best) < best}
+def row_heat(gaps):
+    """Scale exact gaps within one row, from 0 (worst) to 1 (best)."""
+    best, worst = min(gaps.values()), max(gaps.values())
+    if best == worst:
+        return dict.fromkeys(gaps, Fraction(1, 2))
+    return {p: (worst - gap) / (worst - best) for p, gap in gaps.items()}

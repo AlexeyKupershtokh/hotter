@@ -10,7 +10,7 @@ from statistics import median
 
 from otterbench.view import report as otter_report
 from comparison.weights import (
-    FAMILIES, WEIGHT, gap_leaders, hit_fraction, hit_rate, percent, validate_families,
+    FAMILIES, WEIGHT, hit_fraction, hit_rate, percent, row_heat, validate_families,
 )
 
 base = Path(__file__).resolve().parent
@@ -121,10 +121,14 @@ def page(key, body, script=""):
     (out / (key + ".html")).write_text(result, encoding="utf-8", newline="\n")
 
 
-def table(head, body, *, highlighted=()):
+def table(head, body, *, heat=None):
     def cell(i, j, value):
-        attr = ' class="win"' if (i, j) in highlighted else ""
-        return f"<td{attr}>{value}</td>"
+        if heat is None or (i, j) not in heat:
+            return f"<td>{value}</td>"
+        level = heat[i, j]
+        if level == 1:
+            value = f"<strong>{value}</strong>"
+        return f'<td class="heat" style="--level:{float(level):.6f}">{value}</td>'
 
     return (
         '<div class="scroll"><table><thead><tr>'
@@ -459,18 +463,23 @@ def trace_link(t):
 
 def comparison_table(datasets, policies, *, show_gaps):
     # Both tables compare exact gaps, even when displaying rounded hit rates.
-    body, cells = [], set()
+    body, cells = [], {}
     for i, (title, traces) in enumerate(datasets):
         rates = {p: hit_fraction(traces, p, grid, obs) for p in series}
         gaps = {p: rates["optimal"] - rates[p] for p in policies if p != "optimal"}
-        leaders = gap_leaders(gaps)
-        cells.update((i, j) for j, p in enumerate(policies, 1) if p in leaders)
+        levels = row_heat(gaps)
+        cells.update({(i, j): levels[p] for j, p in enumerate(policies, 1) if p in levels})
         if show_gaps:
             body.append([title, *(f"{percent(gaps[p]):.3f}" for p in policies)])
         else:
             body.append([title, *(f"{percent(rates[p]):.3f}%" for p in policies)])
     head = ["Traces" if show_gaps else "Trace", *(labels.get(p, p) for p in policies)]
-    return table(head, body, highlighted=cells)
+    direction = "Lower gaps are better." if show_gaps else "Higher hit rates are better."
+    legend = (
+        '<div class="heat-key"><span>Worst</span><i aria-hidden="true"></i><strong>Best</strong>'
+        f'<span>Each row has its own scale. {direction}</span></div>'
+    )
+    return legend + table(head, body, heat=cells)
 
 
 def optimal_tables():
@@ -514,7 +523,7 @@ page(
 <section class="prose"><h2>Public API results</h2>"""
     + summaryTable
     + "<br>"
-    + """<p>Highlighted algorithms have the smallest <a href="index.html#trace-gaps">gap to Optimal</a> on that trace or a gap less than 1% above the minimum. Optimal is the reference. If the minimum is zero, only exact matches qualify.</p>"""
+    + """<p id="trace-rates">Colors compare the 12 online algorithms on each trace. Optimal is the unshaded reference. See the same results as <a href="index.html#trace-gaps">gaps to Optimal</a>.</p>"""
     + comparison_table([(trace_link(t), [t]) for t in main + more], series, show_gaps=False)
     + """<p><a href="data/otter.csv">Otter grid</a> · <a href="data/extra.csv">Extra datasets</a></p></section>
 <section class="prose" id="weights"><h2>Trace weights</h2>
