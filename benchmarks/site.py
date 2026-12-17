@@ -4,6 +4,7 @@ import argparse
 import csv
 import json
 import math
+import re
 from collections import defaultdict
 from pathlib import Path
 from statistics import median
@@ -57,7 +58,7 @@ extended = args.run and (args.run / "original.csv").is_file()
 if extended and not (args.run / "extra.csv").is_file():
     cli.error("the comparison run also needs extra.csv")
 if args.run and not extended and not any(
-    (args.run / f).is_file() for f in ("hotter.csv", "baseline.csv", "scaling.csv", "heap.csv")
+    (args.run / f).is_file() for f in ("hotter.csv", "baseline.csv", "references.csv", "scaling.csv", "heap.csv")
 ):
     cli.error("no replay results found in --run")
 if args.run and (args.run / "scaling.csv").exists() != (args.run / "pooled.csv").exists():
@@ -73,11 +74,12 @@ for f, count in [("scaling.csv", 640), ("pooled.csv", 40), ("heap.csv", 30)]:
 
     if args.run and (args.run / f).exists():
         fresh = load_csv(args.run / f)
-        if {r["policy"] for r in fresh} == {"Hotter"}:
+        measured = {r["policy"] for r in fresh}
+        if measured in ({"Hotter"}, {"Otter"}):
             saved = rows(f)
             updated = {cell(r): r for r in fresh}
-            if len(updated) != len(fresh) or updated.keys() != {cell(r) for r in saved if r["policy"] == "Hotter"}:
-                raise ValueError(f"Incomplete Hotter results in {f}")
+            if len(updated) != len(fresh) or updated.keys() != {cell(r) for r in saved if r["policy"] in measured}:
+                raise ValueError(f"Incomplete {next(iter(measured))} results in {f}")
             fresh = [updated.get(cell(r), r) for r in saved]
         changes[f] = fresh
     records = rows(f)
@@ -117,7 +119,7 @@ def page(key, body, script=""):
 <title>{title}</title><style>{(base / "base.css").read_text(encoding="utf-8")}</style></head>
 <body><main><div class="top"><a class="brand" href="index.html">Hotter Cache</a>{nav}<a href="{repo}">GitHub ↗</a></div>
 {notice}{body}
-<footer>Hotter · Apache-2.0 &nbsp; / &nbsp; <a href="{repo}/tree/main/benchmarks">Reproduce the measurements</a> &nbsp; / &nbsp; <a href="https://github.com/maypok86/otter">Inspired by Otter</a></footer>
+<footer>Hotter · Apache-2.0 &nbsp; / &nbsp; <a href="measurements.html#versions">Library versions</a> &nbsp; / &nbsp; <a href="{repo}/tree/main/benchmarks">Reproduce the measurements</a> &nbsp; / &nbsp; <a href="https://github.com/maypok86/otter">Inspired by Otter</a></footer>
 </main>''' + (script or "</body></html>")
     (out / (key + ".html")).write_text(result, encoding="utf-8", newline="\n")
 
@@ -195,8 +197,8 @@ grid.update(additional)
 validate_families(grid)
 groups = [
     ("Otter grid (9)", main),
-    ("Earlier extras (22)", more),
-    ("New (9)", list(additional)),
+    ("Additional traces (22)", more),
+    ("Extended grid (9)", list(additional)),
     ("All 40", list(grid)),
 ]
 more = more + list(additional)
@@ -261,6 +263,11 @@ if extended:
             raise ValueError(f"Incomplete comparison in {f}")
         obs.update(batch)
 if args.run:
+    if (args.run / "references.csv").exists():
+        batch = observations(load_csv(args.run / "references.csv"))
+        if batch.keys() != {k for k in obs if k[2] not in ("Hotter", "optimal")}:
+            raise ValueError("Incomplete reference cache replay")
+        obs.update(batch)
     for f in ["hotter.csv", "baseline.csv"]:
         if (args.run / f).exists():
             obs.update(observations(load_csv(args.run / f)))
@@ -438,26 +445,12 @@ page(
     + "".join(figures[:6])
     + """</div>
 <section class="prose"><h2>Reading the measurements</h2>
-<p>Four repetitions at each worker count. Each pass covers a million requests each from P3, S3, P8 and DS1, and half a million from Twitter 52. We start halfway through each trace with a warm-up of up to twice the capacity. Capacity is 5% of distinct keys. Throughput divides total requests by total elapsed time. Latencies come from separate passes sampling one request per 16. The median of each pooled percentile is shown above.</p>
+<p>Hotter and Otter ran separately on the same machine, with four repetitions at each worker count. Each pass covers a million requests each from P3, S3, P8 and DS1, and half a million from Twitter 52. We start halfway through each trace with a warm-up of up to twice the capacity. Capacity is 5% of distinct keys. Throughput divides total requests by total elapsed time. Latencies come from separate passes sampling one request per 16. The median of each pooled percentile is shown above.</p>
 <p>The heap chart measures the median of five differences in Go HeapAlloc after GC using uint64 keys and values. It includes the preallocated slots. It does not measure process RSS or peak memory. Larger objects change the result. Partitions allow independent updates, but a very hot key concentrates lock contention. Check the all-hit cases below before extrapolating from mixed traffic.</p>
 <p><a href="data/scaling.csv">Raw timings</a> · <a href="data/pooled.csv">Latency passes</a> · <a href="data/heap.csv">Heap samples</a></p></section>
 <h1>Individual workloads</h1><p class="intro">The three synthetic workloads use a capacity of 100,000. They are excluded from the five-trace aggregate.</p><div class="split">"""
     + "".join(figures[6:])
     + "</div>",
-)
-
-
-def mean_hit_rate(traces, policy):
-    return hit_rate(traces, policy, grid, obs)
-
-
-def summary(ts):
-    return [f"{mean_hit_rate(ts, p):.3f}%" for p in ("otter", "Hotter")]
-
-
-columns = ["Traces", "Otter", "Hotter"]
-summaryTable = table(
-    columns, [[text, *summary(ts)] for text, ts in groups]
 )
 
 
@@ -489,30 +482,44 @@ def comparison_table(datasets, policies, *, show_gaps):
     return legend + table(head, body, heat=cells)
 
 
-def optimal_tables():
-    traces = main + more
-    rates = {p: mean_hit_rate(traces, p) for p in series}
-    policies = sorted((p for p in series if p != "optimal"), key=rates.get, reverse=True)
+traces = main + more
+policies = sorted(
+    (p for p in series if p != "optimal"),
+    key=lambda p: hit_rate(traces, p, grid, obs),
+    reverse=True,
+)
+trace_rows = [(trace_link(t), [t]) for t in traces]
 
-    # Every policy uses the same grid, so subtracting unrounded means gives
-    # the mean of the paired differences, regardless of trace length.
-    overall = table(
-        ["Algorithm", "Original 31", "New 9", "Weighted hit rate", "Gap (pp)"],
-        [
-            [
-                labels.get(p, p),
-                f"{mean_hit_rate(original, p):.3f}%",
-                f"{mean_hit_rate(additional, p):.3f}%",
-                f"{rates[p]:.3f}%",
-                f"<strong>{rates['optimal'] - rates[p]:.3f}</strong>",
-            ]
-            for p in policies
-        ]
-        + [["Optimal", f"{mean_hit_rate(original, 'optimal'):.3f}%", f"{mean_hit_rate(additional, 'optimal'):.3f}%", f"{rates['optimal']:.3f}%", "0.000"]],
-    )
 
-    datasets = groups + [(trace_link(t), [t]) for t in traces]
-    return overall, comparison_table(datasets, policies, show_gaps=True)
+def library_versions():
+    # Use the same module versions as the replay and the string benchmark runner.
+    versions = {}
+    for suite in ("comparison", "lab"):
+        module = (base / suite / "go.mod").read_text(encoding="utf-8")
+        for path, version in re.findall(r"^\s*(github\.com/\S+)\s+(v\S+)", module, re.M):
+            if versions.setdefault(path, version) != version:
+                raise ValueError(f"Conflicting benchmark versions for {path}")
+
+    def library(name, path, usage, build=None):
+        url = "https://github.com/" + "/".join(path.split("/")[:2])
+        return [f'<a href="{url}">{name}</a>', build or versions["github.com/" + path], usage]
+
+    return table(["Cache library", "Version or branch", "Benchmark series"], [
+        library("Hotter", "AlexeyKupershtokh/hotter", "Hotter", "main · 2026-12-17"),
+        library("Otter", "maypok86/otter", "Otter · hit rate and integer tests", "main · 2026-12-02"),
+        library("Otter fork", "AlexeyKupershtokh/otter", "otter, otter-hotter · string tests", "feat/hotter-eviction · 2026-12-15"),
+        library("CCache", "karlseguin/ccache/v3", "ccache"),
+        library("Evict", "floatdrop/evict", "Evict/TinyLFU, Evict/S3-FIFO, SIEVE"),
+        library("Fido", "codeGROOVE-dev/fido", "Fido"),
+        library("FreeLRU", "elastic/go-freelru", "freelru"),
+        library("HashiCorp ARC", "hashicorp/golang-lru/arc/v2", "ARC"),
+        library("HashiCorp LRU", "hashicorp/golang-lru/v2", "LRU, 2Q, golang-lru"),
+        library("Phuslu LRU", "phuslu/lru", "phuslu"),
+        library("Ristretto", "dgraph-io/ristretto/v2", "Ristretto"),
+        library("Sturdyc", "viccon/sturdyc", "Sturdyc"),
+        library("Theine", "Yiling-J/theine-go", "Theine"),
+        library("TTLCache", "jellydator/ttlcache/v3", "ttlcache"),
+    ])
 
 
 family_table = table(
@@ -527,11 +534,12 @@ family_table = table(
 page(
     "measurements",
     """<h1>Measurements</h1><p class="intro">Each workload family has equal weight in the overall hit rate. Hit ratios use the public libraries on the same input at the requested capacities. One cold run per point. Small differences may change across runs.</p>
-<section class="prose"><h2>Public API results</h2>"""
-    + summaryTable
-    + "<br>"
-    + """<p id="trace-rates">Colors compare the 12 online algorithms on each trace. Optimal is the unshaded reference. See the same results as <a href="index.html#trace-gaps">gaps to Optimal</a>.</p>"""
-    + comparison_table([(trace_link(t), [t]) for t in main + more], series, show_gaps=False)
+<section class="prose" id="versions"><h2>Library versions</h2>
+<p>Tagged releases use their Go module versions. Branch builds show the source date. Optimal is the offline Bélády algorithm with bypass.</p>"""
+    + library_versions()
+    + """</section><section class="prose" id="trace-gaps"><h2>Gap to Optimal</h2>
+<p id="trace-rates">Each value is the offline optimum minus the measured hit rate in percentage points. Compare <a href="index.html#trace-rates">hit rates by trace</a>.</p>"""
+    + comparison_table(groups + trace_rows, policies, show_gaps=True)
     + """<p><a href="data/otter.csv">Otter grid</a> · <a href="data/extra.csv">Extra datasets</a></p></section>
 <section class="prose" id="weights"><h2>Trace weights</h2>
 <p>We group traces by source and workload. Each family has a total weight of 1, divided equally among its traces. Each trace averages its eight capacities. For any subset, we keep the weights below and divide by their sum within the subset.</p>
@@ -539,22 +547,22 @@ page(
     + family_table
     + """</section>
 <section class="prose"><h2>Protocol and provenance</h2><p>We call GetIfPresent and insert on a miss. Hotter uses the public API with two reuse histories, 32 two-bit sketch counters per slot and per-key read sampling. Otter uses the original simulator adapter with a synchronous executor, adaptive W-TinyLFU and initial capacity equal to the limit. The benchmark counts requests, ignoring object size and future-use hints. Only Optimal looks ahead. It can skip an insertion if every cached key will be needed sooner.</p>
-<p><a href="https://github.com/floatdrop/evict/tree/v0.5.0">Evict v0.5.0</a> provides Evict/TinyLFU, Evict/S3-FIFO and SIEVE. <a href="https://github.com/floatdrop/evict/blob/v0.5.0/s3fifo/s3fifo.go">Evict/S3-FIFO</a> uses the standard 10% small queue target within each shard. It remembers fingerprints of evicted keys. A match guides the next insertion and counts as a miss. Evict/TinyLFU combines adaptive window sizing and TinyLFU admission with FIFO queues that give frequently accessed entries additional chances. The other two are <a href="https://github.com/codeGROOVE-dev/fido/tree/v1.11.0">Fido v1.11.0</a> and <a href="https://github.com/hashicorp/golang-lru/tree/v2.0.7">HashiCorp 2Q v2.0.7</a>. All five use default settings apart from capacity.</p>
+<p><a href="https://github.com/floatdrop/evict/tree/v0.5.0">Evict</a> provides Evict/TinyLFU, Evict/S3-FIFO and SIEVE. <a href="https://github.com/floatdrop/evict/blob/v0.5.0/s3fifo/s3fifo.go">Evict/S3-FIFO</a> uses the standard 10% small queue target within each shard. It remembers fingerprints of evicted keys. A match guides the next insertion and counts as a miss. Evict/TinyLFU combines adaptive window sizing and TinyLFU admission with FIFO queues that give frequently accessed entries additional chances. The other two are <a href="https://github.com/codeGROOVE-dev/fido/tree/v1.11.0">Fido</a> and <a href="https://github.com/hashicorp/golang-lru/tree/v2.0.7">HashiCorp 2Q</a>. All five use default settings apart from capacity.</p>
 <p>Fido can still serve up to max(8, floor(capacity / 768)) entries from its <a href="https://github.com/codeGROOVE-dev/fido/blob/v1.11.0/s3fifo.go#L429-L432">pending eviction buffer</a>. This matters most at small capacities. The <a href="https://github.com/AlexeyKupershtokh/hotter/tree/main/benchmarks/comparison">comparison runner</a> includes a separate check that counts this buffer against the limit.</p>
-<p>Each series uses the same keys in the same order. Randomized hashes and sampling can change admission decisions. Capacity labels follow Otter’s equally spaced categories.</p>
+<p>Each series uses the same keys in the same order. Each point is a single observation. Randomized hashes, sampling and scheduling can change results. The reference replay used eight concurrent processes. See the <a href="https://github.com/AlexeyKupershtokh/hotter/tree/main/benchmarks/comparison#reproduce">repeat runs on GLI and Mixed</a> for examples.</p>
+<p>Capacity labels follow Otter’s equally spaced categories.</p>
 <p>Inputs come from <a href="https://github.com/maypok86/otter/tree/d280b153f762a84d38d6de9976dfbb33632eb008/benchmarks/simulator">Otter</a>, <a href="https://github.com/1a1a11a/libCacheSim/tree/9fb64effd98517b3939f64b1da806be0ade518fa/data">libCacheSim</a> and <a href="https://github.com/cacheMon/cache_dataset">CacheMon</a> (CC BY 4.0). The runner decodes object IDs and truncates selected streams to their first million requests. The traces remain with their providers.</p>
 <h2>Download the measurements</h2><p><a href="data/otter.csv">Original capacities</a> · <a href="data/extra.csv">Additional workloads</a> · <a href="data/scaling.csv">Timings</a> · <a href="data/pooled.csv">Latency passes</a> · <a href="data/heap.csv">Heap samples</a></p>
 <p>Build every chart from the five CSV files with <code>python benchmarks/site.py</code>. See the <a href="https://github.com/AlexeyKupershtokh/hotter/tree/main/benchmarks">replay instructions</a> to run the benchmarks again.</p></section>""",
 )
-gap_table, trace_gaps = optimal_tables()
 page(
     "index",
     (base / "index.html")
     .read_text(encoding="utf-8")
     .replace("FAMILY_COUNT", str(len(FAMILIES)))
-    .replace("SUMMARY_TABLE", summaryTable)
-    .replace("GAP_TABLE", gap_table)
-    .replace("TRACE_GAPS", trace_gaps),
+    .replace("HIT_RATES", comparison_table(
+        [("All 40", traces)] + trace_rows, policies + ["optimal"], show_gaps=False
+    )),
 )
 page("guide", (base / "guide.html").read_text(encoding="utf-8"))
 links["otterbench"] = "Otter benchmark suite"

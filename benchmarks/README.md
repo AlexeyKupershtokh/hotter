@@ -2,6 +2,8 @@
 
 Run commands from the repository root. The library has no third-party dependencies. Benchmark code and its dependencies live in separate modules. Use Python 3.11+ and 64-bit Go. The simulator module needs Go 1.26+ and Git. The original measurements used Windows amd64 and Go 1.27.5.
 
+[Cache library versions](https://alexeykupershtokh.github.io/hotter/measurements.html#versions) · [Hit rates by trace](https://alexeykupershtokh.github.io/hotter/#trace-rates)
+
 ## Otter throughput and memory suite
 
 [Run standalone Hotter or regenerate the comparison charts](otterbench/README.md). This suite uses string keys, Go parallel benchmarks and memory per retained entry. The commands below rebuild its page from saved SVG and CSV files.
@@ -48,6 +50,7 @@ To refresh Hotter alone in the integer benchmarks, run `python benchmarks/replay
 | `memory` | Five retained heap measurements per size and implementation |
 | `all` | The original 1,984 hit ratios, speed and memory |
 | `all --hotter-only` | Standalone Hotter on all 40 traces at eight capacities, speed, latency and memory |
+| `all --otter-only` | Otter speed, latency and memory on integer keys |
 
 To refresh only Hotter across both benchmark protocols, run these commands from the repository root. Use the pinned Otter fork checkout described in [the string benchmark instructions](otterbench/README.md) for the chart generator. No other cache is timed.
 
@@ -58,7 +61,22 @@ python benchmarks/otterbench/charts.py ../otter-bench-source
 python benchmarks/site.py --run benchmarks/.work/hotter-all --out benchmarks/.work/hotter-preview
 ```
 
-The integer preview overlays the new Hotter rows on the saved comparisons. The string chart generator writes directly to `docs/otterbench/` and reads the other libraries' results from the pinned fork.
+The integer preview overlays the new Hotter rows on the saved comparisons. The string chart generator writes directly to `docs/otterbench/` using the saved logs for both groups.
+
+### Refresh the other caches
+
+Use a new output directory. Run the commands in order so trace replays and timed runs do not compete for CPU. The hit-rate runner uses the versions in [comparison/go.mod](comparison/go.mod). The timing and memory suites use [lab/go.mod](lab/go.mod). The [Otter fork](otterbench/README.md) provides the string benchmarks and both Otter variants.
+
+```sh
+python benchmarks/comparison/build.py
+python benchmarks/replay.py all --otter-only --output benchmarks/.work/references
+RESULTS=benchmarks/.work/references JOBS=8 python benchmarks/comparison/run.py references reserve
+python benchmarks/otterbench/run.py --references ../otter-bench-source
+python benchmarks/otterbench/charts.py ../otter-bench-source
+python benchmarks/site.py --run benchmarks/.work/references --out benchmarks/.work/reference-site
+```
+
+The preview replaces 3,520 hit rates (11 online policies × 40 traces × 8 capacities), Otter timings and heap measurements. It preserves standalone Hotter and offline Optimal. The 320 Fido reserve checks stay in `reserve.csv` outside the ranking. To refresh the published data, copy the five CSVs from the preview's `data/` into `docs/data/` and run `python benchmarks/site.py`.
 
 Use `--traces` with `api` or `compare` to select IDs in [grid.json](grid.json). Full runs process billions of events. Allow several GB of RAM and disk space and substantial time. Use `--jobs 1` to limit parallel replays. Avoid background load when measuring timing. The input cache is in `benchmarks/.work/data`. SHA-256 checks cover decoded little-endian uint64 IDs. Upstream changes and unavailable sources fail the run rather than substituting another trace.
 
@@ -73,12 +91,12 @@ After the comparison run, use `python benchmarks/site.py --run ../results/hotter
 The single hit-rate ranking gives each [workload family](comparison/weights.py) total weight 1. Every trace in a family of size N receives weight 1/N. Each trace averages its eight cold runs. The overall score averages the 25 family means. Subsets keep the global weights and divide by the sum of the included trace weights. The gap to Optimal uses unrounded scores. Changing the weights only requires rebuilding the site from CSV.
 
 - [Public API](cmd/hitrate/main.go) uses GetIfPresent then Set on a miss. Hotter uses its default policy with two return curves, 32 two-bit counters per slot and per-key sampling during stable periods. Hit ratios count all hits returned by the API, including those not sampled by the model. The initial state is empty. Hash seeds and victim sampling are randomized. Each point is one observation and exact reproduction of the ratios is not expected.
-- [Inputs](inputs/) pin trace IDs, lengths, unique counts and checksums. The nine primary grids follow [Otter d280b15](https://github.com/maypok86/otter/tree/d280b153f762a84d38d6de9976dfbb33632eb008/benchmarks/simulator). Zipf uses seed 1. Corda and LOOP also appear separately. Additional grids use 1, 2, 3, 5, 7, 10, 15 and 20% of unique keys rounded down. The 31 additional workloads use eleven complete inputs and twenty first-million prefixes. Inputs include [libCacheSim](https://github.com/1a1a11a/libCacheSim/tree/9fb64effd98517b3939f64b1da806be0ade518fa/data) and [CacheMon](https://github.com/cacheMon/cache_dataset) (CC BY 4.0). Only object IDs are decoded. Sizes and future-use hints are discarded.
+- [Inputs](inputs/) pin trace IDs, lengths, unique counts and checksums. The nine primary grids follow [Otter](https://github.com/maypok86/otter/tree/d280b153f762a84d38d6de9976dfbb33632eb008/benchmarks/simulator). Zipf uses seed 1. Corda and LOOP also appear separately. Additional grids use 1, 2, 3, 5, 7, 10, 15 and 20% of unique keys rounded down. The 31 additional workloads use eleven complete inputs and twenty first-million prefixes. Inputs include [libCacheSim](https://github.com/1a1a11a/libCacheSim/tree/9fb64effd98517b3939f64b1da806be0ade518fa/data) and [CacheMon](https://github.com/cacheMon/cache_dataset) (CC BY 4.0). Only object IDs are decoded. Sizes and future-use hints are discarded.
 - The isolated [lab](lab) uses Otter’s simulator import prefix to run its internal adapters unchanged from the pinned checkout. It is local to this benchmark and is not published as an Otter module. The offline optimal policy can bypass insertion. The default Otter executor is used for speed and heap, a synchronous one for hit ratios.
 - [Scaling code](lab/scaling_test.go) checks returned values. Each worker count has four timing repetitions. Latency is probed on one request per 16 in separate passes. For Windows amd64 the benchmark clock requires an invariant, synchronized TSC. Other platforms use Go monotonic time. The memory test compares HeapAlloc after two GCs before and after filling a fresh cache, with the cache kept live. This excludes separately allocated payload buffers.
 
 ## Publish a fresh run
 
-The five [published CSV files](../docs/data/) are the inputs for the charts. The generator checks the trace lengths, capacities, series and hit counts. Running with `--run` replaces measured points in a separate preview and retains the published data for everything else. The speed and heap suites replace complete tables.
+The five [published CSV files](../docs/data/) are the inputs for the charts. The generator checks the trace lengths, capacities, series and hit counts. Running with `--run` replaces measured points in a separate preview and retains the published data for everything else. Speed and heap results must cover the entire grid for each measured cache.
 
 After reviewing a full run, copy the five CSVs from `benchmarks/.work/full-site/data/` to `docs/data/`, update the hardware and Go version in [site.py](site.py) and run `python benchmarks/site.py`. Commit the updated files. GitHub Pages serves `docs/` from the main branch.

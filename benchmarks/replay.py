@@ -187,18 +187,24 @@ if __name__ == "__main__":
         default="quick",
     )
     cli.add_argument("--traces", help="Comma-separated IDs for api or compare")
-    cli.add_argument(
+    selection = cli.add_mutually_exclusive_group()
+    selection.add_argument(
         "--hotter-only",
         action="store_true",
         help="Run Hotter alone for speed, memory or all 40 traces plus both suites",
+    )
+    selection.add_argument(
+        "--otter-only",
+        action="store_true",
+        help="Run Otter alone for speed, memory or both (all)",
     )
     cli.add_argument("--jobs", type=int, default=3)
     cli.add_argument("--output", type=Path, default=work / "run")
     args = cli.parse_args()
     if args.jobs < 1:
         cli.error("jobs must be positive")
-    if args.hotter_only and args.suite not in ("speed", "memory", "all"):
-        cli.error("use --hotter-only with speed, memory or all")
+    if (args.hotter_only or args.otter_only) and args.suite not in ("speed", "memory", "all"):
+        cli.error("select a single cache with speed, memory or all")
     if args.traces and args.suite not in ("api", "compare"):
         cli.error("use --traces with api or compare")
     dest = args.output.resolve()
@@ -216,12 +222,12 @@ if __name__ == "__main__":
         cli.error("unknown or repeated trace")
     if args.suite == "quick":
         names = ["zipf"]
-    if overall or args.suite in ("quick", "api", "compare"):
+    if not args.otter_only and (overall or args.suite in ("quick", "api", "compare")):
         prepare(names, extra)
         collect(data, dest / "hotter.csv", names, args.jobs)
     if args.suite not in ("quick", "api"):
         exe = build()
-        if (overall and not args.hotter_only) or args.suite == "compare":
+        if (overall and not (args.hotter_only or args.otter_only)) or args.suite == "compare":
             comparisons(exe, dest, names, args.jobs)
         for suite, test, key, needed in [
             ("speed", "Scaling", "SCALING", "p3,s3,p8,ds1,twitter"),
@@ -232,6 +238,7 @@ if __name__ == "__main__":
                     prepare(needed.split(","))
                 env = dict(os.environ, WR_RUNS="4", WR_DIR=str(dest))
                 env["WR_HOTTER_ONLY"] = "1" if args.hotter_only else "0"
+                env["WR_OTTER_ONLY"] = "1" if args.otter_only else "0"
                 env["WR_" + key] = "1"
                 run(
                     exe,

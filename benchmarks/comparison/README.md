@@ -4,7 +4,13 @@ This isolated module adds [Evict](https://github.com/floatdrop/evict/tree/v0.5.0
 
 ## Reproduce
 
-From this directory use Python 3.11+, 64-bit Go 1.26+, curl and Git. The reference run used Go 1.27.5 on Windows amd64. In the original comparison, the first 31 traces retained all eight series from commit `0d35bcf`. For the nine new traces, the Go module used a local Hotter checkout with HEAD at `1a678b7`. The build did not record a snapshot of uncommitted changes. Use the archived CSVs at `d274623` to reproduce the older comparison.
+To refresh all 11 online competitors while retaining Hotter and Optimal, follow the [reference replay instructions](../README.md#refresh-the-other-caches). The main run uses one observation per cell, eight concurrent processes and GOMAXPROCS=2 per process. Use a fresh RESULTS directory when changing versions or concurrency. The runner resumes existing cells without checking their build.
+
+Short traces can be sensitive to scheduling. In ten additional sweeps of GLI, Ristretto v2.4.2 had a median hit rate of 44.92% when the eight capacities ran sequentially and 36.27% when they ran concurrently. Ten sequential sweeps of Mixed with SIEVE ranged from 8.94% to 21.44%. Each sweep averages the eight capacities. These diagnostic runs are excluded from the ranking. Repeat individual comparisons before attributing changes to a new version.
+
+### Original extension study
+
+From this directory use Python 3.11+, 64-bit Go 1.26+, curl and Git. The reference run used Go 1.27.5 on Windows amd64.
 
 ```sh
 python -m pip install -r ../requirements.txt

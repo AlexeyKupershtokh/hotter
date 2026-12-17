@@ -6,7 +6,7 @@ replace github.com/maypok86/otter/v2 => ../.work/otter
 
 require (
 	github.com/BurntSushi/toml v1.5.0
-	github.com/Yiling-J/theine-go v0.6.2
+	github.com/Yiling-J/theine-go v0.6.3
 	github.com/anishathalye/porcupine v1.3.1
 	github.com/dgraph-io/ristretto/v2 v2.4.2
 	github.com/dgryski/go-clockpro v0.0.0-20140817124034-edc6d3eeb96e
@@ -19,11 +19,11 @@ require (
 	github.com/klauspost/compress v1.18.0
 	github.com/maypok86/otter/v2 v2.0.0-00010101000000-000000000000
 	github.com/olekukonko/tablewriter v0.0.5
-	github.com/phuslu/lru v1.0.24
+	github.com/phuslu/lru v1.0.26
 	github.com/pingcap/go-ycsb v1.0.1
 	github.com/scalalang2/golang-fifo/v2 v2.0.0-20231212012136-274aca942e14
 	github.com/ulikunitz/xz v0.5.12
-	github.com/viccon/sturdyc v1.1.6
+	github.com/viccon/sturdyc v1.2.0
 	golang.org/x/perf v0.0.0-20261009192801-be2c69fb417e
 	golang.org/x/sync v0.16.0
 )
@@ -50,7 +50,9 @@ require (
 tool golang.org/x/perf/cmd/benchstat
 
 require github.com/maypok86/otter/v2/benchmarks v0.0.0
+
 replace github.com/maypok86/otter/v2/benchmarks => ../.work/otter/benchmarks
 
 require github.com/AlexeyKupershtokh/hotter v0.0.0
+
 replace github.com/AlexeyKupershtokh/hotter => ../..

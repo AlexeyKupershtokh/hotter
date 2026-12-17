@@ -5,7 +5,8 @@ from shutil import copyfile
 from .charts import READS, CAPS, OUT, REV
 
 FORK = "https://github.com/AlexeyKupershtokh/otter/tree/" + REV + "/benchmarks"
-SOURCE = "https://github.com/AlexeyKupershtokh/hotter/tree/main/benchmarks/otterbench"
+REPO = "https://github.com/AlexeyKupershtokh/hotter"
+SOURCE = REPO + "/tree/main/benchmarks/otterbench"
 STANDALONE = "hotter"
 
 
@@ -142,15 +143,18 @@ once a partition has enough hits. Writes that replace values or change the set o
 {''.join(groups)}
 <section class="prose" id="method"><h2>Method and downloads</h2>
 <p>AMD Ryzen 5 5600 · 6 cores / 12 hardware threads · Windows 11 amd64 · Go 1.27.5.
-The <a href="{FORK}">Otter suite at {REV[:7]}</a> supplies the workload code, SVG renderer and reference results.
+The <a href="{FORK}">Otter suite</a> supplies the workload code, both Otter variants and the SVG renderer.
+The reference caches use <a href="measurements.html#versions">these library versions</a>. Hotter and the reference caches ran separately.
 The Hotter adapter uses the public GetIfPresent, Set and Get methods. Only capacity is tuned. The default policy is Hotter.
 Expiration is unavailable in standalone Hotter.</p>
 <p>The throughput tests generate random traces with the fork’s distributions. Thread scheduling, hash seeds and independent traces affect the results.
 The minimum and maximum are the extremes of eight rounds. The memory figures are single observations of retained Go heap, excluding the string payloads.
 For the separate uint64 test and latency percentiles see <a href="performance.html">Speed &amp; memory</a>.</p>
 <p><a href="otterbench/throughput.csv">Throughput CSV</a> · <a href="otterbench/memory.csv">Memory CSV</a> ·
-<a href="{SOURCE}/throughput/results/throughput.txt">Raw throughput</a> ·
-<a href="{SOURCE}/memory/results/memory.txt">Raw memory</a> · <a href="{SOURCE}">Run the suite</a></p></section>
+<a href="{SOURCE}/throughput/results/throughput.txt">Hotter throughput</a> ·
+<a href="{SOURCE}/memory/results/memory.txt">Hotter memory</a> ·
+<a href="{SOURCE}/throughput/results/references.txt">Reference throughput</a> ·
+<a href="{SOURCE}/memory/results/references.txt">Reference memory</a> · <a href="{SOURCE}">Run the suite</a></p></section>
 <script>
 for (const section of document.querySelectorAll('.bench')) {{
   const buttons = section.querySelectorAll('button')

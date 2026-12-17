@@ -5,14 +5,14 @@ go 1.26.0
 replace github.com/maypok86/otter/v2 => ../.work/otter
 
 require (
-	github.com/Yiling-J/theine-go v0.6.2 // indirect
+	github.com/Yiling-J/theine-go v0.6.3 // indirect
 	github.com/dgraph-io/ristretto/v2 v2.4.2 // indirect
 	github.com/dgryski/go-clockpro v0.0.0-20140817124034-edc6d3eeb96e // indirect
 	github.com/hashicorp/golang-lru/arc/v2 v2.0.7 // indirect
 	github.com/hashicorp/golang-lru/v2 v2.0.7
 	github.com/maypok86/otter/v2 v2.0.0-00010101000000-000000000000 // indirect
 	github.com/scalalang2/golang-fifo/v2 v2.0.0-20231212012136-274aca942e14 // indirect
-	github.com/viccon/sturdyc v1.1.6 // indirect
+	github.com/viccon/sturdyc v1.2.0 // indirect
 )
 
 require (

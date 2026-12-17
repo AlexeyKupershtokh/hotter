@@ -1,6 +1,7 @@
-"""Rebuild the comparison from Hotter logs and one pinned Otter revision."""
+"""Rebuild the comparison from the two sets of measured logs."""
 import argparse
 import csv
+import math
 import re
 import subprocess
 from collections import defaultdict
@@ -33,10 +34,10 @@ def parse(lines):
         rates[key].append(float(fields[fields.index("ops/s") - 1]))
         if "hit%" in fields:
             hits[key].append(float(fields[fields.index("hit%") - 1]))
-    if not rates or any(len(v) != 8 or min(v) <= 0 for v in rates.values()):
+    if not rates or any(len(v) != 8 or not all(math.isfinite(x) and x > 0 for x in v) for v in rates.values()):
         raise ValueError("Expected eight positive samples per case")
     for k in rates:
-        if k[0] != "Loading" and k[2] and len(hits[k]) != 8:
+        if k[0] != "Loading" and k[2] and (len(hits[k]) != 8 or not all(0 <= x <= 100 for x in hits[k])):
             raise ValueError(f"Missing read counters for {k}")
     return rates, hits
 
@@ -95,9 +96,9 @@ def build(fork, tmp):
     for suite in ("throughput", "memory"):
         path = f"{suite}/results/{suite}.txt"
         current = (ROOT / path).read_text(encoding="utf-8").splitlines()
-        archived = original("benchmarks/" + path).splitlines()
+        references = (ROOT / suite / "results" / "references.txt").read_text(encoding="utf-8").splitlines()
         # Keep Hotter first in every legend. No TTL workload for standalone.
-        results[suite] = current + [s for s in archived if not s.startswith("BenchmarkExpiration")]
+        results[suite] = current + references
     OUT.mkdir(exist_ok=True)
     summarize(results["throughput"], results["memory"])
     for suite, lines in results.items():

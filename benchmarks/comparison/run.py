@@ -107,10 +107,17 @@ if __name__ == "__main__":
             batch(json.loads((here.parent / "grid.json").read_text()), new, phase)
         elif phase == "extra":
             batch(json.loads((here / "new.json").read_text()), new + controls, phase)
-        elif phase == "reserve":
+        elif phase in ("references", "reserve"):
             grid = json.loads((here.parent / "grid.json").read_text()) | json.loads(
                 (here / "new.json").read_text()
             )
-            batch(grid, ["Fido-limited"], phase)
+            if phase == "reserve":
+                batch(grid, ["Fido-limited"], phase)
+            else:
+                sys.path.insert(0, str(here.parent))
+                import replay
+
+                replay.prepare(list(grid), json.loads((here / "new.json").read_text()))
+                batch(grid, new + [p for p in controls if p not in ("Hotter", "Optimal")], phase)
         else:
             raise SystemExit(phase)

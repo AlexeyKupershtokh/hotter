@@ -1,8 +1,15 @@
 <div class="hero"><div class="strap">An in-memory cache for Go</div>
 <h1>Hotter <span>Cache</span></h1>
 <p class="intro">A bounded, concurrent cache with compact storage and adaptive eviction. Inspired by the brilliant <a href="https://github.com/maypok86/otter">Otter</a> library by Alexey Mayshev and contributors.</p>
-<a class="call" href="otter.html">Explore hit ratios →</a> &nbsp; <a href="guide.html">How Hotter works</a></div>
-<div class="split">
+<a href="#get-started">Get started</a> &nbsp; · &nbsp; <a href="guide.html">How Hotter works</a> &nbsp; · &nbsp; <a href="measurements.html#versions">Library versions</a></div>
+<section class="prose comparison" id="optimal-gap">
+<h2 id="trace-rates"><span id="trace-gaps">Hit rate across 40 traces</span></h2>
+<p>Each trace averages eight capacities. The first row gives each of the <a href="measurements.html#weights">FAMILY_COUNT workload families</a> equal weight. Optimal is the offline upper bound.</p>
+HIT_RATES
+<p>Select a trace to explore its capacities. Hover over a result for its rank and gap to Optimal.</p>
+<div class="method"><a href="measurements.html#trace-gaps">Gaps to Optimal →</a> &nbsp; <a href="measurements.html">Method and raw data →</a></div>
+</section>
+<div class="split" id="get-started">
 <section class="panel"><h2>Get started</h2><p>Go 1.24+ · 64-bit · standard library only</p>
 <pre>go get github.com/AlexeyKupershtokh/hotter@main</pre>
 <pre>c := hotter.Must(&amp;hotter.Options[string, int]{
@@ -11,22 +18,8 @@
 c.Set("visits", 42)
 visits, ok := c.GetIfPresent("visits")</pre>
 <a href="https://github.com/AlexeyKupershtokh/hotter#usage">API examples →</a></section>
-<section class="panel"><h2>40 traces, eight capacities each</h2>
-<p>The overall hit rate gives each of the FAMILY_COUNT workload families equal weight. Each trace averages eight cold starts, one per capacity.</p>
-SUMMARY_TABLE
-<p>Hotter uses <a href="simulator.html?view=history">two reuse histories</a> to recognize <a href="guide.html#batches">repeated batches</a>. Mixed includes Corda and LOOP, which also appear separately.</p>
-<p><a href="otter.html">9 Otter workloads →</a></p><p><a href="extra.html">31 additional workloads →</a></p>
-<a href="measurements.html">All series and raw CSV →</a></section></div>
-<section class="prose" id="optimal-gap">
-<h2>Average gap to Optimal</h2>
-<p>Optimal knows which keys will be requested next. The gap is its hit rate minus each algorithm’s hit rate in percentage points (pp). Smaller gaps are better.</p>
-<p>Traces from the same family share a total weight of 1. For example, each of the three ThinkAhead traces has weight 1/3. The gap uses the same <a href="measurements.html#weights">trace weights</a> across all 40 traces. Fido can retain extra entries pending eviction. See the <a href="measurements.html">measurement protocol</a>.</p>
-GAP_TABLE
-<details><summary>Gap by trace and dataset group (pp)</summary>
-<p id="trace-gaps">Each trace averages its eight capacities. Hover over a value to see its rank, select a trace for individual measurements or <a href="measurements.html#trace-rates">compare hit rates</a>.</p>
-TRACE_GAPS
-</details></section>
 <section class="prose"><h2>When to try Hotter</h2>
 <p>Hotter reserves space up front. Sustained reads can share a partition lock. Each key has its own read counter and only sampled hits update the model. A miss can reuse an existing slot. This works particularly well with small, pointer-free keys and values and frequent replacements.</p>
 <p>Readers of a single hot key can contend on its atomic counter. See the all-hit and single-key benchmarks for the cost of contention. Choose a cache with expiration or refresh support if you need those features. Hotter bounds the entry count and has no built-in TTL, weight limit or background refresh.</p>
 <a href="performance.html">Throughput, latency and live heap →</a></section>
+</div>

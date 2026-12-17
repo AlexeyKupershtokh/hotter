@@ -2,20 +2,21 @@
 
 [Throughput charts](https://alexeykupershtokh.github.io/hotter/otterbench.html#classic) · [Memory charts](https://alexeykupershtokh.github.io/hotter/otterbench.html#memory) · [Raw Go benchmarks](throughput/results/throughput.txt) · [Raw memory samples](memory/results/memory.txt)
 
-This suite runs only the standalone Go library. The [adapter](client/hotter.go) selects the Hotter policy, which is the default, with the requested maximum entry count and automatic sharding. The separate `otter-hotter` series uses Otter’s storage and concurrency with its own Hotter eviction policy.
+The [standalone adapter](client/hotter.go) selects the default Hotter policy with the requested maximum entry count and automatic sharding. The separate `otter-hotter` series uses Otter’s storage and concurrency with its own Hotter eviction policy. The other ten series have separate raw [throughput](throughput/results/references.txt) and [memory](memory/results/references.txt) logs.
 
 ## Reproduce the measurements
 
-From the Hotter repository root, use Python 3.11+, Git and 64-bit Go 1.26+. The reference run used Go 1.27.5 on Windows 11 amd64 with a Ryzen 5 5600 (6 cores, 12 hardware threads). Run on an idle machine. The first command replaces the two result logs. Skip it to rebuild the charts from saved data.
+From the Hotter repository root, use Python 3.11+, Git and 64-bit Go 1.26+. The reference run used Go 1.27.5 on Windows 11 amd64 with a Ryzen 5 5600 (6 cores, 12 hardware threads). Run on an idle machine. Each `run.py` command replaces only its own pair of logs. Skip either or both to reuse saved measurements.
 
 ```sh
-python benchmarks/otterbench/run.py
 git clone --branch feat/hotter-eviction https://github.com/AlexeyKupershtokh/otter.git ../otter-bench-source
+python benchmarks/otterbench/run.py
+python benchmarks/otterbench/run.py --references ../otter-bench-source
 python benchmarks/otterbench/charts.py ../otter-bench-source
 python benchmarks/site.py
 ```
 
-If the fork is already available, pass its path to [charts.py](charts.py) and skip the clone. The script reads pinned files with git show, checks all 393 groups of eight rounds and 55 memory samples, and runs the fork’s two SVG generators in a temporary directory. It only changes the chart width and the color for standalone Hotter. The other caches use their saved logs. All series are available as [throughput CSV](../../docs/otterbench/throughput.csv) and [memory CSV](../../docs/otterbench/memory.csv).
+If the fork is already available, pass its path to the scripts and skip the clone. The reference runner exports the pinned revision to a temporary directory and applies the versions in [lab/go.mod](../lab/go.mod) before building. The fork checkout stays untouched. [charts.py](charts.py) checks all 393 groups of eight rounds and 55 memory samples, then runs the fork’s two SVG generators with a wider chart and a color for standalone Hotter. All series are available as [throughput CSV](../../docs/otterbench/throughput.csv) and [memory CSV](../../docs/otterbench/memory.csv).
 
 ## Measurement details
 
@@ -27,4 +28,4 @@ If the fork is already available, pass its path to [charts.py](charts.py) and sk
 
 ## Source
 
-Adapted from [AlexeyKupershtokh/otter, revision 4e6f497](https://github.com/AlexeyKupershtokh/otter/tree/4e6f497fd5b5fc10b02c36d75684aa8c24be3d1e/benchmarks), based on maypok86/otter. The adapted client, throughput and memory code is covered by the [Apache 2.0 license](LICENSE-otter). The Go module is separate so that the library keeps its standard-library-only dependency set.
+Adapted from [AlexeyKupershtokh/otter](https://github.com/AlexeyKupershtokh/otter/tree/4e6f497fd5b5fc10b02c36d75684aa8c24be3d1e/benchmarks), based on maypok86/otter. The adapted client, throughput and memory code is covered by the [Apache 2.0 license](LICENSE-otter). The Go module is separate so that the library keeps its standard-library-only dependency set.

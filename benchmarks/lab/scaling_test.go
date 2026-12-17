@@ -286,6 +286,9 @@ func TestScaling(t *testing.T) {
 }
 
 func rotatedPolicies(start int) []string {
+	if os.Getenv("WR_OTTER_ONLY") == "1" {
+		return []string{"Otter"}
+	}
 	if os.Getenv("WR_HOTTER_ONLY") == "1" {
 		return []string{"Hotter"}
 	}
