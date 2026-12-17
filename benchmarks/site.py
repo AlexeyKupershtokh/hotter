@@ -102,6 +102,7 @@ links = {
 
 
 def page(key, body, script=""):
+    title = "Hotter Cache" if key == "index" else f"Hotter Cache · {links[key]}"
     nav = "".join(
         f'<a class="{"active" if key == slug else ""}" href="{slug}.html">{title}</a>'
         for slug, title in links.items()
@@ -113,8 +114,8 @@ def page(key, body, script=""):
     )
     result = f'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Hotter · {links[key]}</title><style>{(base / "base.css").read_text(encoding="utf-8")}</style></head>
-<body><main><div class="top"><a class="brand" href="index.html">Hotter</a>{nav}<a href="{repo}">GitHub ↗</a></div>
+<title>{title}</title><style>{(base / "base.css").read_text(encoding="utf-8")}</style></head>
+<body><main><div class="top"><a class="brand" href="index.html">Hotter Cache</a>{nav}<a href="{repo}">GitHub ↗</a></div>
 {notice}{body}
 <footer>Hotter · Apache-2.0 &nbsp; / &nbsp; <a href="{repo}/tree/main/benchmarks">Reproduce the measurements</a> &nbsp; / &nbsp; <a href="https://github.com/maypok86/otter">Inspired by Otter</a></footer>
 </main>''' + (script or "</body></html>")
