@@ -2,7 +2,7 @@
 
 **Keep your hot data hotter.**
 
-Inspired by the brilliant [Otter](https://github.com/maypok86/otter) library by Alexey Mayshev and contributors.
+Created by [Alexey Kupershtokh](https://github.com/AlexeyKupershtokh) · Inspired by [Otter](https://github.com/maypok86/otter)
 
 Hotter is a bounded, concurrent in-memory cache for Go. It adapts to changing access patterns by learning how long keys take to return. Each partition stores keys and values in fixed arrays. During sustained reads, callers can look up keys in parallel and the eviction model learns from a sample of hits per key. The library uses only the Go standard library.
 
