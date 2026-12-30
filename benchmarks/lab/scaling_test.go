@@ -10,6 +10,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/AlexeyKupershtokh/hotter"
 	"github.com/maypok86/otter/v2"
@@ -26,6 +27,8 @@ func makeShared(policy string, c int) sharedCache {
 	switch policy {
 	case "Hotter":
 		return hotter.Must(&hotter.Options[uint64, uint64]{MaximumSize: c})
+	case "Hotter TTL":
+		return hotter.Must(&hotter.Options[uint64, uint64]{MaximumSize: c, TTL: time.Hour})
 	case "Otter":
 		return otter.Must(&otter.Options[uint64, uint64]{MaximumSize: c, InitialCapacity: c})
 	}
@@ -307,6 +310,9 @@ func TestSharedMemory(t *testing.T) {
 	for _, cap := range []int{10000, 100000, 500000} {
 		for rep := 1; rep <= 5; rep++ {
 			order := rotatedPolicies(rep)
+			if slices.Contains(order, "Hotter") {
+				order = append(order, "Hotter TTL")
+			}
 			for _, p := range order {
 				var a, b runtime.MemStats
 				runtime.GC()

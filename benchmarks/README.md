@@ -17,6 +17,21 @@ The [protocol checks](https://alexeykupershtokh.github.io/hotter/performance.htm
 - [Trace check](../docs/otterbench/trace-check.csv) uses the five real inputs from the integer benchmark and the same 128-request blocks. Each pass begins with a fresh cache warmed by lookup and insertion on miss. During measurement, `read` only looks up keys and `fill` also inserts after misses. Each repetition pools 4.5 million requests over the sum of `ticks_ns` across the five traces. The chart takes the median of these five rates.
 - [Reader mix](../docs/otterbench/reader-mix.csv) uses the string benchmarks for Hotter and Otter. The `mix` test measures four readers and four writers. Actual read percentage is 100 times the sum of read hits and misses divided by the Go benchmark iteration count. The `balanced` test alternates reads and writes per worker. The `shuffled` test uses a repeating 65,536-operation pattern with 128 reads and 128 writes per shuffled block of 256. The final block can be partial. Read percentages and throughput use separate medians. Ordering, scheduling and random seeds also vary across runs.
 
+## Refresh only Hotter memory
+
+Both suites measure standalone Hotter with expiration disabled and with a one-hour write TTL using the default precise clock. The integer test reports bytes per configured slot. Its saved Otter reference has expiration disabled. The string test reports bytes per retained entry. Its reference caches use one-hour expiration. The published Hotter memory refresh used `GOMAXPROCS=1`. Set it in the environment for this run only.
+
+Use a fresh output directory and the [pinned Otter fork](otterbench/README.md) for SVG generation. These commands preserve all saved timing, hit-rate and reference cache samples.
+
+```sh
+python benchmarks/replay.py memory --hotter-only --output benchmarks/.work/heap
+python benchmarks/otterbench/run.py --memory-only
+python benchmarks/otterbench/charts.py ../otter-bench-source --memory-only
+python benchmarks/site.py --run benchmarks/.work/heap --out benchmarks/.work/heap-site
+```
+
+Review the preview and copy only `benchmarks/.work/heap-site/data/heap.csv` into `docs/data/`. The string memory CSV and SVGs are written directly to `docs/otterbench/`. Run `python benchmarks/site.py` to rebuild the published pages.
+
 ## Rebuild the site from saved measurements
 
 ```sh
@@ -56,7 +71,7 @@ To refresh Hotter alone in the integer benchmarks, run `python benchmarks/replay
 | `api` | Public Hotter API across the original 31 workloads |
 | `compare` | Hotter, Otter, Theine, Ristretto, Sturdyc, ARC, LRU and offline Optimal |
 | `speed` | Throughput and separate sampled latency passes with 1, 2, 4, 8 and 12 workers |
-| `memory` | Five retained heap measurements per size and implementation |
+| `memory` | Five retained heap measurements per size for Hotter, Hotter TTL and Otter |
 | `all` | The original 1,984 hit ratios, speed and memory |
 | `all --hotter-only` | Standalone Hotter on all 40 traces at eight capacities, speed, latency and memory |
 | `all --otter-only` | Otter speed, latency and memory on integer keys |

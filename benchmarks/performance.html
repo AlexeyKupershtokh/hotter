@@ -16,6 +16,8 @@
 .pair-key b{font-weight:600;color:var(--ink)}
 .pair-key b:before{content:"";display:inline-block;background:var(--series);width:9px;height:9px;border-radius:2px;margin-right:5px}
 .perf .hotter{--series:var(--hot)}
+.perf .hotter-ttl{--series:#9b548e}
+.pair-key:has(.hotter-ttl){flex-wrap:wrap;gap:4px 12px}
 .perf .otter{--series:var(--cold)}
 .pair{display:grid;grid-template-columns:minmax(94px,28%) 1fr;align-items:center;gap:8px;border-top:1px solid #e8edf2;padding:8px 0;font-size:14px}
 .pair a{color:inherit;text-decoration-color:#a4b2bf}
@@ -111,27 +113,27 @@
 </section>
 
 <h2 class="section-title" id="memory">Memory overhead</h2>
-<p class="caption">Both suites measure changes in live Go heap after garbage collection. Each uses a different denominator. Lower is better within each test.</p>
+<p class="caption">Both suites measure live Go heap growth after garbage collection. Hotter has expiration disabled. Hotter TTL uses a one-hour write TTL with precise checks. Both use the default eviction policy. Lower is better within each test.</p>
 <div class="split">
 <section class="panel">
 <div class="strap">Integer keys and values</div>
 <h2>Bytes per configured slot</h2>
 <p>Divide the heap increase by the capacity limit, including any empty slots. Each run processes ten times the capacity in requests.</p>
 {{INTHEAP}}
-<p class="small">Median of five runs per capacity. Includes preallocated storage. Peak memory and process RSS are outside this measurement.</p>
+<p class="small">Median of five runs per capacity. Otter has expiration disabled. Includes preallocated storage and allocator rounding. Peak memory and process RSS are outside this measurement.</p>
 </section>
 <section class="panel">
 <div class="strap">String keys and values</div>
 <h2>Bytes per retained entry</h2>
 <p>Divide the heap increase by the number of keys still present. Each preallocated 32-byte string is also its own value. Ten lookups follow every insertion.</p>
 {{STRHEAP}}
-<p class="small">One fresh process per sample. The baseline excludes string payloads. Only the reference caches have one-hour expiration enabled.</p>
+<p class="small">One fresh process per sample. The baseline excludes string payloads. Otter and the other reference caches use one-hour expiration.</p>
 </section>
 </div>
 <section class="panel" id="retained">
 <div class="strap">Otter suite · strings</div>
 <h2>Retained entries across libraries</h2>
-<p>Select a capacity to inspect occupancy and total heap growth. The cost of expiration is included for every cache except standalone Hotter.</p>
+<p>Select a capacity to inspect occupancy and total heap growth. Compare <strong>hotter-ttl</strong> with the reference caches for one-hour expiration. The <strong>hotter</strong> row shows the cost with expiration disabled.</p>
 {{MEMORY}}
 </section>
 <section class="prose" id="method"><h2>Method and downloads</h2>

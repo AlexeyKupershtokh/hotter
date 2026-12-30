@@ -42,18 +42,29 @@ def parse(lines):
     return rates, hits
 
 
-def summarize(tp, mem):
-    rates, hits = parse(tp)
+def summarize(results):
     memory = {}
-    for line in mem:
+    for line in results["memory"]:
         name, cap, mb, _, size, _, kept, _ = line.split()
         key = name, int(cap)
         if key in memory or not 0 < int(kept) <= int(cap) or int(size) <= 0:
             raise ValueError(line)
         memory[key] = (int(kept), float(mb), int(size))
     names = list(dict.fromkeys(k[0] for k in memory))
-    if names[0] != "hotter" or len(names) != 11 or set(memory) != {(n, c) for n in names for c in CAPS}:
+    if names[:2] != ["hotter", "hotter-ttl"] or len(names) != 12 or set(memory) != {(n, c) for n in names for c in CAPS}:
         raise ValueError("Incomplete memory grid")
+    if "throughput" in results:
+        summarize_throughput(results["throughput"], set(names) - {"hotter-ttl"})
+    with (OUT / "memory.csv").open("w", newline="", encoding="utf-8") as stream:
+        write = csv.writer(stream, lineterminator="\n").writerow
+        write(["cache", "capacity", "kept", "heap_mib", "bytes_per_kept_entry"])
+        for k, values in memory.items():
+            write([*k, *values])
+    print(f"Verified {len(memory)} memory samples.")
+
+
+def summarize_throughput(lines, names):
+    rates, hits = parse(lines)
     loaders = set(names) - {"freelru", "ristretto", "golang-lru"}
     expected = {(case, dist, read, cpu, name) for case, dist in CASES
                 for read in ((100,) if case == "Loading" else READS)
@@ -68,39 +79,34 @@ def summarize(tp, mem):
         for k, values in rates.items():
             hit = round(median(hits[k]), 5) if hits[k] else ""
             write([*k, median(values), hit, min(values), max(values), len(values)])
-    with (OUT / "memory.csv").open("w", newline="", encoding="utf-8") as stream:
-        write = csv.writer(stream, lineterminator="\n").writerow
-        write(["cache", "capacity", "kept", "heap_mib", "bytes_per_kept_entry"])
-        for k, values in memory.items():
-            write([*k, *values])
-    print(f"Verified {len(rates)} throughput medians and {len(memory)} memory samples.")
+    print(f"Verified {len(rates)} throughput medians.")
 
 
-def build(fork, tmp):
+def build(fork, tmp, memory_only):
     def original(path):
         command = ["git", "-C", str(fork), "show", REV + ":" + path]
         return subprocess.check_output(command).decode("utf-8")
 
     # The chart commands import only the chart package from the fork.
     # Build them in a temporary module without editing the checkout.
+    suites = ("memory",) if memory_only else ("throughput", "memory")
     for file in ("go.mod", "benchmarks/go.mod", "benchmarks/go.sum",
-                 "benchmarks/throughput/cmd/main.go", "benchmarks/memory/cmd/main.go",
-                 "benchmarks/internal/chart/chart.go"):
+                 "benchmarks/internal/chart/chart.go", *(f"benchmarks/{s}/cmd/main.go" for s in suites)):
         source = original(file)
         if file.endswith("chart.go"):
             source = source.replace("width  = 900", "width  = 1080")
-            source = source.replace('"otter":', '"hotter": "#d24b14",\n\t"otter":')
+            source = source.replace('"otter":', '"hotter": "#d24b14",\n\t"hotter-ttl": "#9b548e",\n\t"otter":')
         (tmp / file).parent.mkdir(parents=True, exist_ok=True)
         (tmp / file).write_text(source, encoding="utf-8")
     results = {}
-    for suite in ("throughput", "memory"):
+    for suite in suites:
         path = f"{suite}/results/{suite}.txt"
         current = (ROOT / path).read_text(encoding="utf-8").splitlines()
         references = (ROOT / suite / "results" / "references.txt").read_text(encoding="utf-8").splitlines()
-        # Keep Hotter first in every legend. No TTL workload for standalone.
+        # Keep standalone Hotter first in each legend.
         results[suite] = current + references
     OUT.mkdir(exist_ok=True)
-    summarize(results["throughput"], results["memory"])
+    summarize(results)
     for suite, lines in results.items():
         path = tmp / (suite + ".txt")
         path.write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -111,5 +117,7 @@ def build(fork, tmp):
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("fork", type=Path, help="Otter checkout containing " + REV)
+    cli.add_argument("--memory-only", action="store_true", help="Rebuild only the memory CSV and SVG files")
+    args = cli.parse_args()
     with TemporaryDirectory() as temp:
-        build(cli.parse_args().fork, Path(temp))
+        build(args.fork, Path(temp), args.memory_only)
