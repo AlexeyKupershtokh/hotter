@@ -1,5 +1,5 @@
 // Adapted from AlexeyKupershtokh/otter at 4e6f497 (Apache-2.0).
-// Only standalone Hotter runs here. It has no expiration API.
+// This benchmark runs standalone Hotter with expiration disabled.
 package throughput
 
 import (

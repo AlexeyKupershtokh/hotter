@@ -3,8 +3,9 @@
 // Each shard owns its policy, keys, values and mutex. A lookup that finds a
 // key records it in local counters. In stable phases only a sample of hits
 // updates the eviction model. A failed lookup records no event
-// until insertion. The cache keeps no maintenance goroutines. Values are
-// copied as in a Go map. Mutations of objects they point to are the caller's
+// until insertion. An optional TTL expires values after a write. Caches
+// start no goroutines. An optional shared CoarseClock starts one.
+// Values are copied as in a Go map. Mutations of objects they point to are the caller's
 // responsibility. Use reflexive keys (no floating-point NaNs).
 package hotter
 
@@ -14,6 +15,7 @@ import (
 	"iter"
 	"strconv"
 	"sync/atomic"
+	"time"
 )
 
 // Policy selects the admission and eviction algorithm used in each shard.
@@ -43,6 +45,15 @@ type Options[K comparable, V any] struct {
 	// Policy defaults to Hotter. Each shard supports up to 2^27-1 entries
 	// with Hotter and up to 2^28-1 entries with the other policies.
 	Policy Policy
+	// TTL limits the lifetime of a value after insertion or replacement.
+	// Reads do not extend it. Zero disables expiration. Negative values are invalid.
+	// Expired values are absent from lookups and may be retained in memory
+	// until a mutation reclaims their slot or CleanUp removes them.
+	TTL time.Duration
+	// Clock selects sampled expiration checks. With a CoarseClock, entries
+	// may remain visible past their TTL until the next sample. By default
+	// each check reads monotonic time directly. Ignored when TTL is zero.
+	Clock *CoarseClock
 }
 
 // Cache must be constructed with New or Must. Do not copy it after first use.
@@ -65,6 +76,9 @@ func New[K comparable, V any](o *Options[K, V]) (*Cache[K, V], error) {
 	}
 	if o == nil || o.MaximumSize <= 0 {
 		return nil, errors.New("hotter: MaximumSize must be positive")
+	}
+	if o.TTL < 0 {
+		return nil, errors.New("hotter: TTL must not be negative")
 	}
 	policy := o.Policy
 	if policy > LitePlus {
@@ -91,6 +105,18 @@ func New[K comparable, V any](o *Options[K, V]) (*Cache[K, V], error) {
 			size++
 		}
 		cache.shards[i].init(size, cache.hash, policy)
+		if o.TTL > 0 {
+			e := &expiry{
+				ttl:     o.TTL,
+				written: make([]time.Duration, size),
+			}
+			if o.Clock != nil && !o.Clock.origin.IsZero() {
+				e.clock, e.origin = o.Clock, o.Clock.origin
+			} else {
+				e.clock, e.origin = &precise, time.Now()
+			}
+			cache.shards[i].expiry = e
+		}
 	}
 	return cache, nil
 }
@@ -128,6 +154,13 @@ func (c *Cache[K, V]) GetIfPresent(k K) (V, bool) {
 			for j != 0 {
 				i := j - 1
 				if s.entries[i].key == k {
+					if e := s.expiry; e != nil {
+						now := e.now()
+						if now-e.oldest >= e.ttl && e.expiredAt(int(i), now) {
+							s.gate.RUnlock()
+							return zero, false
+						}
+					}
 					seq := atomic.AddUint32(&s.readHits[i], 1)
 					if seq > 2 && (seq-2)&15 != 0 {
 						v := s.values[i]
@@ -136,7 +169,8 @@ func (c *Cache[K, V]) GetIfPresent(k K) (V, bool) {
 					}
 					break
 				}
-				j = s.readNext[i]
+				// The rank bits can change while a shared reader follows the chain.
+				j = atomic.LoadUint32(&s.entries[i].link) & s.mask
 			}
 			if j == 0 {
 				s.gate.RUnlock()
@@ -146,7 +180,7 @@ func (c *Cache[K, V]) GetIfPresent(k K) (V, bool) {
 		s.gate.RUnlock()
 	}
 	s.mu.Lock()
-	if i := s.find(k, h); i >= 0 {
+	if i := s.find(k, h); i >= 0 && (s.expiry == nil || !s.expiry.expiredAt(i, s.expiry.now())) {
 		if s.readRun == 2*len(s.entries) {
 			s.record(i, h)
 		} else {
@@ -181,7 +215,7 @@ func (c *Cache[K, V]) GetEntryQuietly(k K) (Entry[K, V], bool) {
 	b := index(h, len(s.head))
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if i := s.findIn(k, b); i >= 0 {
+	if i := s.findIn(k, b); i >= 0 && (s.expiry == nil || !s.expiry.expiredAt(i, s.expiry.now())) {
 		return Entry[K, V]{k, s.values[i]}, true
 	}
 	return Entry[K, V]{}, false
@@ -199,11 +233,14 @@ func (c *Cache[K, V]) set(k K, v V, overwrite bool) (V, bool) {
 	b := index(h, len(s.head))
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if i := s.findIn(k, b); i >= 0 {
+	if i := s.liveIndex(s.findIn(k, b)); i >= 0 {
 		old := s.values[i]
 		if overwrite {
 			s.thaw()
 			s.values[i] = v
+			if s.expiry != nil {
+				s.expiry.stamp(i)
+			}
 		}
 		s.touch(i, h)
 		return old, false
@@ -223,7 +260,7 @@ func (c *Cache[K, V]) Invalidate(k K) (V, bool) {
 	if s.loads != nil {
 		delete(s.loads, k)
 	}
-	if i := s.find(k, h); i >= 0 {
+	if i := s.liveIndex(s.find(k, h)); i >= 0 {
 		v := s.values[i]
 		s.remove(i)
 		return v, true
@@ -247,7 +284,7 @@ func (c *Cache[K, V]) Compute(k K, fn func(V, bool) (V, ComputeOp)) (V, bool) {
 	s, h := c.route(k)
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	i := s.find(k, h)
+	i := s.liveIndex(s.find(k, h))
 	var old, zero V
 	if i >= 0 {
 		old = s.values[i]
@@ -259,6 +296,9 @@ func (c *Cache[K, V]) Compute(k K, fn func(V, bool) (V, ComputeOp)) (V, bool) {
 		if i >= 0 {
 			s.thaw()
 			s.values[i] = v
+			if s.expiry != nil {
+				s.expiry.stamp(i)
+			}
 			s.touch(i, h)
 		} else {
 			s.insert(k, h, v)
@@ -321,7 +361,8 @@ func (c *Cache[K, V]) GetMaximum() uint64 { return uint64(c.maximum) }
 // Shards returns the number of independent policy regions.
 func (c *Cache[K, V]) Shards() int { return len(c.shards) }
 
-// EstimatedSize is exact when idle. Counts are read one shard at a time.
+// EstimatedSize counts occupied slots one shard at a time. It includes
+// expired entries until they are reclaimed by mutations or CleanUp.
 func (c *Cache[K, V]) EstimatedSize() int {
 	n := 0
 	for i := range c.shards {
@@ -341,7 +382,14 @@ func (c *Cache[K, V]) All() iter.Seq2[K, V] {
 			s := &c.shards[i]
 			s.mu.Lock()
 			buf = buf[:0]
+			var now time.Duration
+			if s.expiry != nil {
+				now = s.expiry.now()
+			}
 			for j := range s.n {
+				if e := s.expiry; e != nil && e.expiredAt(j, now) {
+					continue
+				}
 				buf = append(buf, Entry[K, V]{s.entries[j].key, s.values[j]})
 			}
 			s.mu.Unlock()

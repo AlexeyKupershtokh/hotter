@@ -36,7 +36,7 @@ func (c *Cache[K, V]) Get(ctx context.Context, k K, loader Loader[K, V]) (V, err
 	ctxErr := ctx.Err()
 	s, h := c.route(k)
 	s.mu.Lock()
-	if i := s.find(k, h); i >= 0 {
+	if i := s.liveIndex(s.find(k, h)); i >= 0 {
 		s.touch(i, h)
 		v := s.values[i]
 		s.mu.Unlock()

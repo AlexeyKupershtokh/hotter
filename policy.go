@@ -4,6 +4,7 @@ import (
 	"encoding/binary"
 	"math/bits"
 	"math/rand/v2"
+	"slices"
 	"sync"
 	"sync/atomic"
 )
@@ -28,7 +29,7 @@ type shard[K comparable, V any] struct {
 	readRun  int
 	ready    atomic.Bool
 	gate     sync.RWMutex
-	readNext []uint32
+	expiry   *expiry
 	readHits []uint32
 	steady   uint64
 	pending  []uint8
@@ -63,7 +64,6 @@ func (s *shard[K, V]) init(c int, hash func(K) uint64, policy Policy) {
 	if policy == Hotter {
 		s.mask = reusedBit - 1
 		s.split = new(splitHistory)
-		s.readNext = make([]uint32, c)
 		s.readHits = make([]uint32, c)
 		s.pending = make([]uint8, c)
 		s.steady = uint64(c * 2)
@@ -120,6 +120,9 @@ func (s *shard[K, V]) observe(h uint64, i int) uint32 {
 		}
 	}
 	if s.now == s.nextRefresh {
+		if e := s.expiry; e != nil && e.clock.interval > 0 {
+			e.clock.refresh(e.clock.interval)
+		}
 		s.nextRefresh += uint64(s.refresh)
 		if s.split != nil {
 			s.saturated *= .875
@@ -250,7 +253,18 @@ func (s *shard[K, V]) record(i int, h uint64) {
 		count++
 	}
 	f = min(15, max(f, count))
-	e.last, e.link = uint32(s.now), link|(f<<28)
+	e.last = uint32(s.now)
+	// Shared readers only need the link bits, but they load the entire word.
+	// Only rank updates can run concurrently with those readers. Structural
+	// changes wait for them in thaw.
+	next := link | (f << 28)
+	if next != e.link {
+		if s.ready.Load() {
+			atomic.StoreUint32(&e.link, next)
+		} else {
+			e.link = next
+		}
+	}
 	if s.high != nil {
 		s.high[i] = uint32(s.now >> 32)
 	}
@@ -260,23 +274,14 @@ func (s *shard[K, V]) record(i int, h uint64) {
 func (s *shard[K, V]) unlink(i int) uint64 {
 	h := mix(s.hash(s.entries[i].key))
 	p := &s.head[index(h, len(s.head))]
-	prev := -1
 	for *p&s.mask != uint32(i+1) {
-		prev = int(*p&s.mask) - 1
-		p = &s.entries[prev].link
+		p = &s.entries[(*p&s.mask)-1].link
 	}
-	next := s.entries[i].link & s.mask
-	*p = (*p &^ s.mask) | next
-	if prev >= 0 && s.readNext != nil {
-		s.readNext[prev] = next
-	}
+	*p = (*p &^ s.mask) | (s.entries[i].link & s.mask)
 	return h
 }
 func (s *shard[K, V]) place(i int, h uint64, e slot[K], v V) {
 	b := index(h, len(s.head))
-	if s.readNext != nil {
-		s.readNext[i] = s.head[b]
-	}
 	e.link = (e.link &^ s.mask) | s.head[b]
 	s.head[b] = uint32(i + 1)
 	s.entries[i], s.values[i] = e, v
@@ -290,6 +295,9 @@ func (s *shard[K, V]) move(from, to int) {
 	h := s.unlink(from)
 	e := s.entries[from]
 	s.place(to, h, e, s.values[from])
+	if s.expiry != nil {
+		s.expiry.written[to] = s.expiry.written[from]
+	}
 	if s.pending != nil {
 		s.pending[to] = s.pending[from]
 	}
@@ -311,6 +319,11 @@ func (s *shard[K, V]) score(i int, d float64) float64 {
 }
 
 func (s *shard[K, V]) victim() int {
+	if s.expiry != nil {
+		if i := s.expiry.victim(s.cursor, s.window); i >= 0 {
+			return i
+		}
+	}
 	c := len(s.entries)
 	result := s.cursor
 	if c == s.window {
@@ -394,6 +407,9 @@ func (s *shard[K, V]) insert(k K, h uint64, v V) {
 		s.n++
 	}
 	s.place(i, h, slot[K]{k, uint32(s.now), f << 28}, v)
+	if s.expiry != nil {
+		s.expiry.stamp(i)
+	}
 	if s.high != nil {
 		s.high[i] = uint32(s.now >> 32)
 	}
@@ -432,12 +448,19 @@ func (s *shard[K, V]) clear() {
 	s.steady = uint64(len(s.entries) * 2)
 	clear(s.pending)
 	s.loads = nil
+	if s.expiry != nil {
+		s.expiry.sweep = 0
+	}
 }
 
-// Only a caller holding mu may open or close a read phase. readNext
-// mirrors the chain links so readers never load the mutable rank word.
+// Only a caller holding mu may open or close a read phase.
 func (s *shard[K, V]) freeze() {
 	clear(s.readHits[:s.n])
+	// No write times can change in the shared phase. Readers can skip the
+	// per-slot timestamp lookup until the oldest value reaches its TTL.
+	if e := s.expiry; e != nil && s.n > 0 {
+		e.oldest = slices.Min(e.written[:s.n])
+	}
 	s.ready.Store(true)
 }
 

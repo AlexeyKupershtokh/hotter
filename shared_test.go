@@ -27,10 +27,10 @@ func TestSharedPath(t *testing.T) {
 			t.Fatal("inactive")
 		}
 		for i := 0; i < s.n; i++ {
-			if s.readNext[i] != s.entries[i].link&s.mask {
-				t.Fatalf("chain %d", i)
-			}
 			k := s.entries[i].key
+			if got := s.find(k, mix(s.hash(k))); got != i {
+				t.Fatalf("chain for key %d led to slot %d, want %d", k, got, i)
+			}
 			if v, ok := c.GetIfPresent(k); !ok || v != k {
 				t.Fatal(k, v, ok)
 			}
