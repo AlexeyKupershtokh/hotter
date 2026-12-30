@@ -6,7 +6,7 @@ The [standalone adapter](client/hotter.go) selects the default Hotter policy wit
 
 ## Reproduce the measurements
 
-From the Hotter repository root, use Python 3.11+, Git and 64-bit Go 1.26+. The reference run used Go 1.27.5 on Windows 11 amd64 with a Ryzen 5 5600 (6 cores, 12 hardware threads). Run on an idle machine. Each `run.py` command replaces only its own pair of logs. Skip either or both to reuse saved measurements.
+From the Hotter repository root, use Python 3.11+, Git and 64-bit Go 1.26+. The reference run used Go 1.27.5 on Windows 11 amd64 with a Ryzen 5 5600 (6 cores, 12 hardware threads). Use an idle machine for timing. Each full `run.py` command replaces only its own pair of logs. Skip either or both to reuse saved measurements.
 
 ```sh
 git clone --branch feat/hotter-eviction https://github.com/AlexeyKupershtokh/otter.git ../otter-bench-source
@@ -16,7 +16,17 @@ python benchmarks/otterbench/charts.py ../otter-bench-source
 python benchmarks/site.py
 ```
 
-If the fork is already available, pass its path to the scripts and skip the clone. The reference runner exports the pinned revision to a temporary directory and applies the versions in [lab/go.mod](../lab/go.mod) before building. The fork checkout stays untouched. [charts.py](charts.py) checks all 393 groups of eight rounds and 55 memory samples, then runs the fork’s two SVG generators with a wider chart and a color for standalone Hotter. All series are available as [throughput CSV](../../docs/otterbench/throughput.csv) and [memory CSV](../../docs/otterbench/memory.csv).
+If the fork is already available, pass its path to the scripts and skip the clone. The reference runner exports the pinned revision to a temporary directory and applies the versions in [lab/go.mod](../lab/go.mod) before building. The fork checkout stays untouched. [charts.py](charts.py) checks all 393 groups of eight rounds and 60 memory samples, then runs the fork’s two SVG generators with a wider chart and colors for the two standalone Hotter configurations. All series are available as [throughput CSV](../../docs/otterbench/throughput.csv) and [memory CSV](../../docs/otterbench/memory.csv).
+
+### Refresh only Hotter memory
+
+These commands reuse the reference cache samples and leave all throughput logs, CSV rows and SVGs untouched.
+
+```sh
+python benchmarks/otterbench/run.py --memory-only
+python benchmarks/otterbench/charts.py ../otter-bench-source --memory-only
+python benchmarks/site.py
+```
 
 ## Measurement details
 
@@ -24,7 +34,7 @@ If the fork is already available, pass its path to the scripts and skip the clon
 - Keys and values are precomputed strings. The classic workload has 32,768 slots for 10,923 possible Zipfian keys. Eviction uses 8,192 slots for 32,768 possible keys, with Zipfian and uniform request streams. The large test preloads 1,048,576 keys into as many slots. Per-shard limits may cause misses even then. A plain read miss never inserts a key. Loading goes through Get with an immediate loader on the Zipfian eviction stream.
 - Medians use reported ops/s. Min and max describe observed rounds. Hit percentages use reads only. The loading API returns a value on both paths, so that test has no read-hit counter. Random traces, scheduling and cache hash seeds vary across runs. Small differences should be treated cautiously.
 - [Memory](memory/main.go) uses one process per capacity. It allocates 32-byte decimal strings before the baseline and stores each key as its own value. After every Set it performs ten lookups. The difference between two post-GC HeapAlloc snapshots excludes the preallocated string payloads and includes the live cache. The denominator counts keys still present. The fork’s MB label denotes MiB. This is separate from the uint64 per-capacity benchmark.
-- Standalone Hotter has no expiration API. The throughput suite omits the expiration workload. The memory comparison includes the one-hour expiration cost for the reference caches only.
+- The memory suite measures standalone Hotter twice per capacity. `hotter` has expiration disabled and `hotter-ttl` uses a one-hour write TTL with precise checks. The reference caches also use one-hour expiration. The throughput suite uses only `hotter` with expiration disabled.
 
 ## Source
 

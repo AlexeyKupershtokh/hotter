@@ -65,7 +65,8 @@ if args.run and not extended and not any(
     cli.error("no replay results found in --run")
 if args.run and (args.run / "scaling.csv").exists() != (args.run / "pooled.csv").exists():
     cli.error("a speed run must include scaling.csv and pooled.csv together")
-for f, count in [("scaling.csv", 640), ("pooled.csv", 40), ("heap.csv", 30)]:
+for f, count in [("scaling.csv", 640), ("pooled.csv", 40), ("heap.csv", 45)]:
+    hotter = {"Hotter", "Hotter TTL"} if f == "heap.csv" else {"Hotter"}
     key_fields = {
         "scaling.csv": ("trace", "workers", "pass"),
         "pooled.csv": ("workers",),
@@ -77,11 +78,11 @@ for f, count in [("scaling.csv", 640), ("pooled.csv", 40), ("heap.csv", 30)]:
     if args.run and (args.run / f).exists():
         fresh = load_csv(args.run / f)
         measured = {r["policy"] for r in fresh}
-        if measured in ({"Hotter"}, {"Otter"}):
+        if measured in (hotter, {"Otter"}):
             saved = rows(f)
             updated = {cell(r): r for r in fresh}
             if len(updated) != len(fresh) or updated.keys() != {cell(r) for r in saved if r["policy"] in measured}:
-                raise ValueError(f"Incomplete {next(iter(measured))} results in {f}")
+                raise ValueError(f"Incomplete results for {sorted(measured)} in {f}")
             fresh = [updated.get(cell(r), r) for r in saved]
         changes[f] = fresh
     records = rows(f)
@@ -89,9 +90,14 @@ for f, count in [("scaling.csv", 640), ("pooled.csv", 40), ("heap.csv", 30)]:
     if (
         len(records) != count
         or len(keys) != count
-        or {r["policy"] for r in records} != {"Otter", "Hotter"}
+        or {r["policy"] for r in records} != hotter | {"Otter"}
     ):
         raise ValueError(f"Incomplete performance results in {f}")
+    if f == "heap.csv" and keys != {
+        (policy, str(rep), str(cap)) for policy in hotter | {"Otter"}
+        for rep in range(1, 6) for cap in (10000, 100000, 500000)
+    }:
+        raise ValueError("Incomplete heap grid")
     if data != source:
         write(f, records)
 
@@ -447,7 +453,9 @@ def library_versions():
         return [f'<a href="{url}">{name}</a>', build or versions["github.com/" + path], usage]
 
     return table(["Cache library", "Version or branch", "Benchmark series"], [
-        library("Hotter", "AlexeyKupershtokh/hotter", "Hotter", "main · 2026-12-17"),
+        library("Hotter", "AlexeyKupershtokh/hotter", "Hit rate, throughput and latency", "main · 2026-12-17"),
+        library("Hotter", "AlexeyKupershtokh/hotter", "Memory with TTL off and with a one-hour write TTL",
+                f'<a href="{repo}/commit/fcdcf6a3a9b72924cf50c26c37c731ada6c20c5e">fcdcf6a</a> · 2026-12-30'),
         library("Otter", "maypok86/otter", "Otter · hit rate and integer tests", "main · 2026-12-02"),
         library("Otter fork", "AlexeyKupershtokh/otter", "otter, otter-hotter · string tests", "feat/hotter-eviction · 2026-12-15"),
         library("CCache", "karlseguin/ccache/v3", "ccache"),

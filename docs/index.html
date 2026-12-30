@@ -161,7 +161,7 @@ visits, ok := c.GetIfPresent("visits")</pre>
 <a href="https://github.com/AlexeyKupershtokh/hotter#usage">API examples →</a></section>
 <section class="prose"><h2>When to try Hotter</h2>
 <p>Hotter reserves space up front. Sustained reads can share a partition lock. Each key has its own read counter and only sampled hits update the model. A miss can reuse an existing slot. This works particularly well with small, pointer-free keys and values and frequent replacements.</p>
-<p>Readers of a single hot key can contend on its atomic counter. See the all-hit and single-key benchmarks for the cost of contention. Choose a cache with expiration or refresh support if you need those features. Hotter bounds the entry count and has no built-in TTL, weight limit or background refresh.</p>
+<p>Readers of a single hot key can contend on its atomic counter. See the all-hit and single-key benchmarks for the cost of contention. Set <a href="guide.html#expiration"><code>TTL</code></a> to expire values after writes. Hotter bounds the entry count and has no weight limit or background refresh.</p>
 <a href="performance.html">Throughput, latency and live heap →</a></section>
 </div>
 

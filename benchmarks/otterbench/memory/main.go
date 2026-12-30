@@ -1,5 +1,5 @@
 // Adapted from AlexeyKupershtokh/otter at 4e6f497 (Apache-2.0).
-// Only standalone Hotter runs here. It has no expiration API.
+// Measure standalone Hotter with expiration disabled or a one-hour write TTL.
 package main
 
 import (
@@ -9,6 +9,7 @@ import (
 	"os"
 	"runtime"
 	"strconv"
+	"time"
 
 	"github.com/AlexeyKupershtokh/hotter"
 )
@@ -41,7 +42,7 @@ func liveHeap() uint64 {
 
 func main() {
 	if len(os.Args) != 3 {
-		log.Fatal("usage: memory hotter <capacity>")
+		log.Fatal("usage: memory <hotter|hotter-ttl> <capacity>")
 	}
 	name := os.Args[1]
 	stringCapacity := os.Args[2]
@@ -50,8 +51,16 @@ func main() {
 		log.Fatal(err)
 	}
 
-	if name != "hotter" || capacity < 1 {
-		log.Fatal("expected hotter and a positive capacity")
+	if capacity < 1 {
+		log.Fatal("expected a positive capacity")
+	}
+	var ttl time.Duration
+	switch name {
+	case "hotter":
+	case "hotter-ttl":
+		ttl = time.Hour
+	default:
+		log.Fatal("expected hotter or hotter-ttl")
 	}
 
 	// The keys and values are allocated before the measurement, so only
@@ -62,7 +71,7 @@ func main() {
 	}
 
 	before := liveHeap()
-	contains := newHotter(capacity)
+	contains := newHotter(capacity, ttl)
 	after := liveHeap()
 
 	// A cache that drops writes would look smaller than it is, so count
@@ -90,8 +99,8 @@ func main() {
 	)
 }
 
-func newHotter(capacity int) func(string) bool {
-	cache := hotter.Must(&hotter.Options[string, string]{MaximumSize: capacity, Policy: hotter.Hotter})
+func newHotter(capacity int, ttl time.Duration) func(string) bool {
+	cache := hotter.Must(&hotter.Options[string, string]{MaximumSize: capacity, TTL: ttl})
 	for _, key := range keys {
 		cache.Set(key, key)
 		for i := 0; i < 10; i++ {

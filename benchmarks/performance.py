@@ -10,6 +10,8 @@ from otterbench.charts import CAPS, OUT, READS
 
 ROOT = Path(__file__).parent
 CACHES = ("hotter", "otter")
+HEAP_CACHES = ("hotter", "hotter-ttl", "otter")
+LABELS = {"hotter": "Hotter", "hotter-ttl": "Hotter TTL", "otter": "Otter"}
 WORKERS = (1, 2, 4, 8, 12)
 TRACES = {"p3": "P3", "s3": "S3", "p8": "P8", "ds1": "DS1", "twitter": "Twitter 52"}
 CASES = {
@@ -38,14 +40,14 @@ def meter(cache, value, limit, digits=2):
             f'<b><span class="visually-hidden">{cache} </span>{value:,.{digits}f}</b></div>')
 
 
-def pairs(rows, unit, digits=2):
-    """Both caches share a zero baseline and one maximum within each chart."""
+def pairs(rows, unit, digits=2, caches=CACHES):
+    """All series share a zero baseline and one maximum within each chart."""
     ceiling = max(max(values) for _, values in rows)
-    legend = (f'<div class="pair-key"><span>{unit}</span><b class="hotter">Hotter</b>'
-              '<b class="otter">Otter</b></div>')
+    labels = "".join(f'<b class="{cache}">{LABELS[cache]}</b>' for cache in caches)
+    legend = f'<div class="pair-key"><span>{unit}</span>{labels}</div>'
     body = []
     for title, values in rows:
-        bars = "".join(meter(cache, value, ceiling, digits) for cache, value in zip(CACHES, values))
+        bars = "".join(meter(cache, value, ceiling, digits) for cache, value in zip(caches, values, strict=True))
         body.append(f'<div class="pair"><div>{title}</div><div>{bars}</div></div>')
     return legend + "".join(body)
 
@@ -106,9 +108,12 @@ def report(out, table, rates, local):
     speed = {(r["case"], r["distribution"], int(r["reader_pct"]), int(r["gomaxprocs"]), r["cache"]): r
              for r in samples}
     sizes = {(r["cache"], int(r["capacity"])): r for r in memory}
-    names = list(dict.fromkeys(r["cache"] for r in memory))
-    if (len(samples) != 393 or len(speed) != 393 or len(memory) != 55 or len(sizes) != 55
-            or len(names) != 11 or any(int(r["rounds"]) != 8 for r in samples)):
+    memory_names = list(dict.fromkeys(r["cache"] for r in memory))
+    names = [p for p in memory_names if p != "hotter-ttl"]
+    if (len(samples) != 393 or len(speed) != 393 or len(memory) != 60 or len(memory_names) != 12
+            or sizes.keys() != {(p, c) for p in memory_names for c in CAPS}
+            or len(names) != 11 or set(names) != {r["cache"] for r in samples}
+            or any(int(r["rounds"]) != 8 for r in samples)):
         raise ValueError("Rebuild the Otter benchmark charts before rendering the site")
 
     def real(metric, count):
@@ -164,14 +169,14 @@ def report(out, table, rates, local):
                   "Columns show GOMAXPROCS, the limit on simultaneous Go execution.</p>" + reader_tabs("scaling", scaling)))
 
     all_sizes = table(["Cache · B/entry", *[f"{c:,}" for c in CAPS]], [
-        [p, *[sizes[p, c]["bytes_per_kept_entry"] for c in CAPS]] for p in names
+        [p, *[sizes[p, c]["bytes_per_kept_entry"] for c in CAPS]] for p in memory_names
     ]) + svg_link("memory.svg")
     capacities = [("memory-0", "All capacities", all_sizes)]
     for i, c in enumerate(CAPS, 1):
-        limit = max(int(sizes[p, c]["bytes_per_kept_entry"]) for p in names)
+        limit = max(int(sizes[p, c]["bytes_per_kept_entry"]) for p in memory_names)
         grid = table(["Cache", "Bytes per entry", "Kept", "Heap Δ · MiB"], [
             [p, meter(p, int(sizes[p, c]["bytes_per_kept_entry"]), limit, 0),
-             f'{int(sizes[p,c]["kept"]):,}', f'{float(sizes[p,c]["heap_mib"]):.2f}'] for p in names])
+             f'{int(sizes[p,c]["kept"]):,}', f'{float(sizes[p,c]["heap_mib"]):.2f}'] for p in memory_names])
         capacities.append((f"memory-{i}", f"{c:,}", grid + svg_link(f"memory_{c}.svg")))
 
     def by_workers(metrics, unit, default):
@@ -199,9 +204,10 @@ def report(out, table, rates, local):
                 ("p50", "p50"), ("p95", "p95"), ("p99", "p99"), ("p999", "p99.9")
             ]], "latency-p99"),
         "SUITE": switch("String workload", cases, "classic"),
-        "INTHEAP": pairs([(f"{c:,}", real("heap", c)) for c in (10000, 100000, 500000)], "Bytes / slot", 3),
-        "STRHEAP": pairs([(f"{c:,}", [int(sizes[p,c]["bytes_per_kept_entry"]) for p in CACHES])
-                          for c in CAPS], "Bytes / entry", 0),
+        "INTHEAP": pairs([(f"{c:,}", [median(rates["heap", LABELS[p], c]) for p in HEAP_CACHES])
+                          for c in (10000, 100000, 500000)], "Bytes / slot", 3, HEAP_CACHES),
+        "STRHEAP": pairs([(f"{c:,}", [int(sizes[p,c]["bytes_per_kept_entry"]) for p in HEAP_CACHES])
+                          for c in CAPS], "Bytes / entry", 0, HEAP_CACHES),
         "MEMORY": switch("String cache capacity", capacities, "memory-0"),
     }
     template = (ROOT / "performance.html").read_text(encoding="utf-8")

@@ -52,11 +52,11 @@ def run(binary, args, out):
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--references", type=Path, metavar="FORK", help="Measure all fork caches using this checkout")
+    cli.add_argument("--memory-only", action="store_true", help="Leave the throughput suite and logs untouched")
     args = cli.parse_args()
     with TemporaryDirectory() as tmp:
         source = reference_source(args.references, Path(tmp)) if args.references else ROOT
-        caches = REFERENCES if args.references else ("hotter",)
-        for suite in ("memory", "throughput"):
+        for suite in (("memory",) if args.memory_only else ("memory", "throughput")):
             binary = Path(tmp) / (suite + (".exe" if os.name == "nt" else ""))
             command = ["go", "test", "-c"] if suite == "throughput" else ["go", "build"]
             subprocess.run([*command, "-mod=readonly", "-o", str(binary), "./" + suite], cwd=source, check=True)
@@ -65,6 +65,7 @@ def main():
             partial = dest.with_suffix(".tmp")
             with partial.open("w", encoding="utf-8", newline="\n") as out:
                 if suite == "memory":
+                    caches = REFERENCES if args.references else ("hotter", "hotter-ttl")
                     for cache in caches:
                         for capacity in CAPS:
                             run(binary, [cache, str(capacity)], out)

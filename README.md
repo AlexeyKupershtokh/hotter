@@ -46,6 +46,40 @@ func main() {
 
 Use `hotter.New` for an error instead of a panic on invalid options. Use `GetEntryQuietly` to look up a key without recording a hit. Concurrent calls to `Get` for a missing key share a load. The loader runs outside the lock using the first caller’s context. Individual waiters can cancel. Failed loads are never cached.
 
+### Optional expiration
+
+Set `TTL` to limit how long each value stays visible after a write. This example uses the standard library's `time` package.
+
+```go
+c := hotter.Must(&hotter.Options[string, int]{
+    MaximumSize: 10_000,
+    TTL:         5 * time.Minute,
+})
+c.Set("visits", 41)
+```
+
+All five policies support expiration. A successful insertion, replacement, load or `WriteOp` starts a new lifetime. Reads, `CancelOp` and `SetIfAbsent` on a live key leave it unchanged. An expired key behaves like a missing key, so `Get` can load it again. Each iterator takes a fresh snapshot of live values per partition.
+
+Expired slots may retain references and count toward `EstimatedSize` until reclaimed. Call `c.CleanUp()` to release them explicitly. It scans one partition at a time and returns the number removed. Hotter runs no background cleanup task.
+
+The default `TTL: 0` disables expiration and avoids both timestamp storage and clock reads. A negative TTL is invalid.
+
+By default each expiration check reads monotonic time directly. If late expiration is acceptable, share a sampled clock across caches to reduce the cost of reads.
+
+```go
+clock := hotter.NewCoarseClock(time.Millisecond)
+defer clock.Stop()
+
+c := hotter.Must(&hotter.Options[string, int]{
+    MaximumSize: 10_000,
+    TTL:         5 * time.Minute,
+    Clock:       clock,
+})
+c.Set("visits", 41)
+```
+
+Each clock runs one goroutine. Busy partitions also refresh a delayed sample during periodic policy updates. Writes still record the actual write time. Lookups, conditional updates, iterators and `CleanUp` use the latest sample. A delayed timer can keep a value visible past its TTL for longer than the sampling interval. Use the default clock for strict expiration. Calling `Stop` switches all attached caches back to precise checks.
+
 ## How it works
 
 New keys enter a short FIFO window. When a key leaves the window, Hotter compares it with a sample of resident keys. The score combines recent frequency with an estimate of how many hits a slot can earn while waiting.
@@ -54,14 +88,14 @@ The default policy, `hotter.Hotter`, learns separate return patterns for new ent
 
 When keys tend to return after similar long intervals, Hotter gives residents more time to survive the gap. If a few very frequent keys dominate the hits, it relaxes that protection so new keys can compete. Hotter also uses the two interval histories to recognize repeated batches. When most returns look like another pass over a batch, it temporarily drops the extra protection so the next batch can enter. It rechecks at each history update. This happens automatically with just `MaximumSize` set.
 
-Hotter automatically switches to shared reads after `2C` successful `GetIfPresent` calls in a partition with `C` slots and no mapping changes. It counts every hit separately for each key, recording the first two and then every sixteenth in the model. A write closes the shared read phase before changing data. Other stable workloads can also sample hits. Sampling affects eviction estimates and the model clock. All lookups still compare full keys and return the current value.
+Hotter automatically switches to shared reads after `2C` successful `GetIfPresent` calls in a partition with `C` slots and no mapping changes. It counts every hit separately for each key, recording the first two and then every sixteenth in the model. A write closes the shared read phase before changing data. Other stable workloads can also sample hits. Sampling affects eviction estimates and the model clock. All lookups still compare full keys and respect the configured expiration settings.
 
 The [algorithm guide](https://alexeykupershtokh.github.io/hotter/guide.html) walks through the storage layout, the scoring equations and the research behind them, including TinyLFU, the Gittins index, LHD and S3-FIFO.
 
 ## Trade-offs
 
-- The capacity bounds entries. Slots are allocated up front. Memory for pointed-to values and pending loads is additional. There is no TTL, weighted eviction or background refresh.
-- For uint64 keys and values, Hotter uses about 49.125 bytes per slot in arrays before rounding, plus 4 KiB of history per partition. This includes 8 bytes of two-bit sketch counters, 8 bytes of bucket heads, 9 bytes for shared reads and sampling, and one bit to skip redundant sketch probes. The reuse class takes one bit of the chain link, limiting each partition to 2²⁷ − 1 slots. Set `Policy: hotter.Smooth` for the previous single-curve policy with 16 two-bit counters per slot (4 bytes).
+- The capacity bounds entries. Slots are allocated up front. Memory for pointed-to values and pending loads is additional. There is no weighted eviction or background refresh.
+- For uint64 keys and values, the default policy uses about 45.125 bytes per slot in arrays before rounding, plus 4 KiB of history per partition. This includes 8 bytes of two-bit sketch counters, 8 bytes of bucket heads, 5 bytes for shared reads and sampling, and one bit to skip redundant sketch probes. Enabling TTL adds 8 bytes per slot for the write time. The reuse class takes one bit of the chain link, limiting each partition to 2²⁷ − 1 slots. Set `Policy: hotter.Smooth` for the previous single-curve policy with 16 two-bit counters per slot (4 bytes).
 - Independent partitions allow concurrent updates. Uneven traffic can leave space unused. Readers of a hot key contend on its counter. Writers wait for active shared readers in their partition.
 - Compute callbacks run under a lock. Keep them short and never re-enter this cache. Values are copied like Go map values. Synchronize mutations of shared objects yourself.
 - Keys must compare equal to themselves. Floating-point NaNs are unsupported. Iterators snapshot one partition at a time.
@@ -72,7 +106,7 @@ The [algorithm guide](https://alexeykupershtokh.github.io/hotter/guide.html) wal
 
 [Otter's nine trace configurations](https://alexeykupershtokh.github.io/hotter/otter.html) · [31 additional workloads](https://alexeykupershtokh.github.io/hotter/extra.html) · [Throughput, latency and memory](https://alexeykupershtokh.github.io/hotter/performance.html) · [Raw results](https://alexeykupershtokh.github.io/hotter/measurements.html)
 
-The hit-rate, heap and speed charts measure the default Hotter policy. The charts include workloads where Otter wins. Download a chart as SVG, inspect the CSV, or [rebuild the entire site locally](benchmarks/README.md).
+The charts use the default Hotter policy. Memory results show both the default with expiration disabled and a one-hour write TTL with precise checks. The hit-rate, throughput and latency results are earlier measurements with expiration disabled. The charts include workloads where Otter wins. Download a chart as SVG, inspect the CSV, or [rebuild the entire site locally](benchmarks/README.md).
 
 ```sh
 go test ./...
