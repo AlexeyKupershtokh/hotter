@@ -455,7 +455,7 @@ def library_versions():
     return table(["Cache library", "Version or branch", "Benchmark series"], [
         library("Hotter", "AlexeyKupershtokh/hotter", "Hit rate, throughput and latency", "main · 2026-12-17"),
         library("Hotter", "AlexeyKupershtokh/hotter", "Memory with TTL off and with a one-hour write TTL",
-                f'<a href="{repo}/commit/013ec67392a1ca67a9660d0187f9d945805708f9">013ec67</a> · 2027-01-01'),
+                f'<a href="{repo}/commit/28b41ef69131eac617c2f36dc5903b68dbe73513">28b41ef</a> · 2027-01-01'),
         library("Otter", "maypok86/otter", "Otter · hit rate and integer tests", "main · 2026-12-02"),
         library("Otter fork", "AlexeyKupershtokh/otter", "otter, otter-hotter · string tests", "feat/hotter-eviction · 2026-12-15"),
         library("CCache", "karlseguin/ccache/v3", "ccache"),
