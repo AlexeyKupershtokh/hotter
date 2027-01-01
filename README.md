@@ -109,7 +109,7 @@ The [algorithm guide](https://alexeykupershtokh.github.io/hotter/guide.html) wal
 
 [Otter's nine trace configurations](https://alexeykupershtokh.github.io/hotter/otter.html) · [31 additional workloads](https://alexeykupershtokh.github.io/hotter/extra.html) · [Throughput, latency and memory](https://alexeykupershtokh.github.io/hotter/performance.html) · [Raw results](https://alexeykupershtokh.github.io/hotter/measurements.html)
 
-The charts use the default Hotter policy. Memory results show both the default with expiration disabled and a one-hour write TTL with precise checks. The hit-rate, throughput and latency results are earlier measurements with expiration disabled. The charts include workloads where Otter wins. Download a chart as SVG, inspect the CSV, or [rebuild the entire site locally](benchmarks/README.md).
+The charts use the default Hotter policy. Hit rates were measured with expiration disabled. Memory results show both the default with expiration disabled and a one-hour write TTL with precise checks. Throughput and latency come from an earlier run with expiration disabled. See the [measured versions](https://alexeykupershtokh.github.io/hotter/measurements.html#versions) for each series. The charts include workloads where Otter wins. Download a chart as SVG, inspect the CSV, or [rebuild the entire site locally](benchmarks/README.md).
 
 ```sh
 go test ./...
