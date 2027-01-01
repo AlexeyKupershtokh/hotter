@@ -146,7 +146,7 @@ export class Shard {
   rng: PCG
   entries: Entry[] = []
   values: number[] = []
-  head: Uint32Array
+  head: Uint16Array
   sketch: Uint8Array
   high?: Uint32Array
   bits: number
@@ -159,7 +159,7 @@ export class Shard {
     return Number(!this.repeated || age > Math.floor(this.cap / 16))
   }
   readRun = 0
-  readHits: Uint32Array
+  readHits: Uint32Array = new Uint32Array(0)
   now = 0
   cursor = 0
   recent = 0
@@ -181,8 +181,7 @@ export class Shard {
     this.window = cfg.window || Math.max(1, Math.floor(cap / 100))
     this.refresh = cfg.refresh || Math.max(128, Math.floor(cap / 4))
     this.period = cfg.period || 8 * cap
-    this.head = new Uint32Array(this.repeated ? 2 * cap : Math.ceil(cap / 2))
-    this.readHits = new Uint32Array(cap)
+    this.head = new Uint16Array(this.repeated ? 3 * cap : cap)
     this.bits = this.policy === 'WaitRank2' ? 4 : 2
     if (this.bits === 4) this.high = new Uint32Array(cap)
     const counters = cfg.counters || (this.policy === 'Smooth' ? 16 : 32)
@@ -393,7 +392,10 @@ export class Shard {
       if (!ev.hit) {
         this.readRun = 0
       } else if (this.readRun < 2 * this.cap) {
-        if (++this.readRun === 2 * this.cap) this.readHits.fill(0)
+        if (++this.readRun === 2 * this.cap) {
+          if (this.readHits.length === 0) this.readHits = new Uint32Array(this.cap)
+          else this.readHits.fill(0)
+        }
       } else {
         const n = (this.readHits[slot] = (this.readHits[slot] + 1) >>> 0)
         ev.readNumber = n
@@ -449,6 +451,7 @@ export class Hotter {
     if (
       cfg.shards < 1 ||
       cfg.capacity < cfg.shards ||
+      Math.ceil(cfg.capacity / cfg.shards) > 65535 ||
       cfg.window > Math.floor(cfg.capacity / cfg.shards) ||
       !Number.isInteger(cfg.counters / 4) ||
       cfg.counters < 0
