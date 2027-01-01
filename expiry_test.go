@@ -43,7 +43,7 @@ func TestTTLConfiguration(t *testing.T) {
 func TestTTLAfterWrite(t *testing.T) {
 	for _, p := range testPolicies {
 		t.Run(p.name, func(t *testing.T) {
-			c := Must(&Options[int, int]{MaximumSize: 16, Policy: p.policy, TTL: time.Hour})
+			c := Must(&Options[int, int]{MaximumSize: 16, Shards: 1, Policy: p.policy, TTL: time.Hour})
 			for i := range 6 {
 				c.Set(i, i)
 			}
@@ -110,7 +110,7 @@ func TestTTLAfterWrite(t *testing.T) {
 }
 
 func TestTTLSharedMissAndLoad(t *testing.T) {
-	c := Must(&Options[int, int]{MaximumSize: 8, TTL: time.Hour})
+	c := Must(&Options[int, int]{MaximumSize: 8, Shards: 1, TTL: time.Hour})
 	c.Set(3, 30)
 	for range 16 {
 		c.GetIfPresent(3)
@@ -206,7 +206,7 @@ func TestTTLCleanUpReleasesValues(t *testing.T) {
 
 func TestConcurrentTTLAndCollisions(t *testing.T) {
 	for _, ttl := range []time.Duration{0, time.Millisecond} {
-		c := Must(&Options[int, int]{MaximumSize: 64, TTL: ttl})
+		c := Must(&Options[int, int]{MaximumSize: 64, Shards: 1, TTL: ttl})
 		c.hash = func(int) uint64 { return 0 }
 		c.shards[0].hash = c.hash
 		for i := range 64 {

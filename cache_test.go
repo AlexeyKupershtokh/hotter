@@ -19,7 +19,7 @@ func ExampleCache() {
 	// Output: 11 true
 }
 func TestOptions(t *testing.T) {
-	for _, o := range []*Options[int, int]{nil, {}, {MaximumSize: -1}, {MaximumSize: 3, Shards: 4}, {MaximumSize: 10, Shards: -1}, {MaximumSize: 1 << 28, Shards: 1}} {
+	for _, o := range []*Options[int, int]{nil, {}, {MaximumSize: -1}, {MaximumSize: 3, Shards: 4}, {MaximumSize: 10, Shards: -1}, {MaximumSize: 1 << 16, Shards: 1}} {
 		if _, e := New(o); e == nil {
 			t.Fatal(o)
 		}
@@ -29,12 +29,12 @@ func TestOptions(t *testing.T) {
 	for i := range c.shards {
 		total += len(c.shards[i].entries)
 	}
-	if total != 100003 || c.Shards() != 64 || c.GetMaximum() != 100003 {
+	if total != 100003 || c.Shards() != 28 || c.GetMaximum() != 100003 {
 		t.Fatal(total)
 	}
 }
 func TestSemantics(t *testing.T) {
-	c := Must(&Options[string, string]{MaximumSize: 2})
+	c := Must(&Options[string, string]{MaximumSize: 2, Shards: 1})
 	if v, ok := c.Set("foo", "1"); !ok || v != "1" {
 		t.Fatal(v, ok)
 	}
@@ -146,7 +146,7 @@ func TestRandomReference(t *testing.T) {
 					if count > s.n || int(j) > s.n || e.count() == 0 || index(mix(s.hash(e.key)), len(s.head)) != b {
 						t.Fatal("bad link")
 					}
-					j = e.link & s.mask
+					j = e.link
 				}
 			}
 			if count != s.n {
@@ -249,7 +249,7 @@ func checkConcurrentMutation(t *testing.T, kind Policy) {
 }
 func TestLoad(t *testing.T) {
 	for op := range 4 {
-		c := Must(&Options[string, int]{MaximumSize: 4})
+		c := Must(&Options[string, int]{MaximumSize: 4, Shards: 1})
 		started, release, done := make(chan struct{}), make(chan struct{}), make(chan struct{})
 		loader := LoaderFunc[string, int](func(context.Context, string) (int, error) { close(started); <-release; return 1, nil })
 		go func() {

@@ -11,18 +11,19 @@ import (
 
 const (
 	maxSketchEstimate        = 2*3 - 1 // 2-bit counters, mapped to 1, 3, 5
-	reusedBit         uint32 = 1 << 27 // Hotter reserves the high link bit for the interval class.
-	linkMask          uint32 = 1<<28 - 1
 	halfCycle         uint32 = 1 << 31
 )
 
 type slot[K comparable] struct {
-	key        K
-	last, link uint32 // clock, then four bits of frequency and a one-based chain link
+	key              K
+	last             uint32
+	link             uint16 // one-based index, immutable while shared readers are active
+	frequency, flags uint8  // flags: bit 0 is the reuse class, bits 1–3 count pending hits
 }
 
-func (s *slot[K]) class() uint32 { return (s.link & reusedBit) >> 27 }
-func (s *slot[K]) count() uint32 { return s.link >> 28 }
+func (s *slot[K]) class() uint32  { return uint32(s.flags & 1) }
+func (s *slot[K]) pending() uint8 { return s.flags >> 1 }
+func (s *slot[K]) count() uint32  { return uint32(s.frequency) }
 
 type shard[K comparable, V any] struct {
 	mu       sync.Mutex
@@ -32,7 +33,7 @@ type shard[K comparable, V any] struct {
 	expiry   *expiry
 	readHits []uint32
 	steady   uint64
-	pending  []uint8
+	split    splitHistory
 
 	cmsFull                            []uint64 // one bit per Hotter slot, valid until the next sketch decay
 	now, nextRefresh, nextDecay        uint64
@@ -40,14 +41,13 @@ type shard[K comparable, V any] struct {
 	saturated                          float64
 	entries                            []slot[K]
 	values                             []V
-	head                               []uint32
+	head                               []uint16
 	sketch                             []byte
-	mask                               uint32
 	adaptive, protect                  bool
 	smooth                             bool
 	n, window, cursor, refresh, period int
 	q                                  float64
-	split                              *splitHistory
+	rates                              *splitRates
 	guard, boost                       float64
 	high                               []uint32 // v2 only, high half of the request timestamp
 	loads                              map[K]*flight[V]
@@ -56,16 +56,13 @@ type shard[K comparable, V any] struct {
 	hist                               *history
 }
 
-func (s *shard[K, V]) init(c int, hash func(K) uint64, policy Policy) {
+func (s *shard[K, V]) init(c int, hash func(K) uint64, policy Policy, bucketsPerSlot int) {
 	s.hash = hash
 	s.adaptive = policy == Adaptive
 	s.smooth = policy == Smooth
-	s.mask = linkMask
 	if policy == Hotter {
-		s.mask = reusedBit - 1
-		s.split = new(splitHistory)
-		s.readHits = make([]uint32, c)
-		s.pending = make([]uint8, c)
+		s.split = newSplitHistory(c)
+		s.rates = new(splitRates)
 		s.steady = uint64(c * 2)
 		s.cmsFull = make([]uint64, (c+63)/64)
 	} else {
@@ -73,11 +70,7 @@ func (s *shard[K, V]) init(c int, hash func(K) uint64, policy Policy) {
 	}
 	s.entries = make([]slot[K], c)
 	s.values = make([]V, c)
-	buckets := (c + 1) / 2
-	if policy == Hotter {
-		buckets = 2 * c
-	}
-	s.head = make([]uint32, buckets)
+	s.head = make([]uint16, bucketsPerSlot*c)
 	if policy == WaitRankV2 {
 		s.sketch = make([]byte, 16*c)
 		s.high = make([]uint32, c)
@@ -126,7 +119,7 @@ func (s *shard[K, V]) observe(h uint64, i int) uint32 {
 		s.nextRefresh += uint64(s.refresh)
 		if s.split != nil {
 			s.saturated *= .875
-			s.guard, s.boost = s.split.refresh(s.window, len(s.entries), s.saturated, s.now > uint64(3*len(s.entries)))
+			s.guard, s.boost = s.split.refresh(s.rates, s.window, len(s.entries), s.saturated, s.now > uint64(3*len(s.entries)))
 		} else {
 			s.hist.fit()
 			if s.adaptive {
@@ -207,7 +200,7 @@ func (s *shard[K, V]) find(k K, h uint64) int {
 	return s.findIn(k, index(h, len(s.head)))
 }
 func (s *shard[K, V]) findIn(k K, b int) int {
-	for j := s.head[b]; j != 0; j = s.entries[j-1].link & s.mask {
+	for j := s.head[b]; j != 0; j = s.entries[j-1].link {
 		if s.entries[j-1].key == k {
 			return int(j - 1)
 		}
@@ -219,12 +212,13 @@ func (s *shard[K, V]) findIn(k K, b int) int {
 // hits per established key. A partial group does not turn into extra
 // frequency when the key leaves. The counters control sampling.
 func (s *shard[K, V]) touch(i int, h uint64) {
-	if s.pending != nil && s.now >= s.steady && s.entries[i].count() >= 5 {
-		s.pending[i]++
-		if s.pending[i] < 8 {
+	if s.split != nil && s.now >= s.steady && s.entries[i].count() >= 5 {
+		e := &s.entries[i]
+		e.flags += 2
+		if e.pending() < 8 {
 			return
 		}
-		s.pending[i] = 0
+		e.flags &= 1
 	}
 	s.record(i, h)
 }
@@ -237,12 +231,11 @@ func (s *shard[K, V]) record(i int, h uint64) {
 	if (s.split != nil || s.smooth) && count == 15 {
 		s.saturated++
 	}
-	link := e.link & linkMask
 	if s.split != nil {
 		// Finish in the starting class. A spaced hit promotes the next interval.
-		s.split[e.class()].finish(age, true)
+		s.split.finish(e.class(), age, true)
 		if age > max(1, s.window/4) {
-			link |= reusedBit
+			e.flags |= 1
 		}
 		// The sketch sees sampled hits, including bursts.
 		if age > len(s.entries)/16 {
@@ -254,17 +247,7 @@ func (s *shard[K, V]) record(i int, h uint64) {
 	}
 	f = min(15, max(f, count))
 	e.last = uint32(s.now)
-	// Shared readers only need the link bits, but they load the entire word.
-	// Only rank updates can run concurrently with those readers. Structural
-	// changes wait for them in thaw.
-	next := link | (f << 28)
-	if next != e.link {
-		if s.ready.Load() {
-			atomic.StoreUint32(&e.link, next)
-		} else {
-			e.link = next
-		}
-	}
+	e.frequency = uint8(f)
 	if s.high != nil {
 		s.high[i] = uint32(s.now >> 32)
 	}
@@ -274,20 +257,19 @@ func (s *shard[K, V]) record(i int, h uint64) {
 func (s *shard[K, V]) unlink(i int) uint64 {
 	h := mix(s.hash(s.entries[i].key))
 	p := &s.head[index(h, len(s.head))]
-	for *p&s.mask != uint32(i+1) {
-		p = &s.entries[(*p&s.mask)-1].link
+	for *p != uint16(i+1) {
+		p = &s.entries[*p-1].link
 	}
-	*p = (*p &^ s.mask) | (s.entries[i].link & s.mask)
+	*p = s.entries[i].link
 	return h
 }
 func (s *shard[K, V]) place(i int, h uint64, e slot[K], v V) {
 	b := index(h, len(s.head))
-	e.link = (e.link &^ s.mask) | s.head[b]
-	s.head[b] = uint32(i + 1)
+	e.link = s.head[b]
+	s.head[b] = uint16(i + 1)
 	s.entries[i], s.values[i] = e, v
 	// A reused slot may have cached saturation for a different key.
 	if s.cmsFull != nil {
-		s.pending[i] = 0
 		s.cmsFull[i>>6] &^= 1 << (i & 63)
 	}
 }
@@ -298,9 +280,6 @@ func (s *shard[K, V]) move(from, to int) {
 	if s.expiry != nil {
 		s.expiry.written[to] = s.expiry.written[from]
 	}
-	if s.pending != nil {
-		s.pending[to] = s.pending[from]
-	}
 	if s.high != nil {
 		s.high[to] = s.high[from]
 	}
@@ -310,8 +289,8 @@ func (s *shard[K, V]) score(i int, d float64) float64 {
 	e := &s.entries[i]
 	a := s.age(i) + 1
 	var rate float64
-	if s.split != nil {
-		rate = float64(s.split[e.class()].value[bin(a)])
+	if s.rates != nil {
+		rate = float64(s.rates[e.class()][bin(a)])
 	} else {
 		rate = s.hist.value[bin(a)]
 	}
@@ -346,14 +325,14 @@ func (s *shard[K, V]) victim() int {
 	}
 	// The split policy always uses the compact request clock. Keep the
 	// same RNG order, tie handling and floating-point operations as score.
-	if curves := s.split; curves != nil {
+	if rates := s.rates; rates != nil {
 		now, period, ageWeight := uint32(s.now), float64(s.period), s.q+s.boost
 		for block := range 4 {
 			j := s.window + s.rng.IntN(c-s.window)
 			for range min(4, 15-4*block) {
 				e := &s.entries[j]
 				a := int(now-e.last) + 1
-				v := float64(curves[e.class()].value[bin(a)]) + float64(e.count())/(period+ageWeight*float64(a))
+				v := float64(rates[e.class()][bin(a)]) + float64(e.count())/(period+ageWeight*float64(a))
 				if v < best {
 					best, result = v, j
 				}
@@ -390,7 +369,7 @@ func (s *shard[K, V]) insert(k K, h uint64, v V) {
 	if i == len(s.entries) {
 		j := s.victim()
 		if s.split != nil {
-			s.split[s.entries[j].class()].finish(s.age(j), false)
+			s.split.finish(s.entries[j].class(), s.age(j), false)
 		} else {
 			s.hist.finish(s.age(j), false)
 		}
@@ -406,7 +385,7 @@ func (s *shard[K, V]) insert(k K, h uint64, v V) {
 	} else {
 		s.n++
 	}
-	s.place(i, h, slot[K]{k, uint32(s.now), f << 28}, v)
+	s.place(i, h, slot[K]{key: k, last: uint32(s.now), frequency: uint8(f)}, v)
 	if s.expiry != nil {
 		s.expiry.stamp(i)
 	}
@@ -436,7 +415,8 @@ func (s *shard[K, V]) clear() {
 	clear(s.sketch)
 	clear(s.cmsFull)
 	if s.split != nil {
-		*s.split = splitHistory{}
+		clear(s.split)
+		*s.rates = splitRates{}
 	} else {
 		*s.hist = history{}
 	}
@@ -446,7 +426,6 @@ func (s *shard[K, V]) clear() {
 	s.nextRefresh = uint64(s.refresh)
 	s.nextDecay = uint64(s.period)
 	s.steady = uint64(len(s.entries) * 2)
-	clear(s.pending)
 	s.loads = nil
 	if s.expiry != nil {
 		s.expiry.sweep = 0
@@ -455,7 +434,13 @@ func (s *shard[K, V]) clear() {
 
 // Only a caller holding mu may open or close a read phase.
 func (s *shard[K, V]) freeze() {
-	clear(s.readHits[:s.n])
+	// The first shared phase allocates counters once under mu. Reuse the
+	// full array across compaction, replacements and InvalidateAll.
+	if s.readHits == nil {
+		s.readHits = make([]uint32, len(s.entries))
+	} else {
+		clear(s.readHits[:s.n])
+	}
 	// No write times can change in the shared phase. Readers can skip the
 	// per-slot timestamp lookup until the oldest value reaches its TTL.
 	if e := s.expiry; e != nil && s.n > 0 {

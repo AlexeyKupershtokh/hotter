@@ -14,7 +14,7 @@ func TestCoarseClockExpiration(t *testing.T) {
 			// Hold the sample fixed while advancing real time for this shard.
 			clock := NewCoarseClock(time.Hour)
 			defer clock.Stop()
-			c := Must(&Options[int, int]{MaximumSize: 4, Policy: p.policy, TTL: time.Hour, Clock: clock})
+			c := Must(&Options[int, int]{MaximumSize: 4, Shards: 1, Policy: p.policy, TTL: time.Hour, Clock: clock})
 			c.Set(1, 11)
 			c.Set(2, 22)
 			for range 16 {
@@ -120,7 +120,7 @@ func TestCoarseClockBusyShard(t *testing.T) {
 }
 
 func TestTTLSharedDifferentWriteTimes(t *testing.T) {
-	c := Must(&Options[int, int]{MaximumSize: 8, TTL: time.Hour})
+	c := Must(&Options[int, int]{MaximumSize: 8, Shards: 1, TTL: time.Hour})
 	c.Set(1, 11)
 	c.Set(2, 22)
 	advanceTTL(c, 40*time.Minute)

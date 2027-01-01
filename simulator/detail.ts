@@ -106,8 +106,8 @@ export function detail(r: Replay, id: number, tab: number, all: Replay, slot?: n
       ' · entries / values</h3>' +
       note(
         t(
-          'В Hotter поле link содержит 4 бита count, бит группы и 27 бит next. У других политик next занимает 28 бит. Указатели head и next равны номеру слота плюс один, 0 завершает цепочку. В таблице и на карте номера слотов начинаются с 0.',
-          'Hotter packs 4 count bits, a group bit and 27 next bits in link. Other policies use 28 next bits. head and next use slot number plus one, with 0 terminating a chain. Tables and map use zero-based slots.',
+          'Во всех политиках head и next хранят номер слота плюс один в 16 битах. Ноль завершает цепочку. Частота и группа хранятся отдельно. В таблице и на карте номера слотов начинаются с 0.',
+          'All policies use 16-bit head and next indices. They store the slot number plus one, with zero marking the end of a chain. Frequency and group are separate. Tables and map use zero-based slots.',
         ),
       ) +
       '<div class="subhead">' +
@@ -127,8 +127,7 @@ export function detail(r: Replay, id: number, tab: number, all: Replay, slot?: n
           'last',
           ...(s.high ? ['high'] : []),
           age,
-          'link · hex',
-          'next',
+          'next · uint16',
           'score (d=0)',
         ],
         Array.from({ length: s.cap }, (_, i) => {
@@ -147,7 +146,6 @@ export function detail(r: Replay, id: number, tab: number, all: Replay, slot?: n
                     a.last,
                     ...(s.high ? [s.high[i]] : []),
                     s.age(i),
-                    '0x' + (a.count * 2 ** 28 + a.group * 2 ** 27 + a.next).toString(16).padStart(8, '0'),
                     a.next,
                     fmt(s.score(i).rank),
                   ]

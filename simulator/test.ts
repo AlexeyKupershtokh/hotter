@@ -14,6 +14,8 @@ for (const line of readFileSync('../testdata/streams.txt', 'utf8').trim().split(
   )
   const bytesPerSlot = policy === 'Smooth' ? 4 : policy === 'WaitRank2' ? 16 : 8
   assert.equal(model.shards[0].sketch.length, capacity * bytesPerSlot)
+  assert.ok(model.shards[0].head instanceof Uint16Array)
+  assert.equal(model.shards[0].head.length, capacity * (policy === 'Hotter' ? 3 : 1))
   const r = new PCG(1234, 567)
   const bytes = new Uint8Array(150000)
   for (let i = 0; i < bytes.length; i++) {
@@ -31,6 +33,14 @@ for (const line of readFileSync('../testdata/streams.txt', 'utf8').trim().split(
 import { generate, Replay, scenarios, type Scenario } from './traces.ts'
 import { lessons } from './lessons.ts'
 import { detail } from './detail.ts'
+
+assert.throws(() => new Hotter({ ...defaults, capacity: 65536, shards: 1 }))
+const lazy = new Hotter({ ...defaults, capacity: 4, shards: 1 })
+lazy.access(1)
+for (let i = 0; i < 7; i++) lazy.access(1)
+assert.equal(lazy.shards[0].readHits.length, 0)
+lazy.access(1)
+assert.equal(lazy.shards[0].readHits.length, 4)
 
 // Same seed, hash and two-pass batches as TestHotterBatches in Go.
 const packets = new Hotter({ ...defaults, capacity: 1024, shards: 1 }, k => mix(BigInt(k + 1)))

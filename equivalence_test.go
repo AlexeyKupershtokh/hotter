@@ -50,7 +50,7 @@ func TestReferenceStreams(t *testing.T) {
 	}
 }
 func TestWideClock(t *testing.T) {
-	c := Must(&Options[int, int]{MaximumSize: 3, Policy: WaitRankV2})
+	c := Must(&Options[int, int]{MaximumSize: 3, Shards: 1, Policy: WaitRankV2})
 	s := &c.shards[0]
 	c.Set(0, 0)
 	s.now = 1 << 32
