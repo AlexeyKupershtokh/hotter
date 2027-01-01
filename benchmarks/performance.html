@@ -114,6 +114,7 @@
 
 <h2 class="section-title" id="memory">Memory overhead</h2>
 <p class="caption">Both suites measure live Go heap growth after garbage collection. Hotter has expiration disabled. Hotter TTL uses a one-hour write TTL with precise checks. Both use the default eviction policy. Lower is better within each test.</p>
+<p class="caption">Hotter allocates shared read counters only after a partition enters sustained reads. At 100,000 integer slots without TTL, a separate test measured 39.25 bytes per slot after filling and 43.27 after activating every partition. <a href="https://github.com/AlexeyKupershtokh/hotter/tree/main/benchmarks/cmd/sharedmemory">Shared read samples and code</a>. The timing and hit-rate charts use earlier runs.</p>
 <div class="split">
 <section class="panel">
 <div class="strap">Integer keys and values</div>

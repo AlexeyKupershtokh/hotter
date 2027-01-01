@@ -32,6 +32,10 @@ python benchmarks/site.py --run benchmarks/.work/heap --out benchmarks/.work/hea
 
 Review the preview and copy only `benchmarks/.work/heap-site/data/heap.csv` into `docs/data/`. The string memory CSV and SVGs are written directly to `docs/otterbench/`. Run `python benchmarks/site.py` to rebuild the published pages.
 
+### Measure shared read counters
+
+Run `go run benchmarks/cmd/sharedmemory/main.go` from the repository root to reproduce the [shared read measurements](cmd/sharedmemory/results.csv). The command sets GOMAXPROCS to 1. It measures the same uint64 cache twice, after inserting twice its capacity in unique keys and after two complete scans of the resident set. A full partition with C slots receives 2C successful lookups in the scans, activating its shared read counters. Both sizes are HeapAlloc deltas from before construction after two garbage collections. Divide each delta by capacity for bytes per slot. There are five repetitions with TTL disabled and five with a precise one-hour write TTL. This is a separate workload from the randomized integer benchmark above.
+
 ## Rebuild the site from saved measurements
 
 ```sh
