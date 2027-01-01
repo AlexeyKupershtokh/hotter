@@ -3,6 +3,7 @@
 package main
 
 import (
+	"flag"
 	"fmt"
 	"runtime"
 	"time"
@@ -18,9 +19,9 @@ func liveHeap() int64 {
 	return int64(m.HeapAlloc)
 }
 
-func measure(slots int, ttl time.Duration, rep int) {
+func measure(slots int, ttl time.Duration, rep int, buckets uint8) {
 	before := liveHeap()
-	c := hotter.Must(&hotter.Options[uint64, uint64]{MaximumSize: slots, TTL: ttl})
+	c := hotter.Must(&hotter.Options[uint64, uint64]{MaximumSize: slots, TTL: ttl, BucketsPerSlot: buckets})
 	for k := range uint64(2 * slots) {
 		c.Set(k, ^k)
 	}
@@ -48,12 +49,17 @@ func measure(slots int, ttl time.Duration, rep int) {
 }
 
 func main() {
+	buckets := flag.Uint("buckets", 0, "hash buckets per slot (0 uses the policy default)")
+	flag.Parse()
+	if *buckets > 255 {
+		panic("buckets must fit in uint8")
+	}
 	runtime.GOMAXPROCS(1)
 	fmt.Println("capacity,shards,ttl_seconds,rep,filled_bytes,shared_bytes")
 	for _, slots := range []int{1000, 10000, 100000, 500000, 1000000} {
 		for _, ttl := range []time.Duration{0, time.Hour} {
 			for rep := 1; rep <= 5; rep++ {
-				measure(slots, ttl, rep)
+				measure(slots, ttl, rep, uint8(*buckets))
 			}
 		}
 	}

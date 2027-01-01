@@ -56,7 +56,7 @@ type shard[K comparable, V any] struct {
 	hist                               *history
 }
 
-func (s *shard[K, V]) init(c int, hash func(K) uint64, policy Policy) {
+func (s *shard[K, V]) init(c int, hash func(K) uint64, policy Policy, bucketsPerSlot int) {
 	s.hash = hash
 	s.adaptive = policy == Adaptive
 	s.smooth = policy == Smooth
@@ -70,11 +70,7 @@ func (s *shard[K, V]) init(c int, hash func(K) uint64, policy Policy) {
 	}
 	s.entries = make([]slot[K], c)
 	s.values = make([]V, c)
-	buckets := c
-	if policy == Hotter {
-		buckets = 3 * c
-	}
-	s.head = make([]uint16, buckets)
+	s.head = make([]uint16, bucketsPerSlot*c)
 	if policy == WaitRankV2 {
 		s.sketch = make([]byte, 16*c)
 		s.high = make([]uint32, c)

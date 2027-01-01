@@ -2,10 +2,65 @@ package hotter
 
 import (
 	"math"
+	"math/rand/v2"
 	"testing"
 	"time"
 	"unsafe"
 )
+
+func TestBucketsPerSlot(t *testing.T) {
+	for _, p := range testPolicies {
+		for _, ratio := range []uint8{0, 1, 3, 4, 255} {
+			c := Must(&Options[int, int]{MaximumSize: 103, Shards: 4, Policy: p.policy, BucketsPerSlot: ratio})
+			want := int(ratio)
+			if ratio == 0 {
+				want = 1
+				if p.policy == Hotter {
+					want = 3
+				}
+			}
+			for j := range c.shards {
+				s := &c.shards[j]
+				if len(s.head) != want*len(s.entries) {
+					t.Fatalf("%s ratio %d shard %d has %d heads for %d slots", p.name, ratio, j, len(s.head), len(s.entries))
+				}
+			}
+		}
+	}
+}
+
+func TestBucketCountPreservesHits(t *testing.T) {
+	const size = 257
+	makeCache := func(ratio uint8) *Cache[uint64, uint64] {
+		c := Must(&Options[uint64, uint64]{MaximumSize: size, Shards: 1, BucketsPerSlot: ratio})
+		c.hash = func(k uint64) uint64 { return mix(k + 1) }
+		c.shards[0].hash = c.hash
+		c.shards[0].rng = rand.New(rand.NewPCG(17, 27))
+		return c
+	}
+	a, b := makeCache(3), makeCache(4)
+	for k := range uint64(size) {
+		a.Set(k, ^k)
+		b.Set(k, ^k)
+	}
+	r := rand.New(rand.NewPCG(8, 37))
+	for i := range 20000 {
+		// Reach shared reads, then alternate reads and evictions.
+		k := r.Uint64N(size)
+		if i >= 4*size {
+			k = r.Uint64N(2 * size)
+		}
+		x, hit := a.GetIfPresent(k)
+		y, other := b.GetIfPresent(k)
+		if hit != other || x != y || hit && x != ^k || i < 4*size && !hit {
+			t.Fatalf("request %d, key %d: 3C (%d, %t), 4C (%d, %t)", i, k, x, hit, y, other)
+		}
+		if !hit {
+			a.Set(k, ^k)
+			b.Set(k, ^k)
+		}
+	}
+}
 
 func TestAutomaticSizing(t *testing.T) {
 	check := func(c int) {

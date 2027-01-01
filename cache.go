@@ -10,6 +10,7 @@
 package hotter
 
 import (
+	"cmp"
 	"errors"
 	"hash/maphash"
 	"iter"
@@ -48,6 +49,10 @@ type Options[K comparable, V any] struct {
 	Shards int
 	// Policy defaults to Hotter.
 	Policy Policy
+	// BucketsPerSlot sets the number of hash buckets per entry of capacity.
+	// Zero selects 3 for Hotter and 1 for the other policies. Each additional
+	// bucket costs two bytes per slot before allocator rounding.
+	BucketsPerSlot uint8
 	// TTL limits the lifetime of a value after insertion or replacement.
 	// Reads do not extend it. Zero disables expiration. Negative values are invalid.
 	// Expired values are absent from lookups and may be retained in memory
@@ -100,6 +105,8 @@ func New[K comparable, V any](o *Options[K, V]) (*Cache[K, V], error) {
 	if policy > LitePlus {
 		return nil, errors.New("hotter: invalid policy")
 	}
+	defaults := [...]uint8{Hotter: 3, WaitRankV2: 1, Adaptive: 1, Smooth: 1, LitePlus: 1}
+	bucketsPerSlot := int(cmp.Or(o.BucketsPerSlot, defaults[policy]))
 	n, c := o.Shards, o.MaximumSize
 	if n < 0 || n > c {
 		return nil, errors.New("hotter: Shards must be between zero and MaximumSize")
@@ -120,7 +127,7 @@ func New[K comparable, V any](o *Options[K, V]) (*Cache[K, V], error) {
 		if i < c%n {
 			size++
 		}
-		cache.shards[i].init(size, cache.hash, policy)
+		cache.shards[i].init(size, cache.hash, policy, bucketsPerSlot)
 		if o.TTL > 0 {
 			e := &expiry{
 				ttl:     o.TTL,

@@ -17,6 +17,16 @@ The [protocol checks](https://alexeykupershtokh.github.io/hotter/performance.htm
 - [Trace check](../docs/otterbench/trace-check.csv) uses the five real inputs from the integer benchmark and the same 128-request blocks. Each pass begins with a fresh cache warmed by lookup and insertion on miss. During measurement, `read` only looks up keys and `fill` also inserts after misses. Each repetition pools 4.5 million requests over the sum of `ticks_ns` across the five traces. The chart takes the median of these five rates.
 - [Reader mix](../docs/otterbench/reader-mix.csv) uses the string benchmarks for Hotter and Otter. The `mix` test measures four readers and four writers. Actual read percentage is 100 times the sum of read hits and misses divided by the Go benchmark iteration count. The `balanced` test alternates reads and writes per worker. The `shuffled` test uses a repeating 65,536-operation pattern with 128 reads and 128 writes per shuffled block of 256. The final block can be partial. Read percentages and throughput use separate medians. Ordering, scheduling and random seeds also vary across runs.
 
+## Compare 3C and 4C at full capacity
+
+From the `benchmarks` module, run the public API benchmark with one and eight workers.
+
+```sh
+go test ./buckets -run '^$' -bench '^BenchmarkFullCache$' -benchtime=800000x '-cpu=1,8' -count=5
+```
+
+Each run fills the cache with twice its capacity in distinct keys and verifies full occupancy. Four scans enable shared reads and consume the initial samples. The timed inputs are uniform resident keys, absent keys without insertion, or a uniform working set twice the capacity with insertion on miss. The benchmark reports time per request and the percentage of hits. The fixed iteration count keeps each worker within one pass over the generated keys. Independent caches use independent hash seeds, so compare distributions across runs.
+
 ## Refresh only Hotter memory
 
 Both suites measure standalone Hotter with expiration disabled and with a one-hour write TTL using the default precise clock. The integer test reports bytes per configured slot. Its saved Otter reference has expiration disabled. The string test reports bytes per retained entry. Its reference caches use one-hour expiration. The published Hotter memory refresh used `GOMAXPROCS=1`. Set it in the environment for this run only.
@@ -35,6 +45,13 @@ Review the preview and copy only `benchmarks/.work/heap-site/data/heap.csv` into
 ### Measure shared read counters
 
 Run `go run benchmarks/cmd/sharedmemory/main.go` from the repository root to reproduce the [shared read measurements](cmd/sharedmemory/results.csv). The command sets GOMAXPROCS to 1. It measures the same uint64 cache twice, after inserting twice its capacity in unique keys and after two complete scans of the resident set. A full partition with C slots receives 2C successful lookups in the scans, activating its shared read counters. Both sizes are HeapAlloc deltas from before construction after two garbage collections. Divide each delta by capacity for bytes per slot. There are five repetitions with TTL disabled and five with a precise one-hour write TTL. This is a separate workload from the randomized integer benchmark above.
+
+Use `-buckets` to compare the same capacities with different numbers of hash buckets per slot. The saved baseline uses Hotter's default of three. The allocator rounds each partition's bucket array separately, so the observed difference can vary from the nominal two bytes per slot.
+
+```sh
+go run benchmarks/cmd/sharedmemory/main.go -buckets 3 > heap-3c.csv
+go run benchmarks/cmd/sharedmemory/main.go -buckets 4 > heap-4c.csv
+```
 
 ## Rebuild the site from saved measurements
 
