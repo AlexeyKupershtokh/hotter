@@ -3,7 +3,6 @@ package hotter
 import (
 	"math/rand/v2"
 	"testing"
-	"unsafe"
 )
 
 // Stream shared with simulator/test.ts. Each batch is read twice, then
@@ -34,30 +33,32 @@ func TestHotterBatches(t *testing.T) {
 
 func TestHotterPacketProtection(t *testing.T) {
 	const capacity = 1024
-	var h splitHistory
+	h := newSplitHistory(capacity)
+	var rates splitRates
 	add := func(group, age, n int) {
 		for range n {
-			h[group].finish(age, true)
+			h.finish(uint32(group), age, true)
 		}
 	}
 	// Mid-range first returns can override both terms on cold start.
 	add(0, 768, 256)
-	if g, b := h.refresh(10, capacity, 4, false); g != 0 || b != 0 || h[0].value[bin(768)] == 0 {
-		t.Fatalf("batch protection g=%g b=%g, rate=%g", g, b, h[0].value[bin(768)])
+	if g, b := h.refresh(&rates, 10, capacity, 4, false); g != 0 || b != 0 || rates[0][bin(768)] == 0 {
+		t.Fatalf("batch protection g=%g b=%g, rate=%g", g, b, rates[0][bin(768)])
 	}
 	// Long recurring loops must be able to restore protection.
 	add(1, 2048, 4096)
-	if g, _ := h.refresh(10, capacity, 0, true); g <= .25 {
+	if g, _ := h.refresh(&rates, 10, capacity, 0, true); g <= .25 {
 		t.Fatalf("protection did not recover, g=%g", g)
 	}
 	// After warmup, a smaller first-return share and a wider band qualify.
-	h = splitHistory{}
+	clear(h)
+	rates = splitRates{}
 	add(0, 1280, 128)
 	add(1, 1280, 1024)
-	if g, _ := h.refresh(10, capacity, 0, false); g <= .25 {
+	if g, _ := h.refresh(&rates, 10, capacity, 0, false); g <= .25 {
 		t.Fatal("applied warm thresholds on cold start")
 	}
-	if g, b := h.refresh(10, capacity, 0, true); g != 0 || b != 0 {
+	if g, b := h.refresh(&rates, 10, capacity, 0, true); g != 0 || b != 0 {
 		t.Fatalf("warm batch protection g=%g b=%g", g, b)
 	}
 }
@@ -65,8 +66,8 @@ func TestHotterPacketProtection(t *testing.T) {
 func TestHotterIntervals(t *testing.T) {
 	c := Must(&Options[int, int]{MaximumSize: 1600, Shards: 1})
 	s := &c.shards[0]
-	if Hotter != 0 || s.split == nil || unsafe.Sizeof(*s.split) != 4096 {
-		t.Fatal("default must use two curves in 4 KiB")
+	if Hotter != 0 || s.split == nil || len(s.split) != 2*64 || s.rates == nil {
+		t.Fatal("unexpected initial history size")
 	}
 	c.Set(1, 1)
 	check := func(gap int, group, count uint32) {
@@ -86,13 +87,13 @@ func TestHotterIntervals(t *testing.T) {
 	check(1, 0, 5)
 	check(4, 0, 5)
 	check(5, 1, 5)
-	if s.split[0].hits[bin(5)] != 1 || s.split[1].hits[bin(5)] != 0 {
+	if s.split[bin(5)].hits != 1 || s.split[len(s.split)/2+bin(5)].hits != 0 {
 		t.Fatal("promotion must close the interval in its starting class")
 	}
 	check(1, 1, 5)
 	check(100, 1, 5)
 	check(101, 1, 6)
-	if s.split[1].hits[bin(101)] == 0 {
+	if s.split[len(s.split)/2+bin(101)].hits == 0 {
 		t.Fatal("missing spaced repeat")
 	}
 	c.Invalidate(1)
@@ -103,7 +104,7 @@ func TestHotterIntervals(t *testing.T) {
 }
 
 func TestHotterCollisionChain(t *testing.T) {
-	c := Must(&Options[int, int]{MaximumSize: 32})
+	c := Must(&Options[int, int]{MaximumSize: 32, Shards: 1})
 	s := &c.shards[0]
 	c.hash = func(int) uint64 { return 0 }
 	s.hash = c.hash
@@ -123,7 +124,11 @@ func TestHotterCollisionChain(t *testing.T) {
 }
 
 func TestHotterShardLimit(t *testing.T) {
-	if _, err := New(&Options[int, int]{MaximumSize: 2*(1<<27-1) + 1, Shards: 2}); err == nil {
-		t.Fatal("oversized shard accepted")
+	const capacity = 64*maxShardSlots + 1
+	if _, err := New(&Options[int, int]{MaximumSize: capacity, Shards: 64}); err == nil {
+		t.Fatal("accepted 65,536 slots in a shard")
+	}
+	if n := defaultShards(capacity); n < 65 || (capacity-1)/n >= maxShardSlots {
+		t.Fatalf("got %d shards for %d slots", n, capacity)
 	}
 }

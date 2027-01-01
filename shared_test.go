@@ -96,10 +96,10 @@ func TestSharedRace(t *testing.T) {
 
 func TestDefaultReadSampling(t *testing.T) {
 	const capacity = 8
-	for _, opt := range []Options[int, int]{{MaximumSize: capacity}, {MaximumSize: capacity, Policy: Hotter}} {
+	for _, opt := range []Options[int, int]{{MaximumSize: capacity, Shards: 1}, {MaximumSize: capacity, Shards: 1, Policy: Hotter}} {
 		c := Must(&opt)
 		s := &c.shards[0]
-		if len(s.head) != 2*capacity || s.split == nil {
+		if len(s.head) != 3*capacity || s.split == nil {
 			t.Fatal("wrong default policy")
 		}
 		c.Set(10, 100)
@@ -156,7 +156,7 @@ func TestDefaultReadSampling(t *testing.T) {
 }
 
 func TestSamplesFollowResident(t *testing.T) {
-	c := Must(&Options[int, int]{MaximumSize: 4})
+	c := Must(&Options[int, int]{MaximumSize: 4, Shards: 1})
 	s := &c.shards[0]
 	c.Set(1, 1)
 	c.Set(2, 2)
@@ -167,22 +167,22 @@ func TestSamplesFollowResident(t *testing.T) {
 	for range 7 {
 		c.Set(2, 2)
 	}
-	if s.now != start || s.pending[1] != 7 {
+	if s.now != start || s.entries[1].pending() != 7 {
 		t.Fatal("expected seven pending hits")
 	}
 	c.Set(2, 2)
-	if s.now != start+1 || s.pending[1] != 0 {
+	if s.now != start+1 || s.entries[1].pending() != 0 {
 		t.Fatal("eighth hit was not recorded")
 	}
 	for range 3 {
 		c.Set(2, 2)
 	}
 	c.Invalidate(1)
-	if s.entries[0].key != 2 || s.pending[0] != 3 {
+	if s.entries[0].key != 2 || s.entries[0].pending() != 3 {
 		t.Fatal("compaction lost pending count")
 	}
 	c.Set(3, 3)
-	if s.pending[1] != 0 {
+	if s.entries[1].pending() != 0 {
 		t.Fatal("slot inherited pending count")
 	}
 	for range 8 {

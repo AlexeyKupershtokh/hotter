@@ -8,8 +8,8 @@ import (
 func TestSmoothResponse(t *testing.T) {
 	measure := func(s, x float64) (float64, float64) {
 		var h history
-		h.hits[bin(50)] = 1000 * (1 - math.Sqrt(s))
-		h.hits[bin(1700)] = 1000 * math.Sqrt(s)
+		h.bins[bin(50)].hits = 1000 * (1 - math.Sqrt(s))
+		h.bins[bin(1700)].hits = 1000 * math.Sqrt(s)
 		h.value[bin(100)] = 1
 		g, b := h.smoothRank(10, 1000, 1000*x)
 		if g < 0 || g > 1 || b < 0 || math.IsNaN(g+b) || h.value[bin(100)] != 1-g {
@@ -82,7 +82,7 @@ func TestSmoothAndHotterPhases(t *testing.T) {
 }
 
 func checkPhases(t *testing.T, policy Policy) {
-	c := Must(&Options[uint64, uint64]{MaximumSize: 1024, Policy: policy})
+	c := Must(&Options[uint64, uint64]{MaximumSize: 1024, Shards: 1, Policy: policy})
 	s := &c.shards[0]
 	var high, fast float64
 	for i := range 45000 {
@@ -98,7 +98,7 @@ func checkPhases(t *testing.T, policy Policy) {
 	}
 	c.InvalidateAll()
 	if s.guard+s.boost+s.saturated != 0 || s.n != 0 ||
-		(policy == Hotter && *s.split != (splitHistory{})) ||
+		(policy == Hotter && (!emptySplit(s.split) || *s.rates != (splitRates{}))) ||
 		(policy == Smooth && *s.hist != (history{})) {
 		t.Fatal("reset")
 	}

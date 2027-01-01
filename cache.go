@@ -13,6 +13,7 @@ import (
 	"errors"
 	"hash/maphash"
 	"iter"
+	"math"
 	"strconv"
 	"sync/atomic"
 	"time"
@@ -37,13 +38,15 @@ const (
 )
 
 // Options configures a fixed-size cache. Memory for all slots is reserved by New.
+// Hotter may grow interval histories and allocate shared-read counters later.
 type Options[K comparable, V any] struct {
 	// MaximumSize is the total number of entries, divided evenly across shards.
 	MaximumSize int
-	// Shards controls concurrency. Zero selects a count based on capacity.
+	// Shards controls concurrency. Zero sizes shards automatically, starting
+	// at four (or MaximumSize if smaller). An explicit count must leave at
+	// most 65,535 entries per shard.
 	Shards int
-	// Policy defaults to Hotter. Each shard supports up to 2^27-1 entries
-	// with Hotter and up to 2^28-1 entries with the other policies.
+	// Policy defaults to Hotter.
 	Policy Policy
 	// TTL limits the lifetime of a value after insertion or replacement.
 	// Reads do not extend it. Zero disables expiration. Negative values are invalid.
@@ -69,6 +72,19 @@ type Entry[K comparable, V any] struct {
 	Value V
 }
 
+const maxShardSlots = math.MaxUint16 // zero is the end of a chain
+
+// Interpolate between a four-shard floor, square-root growth, and a
+// fixed upper bound on the number of slots per shard. The integer lower
+// bound also protects against rounding down at a uint16 boundary.
+func defaultShards(capacity int) int {
+	const scale = 128
+	c := float64(capacity)
+	x := c / maxShardSlots
+	target := int(math.Round(math.Sqrt(16 + c/scale + x*x)))
+	return min(capacity, max(target, 1+(capacity-1)/maxShardSlots))
+}
+
 // New constructs a cache. Keys must be valid Go map keys.
 func New[K comparable, V any](o *Options[K, V]) (*Cache[K, V], error) {
 	if strconv.IntSize != 64 {
@@ -89,13 +105,13 @@ func New[K comparable, V any](o *Options[K, V]) (*Cache[K, V], error) {
 		return nil, errors.New("hotter: Shards must be between zero and MaximumSize")
 	}
 	if n == 0 {
-		n = min(64, max(1, c/1024))
+		n = defaultShards(c)
+	} else if (c-1)/n >= maxShardSlots {
+		return nil, errors.New("hotter: a shard holds at most 65535 entries, set Shards to zero or at least " + strconv.Itoa(1+(c-1)/maxShardSlots))
 	}
-	if policy == Hotter && (c-1)/n >= int(reusedBit-1) {
-		return nil, errors.New("hotter: maximum of 2^27-1 slots per shard with Hotter")
-	}
-	if (c-1)/n >= int(linkMask) {
-		return nil, errors.New("hotter: maximum of 2^28-1 slots per shard")
+	// Even a slot with a zero-size key uses eight bytes of metadata.
+	if c > math.MaxInt/8 {
+		return nil, errors.New("hotter: slot storage exceeds address space")
 	}
 	seed := maphash.MakeSeed()
 	cache := &Cache[K, V]{maximum: c, shards: make([]shard[K, V], n), hash: func(k K) uint64 { return maphash.Comparable(seed, k) }}
@@ -169,8 +185,8 @@ func (c *Cache[K, V]) GetIfPresent(k K) (V, bool) {
 					}
 					break
 				}
-				// The rank bits can change while a shared reader follows the chain.
-				j = atomic.LoadUint32(&s.entries[i].link) & s.mask
+				// The link is separate from rank data and fixed until thaw.
+				j = s.entries[i].link
 			}
 			if j == 0 {
 				s.gate.RUnlock()
