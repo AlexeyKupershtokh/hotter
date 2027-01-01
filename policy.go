@@ -26,34 +26,40 @@ func (s *slot[K]) pending() uint8 { return s.flags >> 1 }
 func (s *slot[K]) count() uint32  { return uint32(s.frequency) }
 
 type shard[K comparable, V any] struct {
-	mu       sync.Mutex
-	readRun  int
+	// Keep the counters written on sampled hits away from the slice
+	// headers used on every shared lookup to reduce false sharing.
+	mu                          sync.Mutex
+	readRun                     int
+	now, nextRefresh, nextDecay uint64
+	recent                      int
+	saturated                   float64
+	steady                      uint64
+	split                       splitHistory
+	cmsFull                     []uint64 // one bit per Hotter slot, valid until the next sketch decay
+	sketch                      []byte
+	adaptive, protect           bool
+	smooth                      bool
+
 	ready    atomic.Bool
-	gate     sync.RWMutex
 	expiry   *expiry
 	readHits []uint32
-	steady   uint64
-	split    splitHistory
+	entries  []slot[K]
+	values   []V
+	head     []uint16
 
-	cmsFull                            []uint64 // one bit per Hotter slot, valid until the next sketch decay
-	now, nextRefresh, nextDecay        uint64
-	recent                             int
-	saturated                          float64
-	entries                            []slot[K]
-	values                             []V
-	head                               []uint16
-	sketch                             []byte
-	adaptive, protect                  bool
-	smooth                             bool
 	n, window, cursor, refresh, period int
 	q                                  float64
 	rates                              *splitRates
 	guard, boost                       float64
-	high                               []uint32 // v2 only, high half of the request timestamp
-	loads                              map[K]*flight[V]
-	hash                               func(K) uint64
-	rng                                *rand.Rand
-	hist                               *history
+
+	// RLock and RUnlock both write the reader count. Keep it away
+	// from mu and the fields shared readers need while holding gate.
+	gate  sync.RWMutex
+	high  []uint32 // v2 only, high half of the request timestamp
+	loads map[K]*flight[V]
+	hash  func(K) uint64
+	rng   *rand.Rand
+	hist  *history
 }
 
 func (s *shard[K, V]) init(c int, hash func(K) uint64, policy Policy, bucketsPerSlot int) {

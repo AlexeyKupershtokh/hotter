@@ -2,7 +2,7 @@
 <p class="intro">How many future hits can an object earn for the time it occupies a slot? Hotter estimates that return from the access patterns of the keys that survived in each partition.</p>
 <section class="prose"><h2>Inside the cache</h2>
 <p>A seeded hash routes a key to a partition. A partition owns its mutex, fixed arrays, clock, random generator and interval history. The total capacity is split evenly. A busy partition may evict while another still has space.</p>
-<p>With <code>Shards: 0</code>, the constructor chooses the number of partitions once, from the configured capacity N. It rounds √(16 + N/128 + (N/65,535)²) to the nearest integer and keeps it between ceil(N/65,535) and N. This starts at four partitions for caches with at least four slots. The first N mod S partitions get one extra slot when N is divided among S partitions. Explicit counts must leave at most 65,535 slots in every partition.</p>
+<p>With <code>Shards: 0</code>, the constructor chooses the number of partitions once, from the configured capacity N. It takes the smaller of floor(N/1,024) and round(√(16 + N/128 + (N/65,535)²)), then enforces a minimum of ceil(N/65,535). This gives one partition up to 2,047 slots, two at 2,048 and three at 3,072. The first N mod S partitions get one extra slot when N is divided among S partitions. Explicit counts must leave at most 65,535 slots in every partition.</p>
 <pre>hash(key) → partition → bucket heads → slot index
                                      │
            entries[i]   key · last · next · frequency · flags

@@ -12,7 +12,7 @@ import (
 )
 
 func BenchmarkFullCache(b *testing.B) {
-	for _, capacity := range []int{10_000, 100_000, 1_000_000} {
+	for _, capacity := range []int{1_000, 10_000, 100_000, 1_000_000} {
 		for _, work := range []string{"hit", "miss", "mixed"} {
 			for _, ratio := range []uint8{3, 4} {
 				b.Run(fmt.Sprintf("%d/%s/%dC", capacity, work, ratio), func(b *testing.B) {

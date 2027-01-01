@@ -43,9 +43,9 @@ const (
 type Options[K comparable, V any] struct {
 	// MaximumSize is the total number of entries, divided evenly across shards.
 	MaximumSize int
-	// Shards controls concurrency. Zero sizes shards automatically, starting
-	// at four (or MaximumSize if smaller). An explicit count must leave at
-	// most 65,535 entries per shard.
+	// Shards controls concurrency. Zero sizes shards automatically, using
+	// one shard below 2,048 entries. An explicit count must leave at most
+	// 65,535 entries per shard.
 	Shards int
 	// Policy defaults to Hotter.
 	Policy Policy
@@ -79,15 +79,13 @@ type Entry[K comparable, V any] struct {
 
 const maxShardSlots = math.MaxUint16 // zero is the end of a chain
 
-// Interpolate between a four-shard floor, square-root growth, and a
-// fixed upper bound on the number of slots per shard. The integer lower
-// bound also protects against rounding down at a uint16 boundary.
+// Small caches get one shard per 1,024 slots until the growth curve
+// takes over. The uint16 lower bound also guarantees at least one shard.
 func defaultShards(capacity int) int {
-	const scale = 128
 	c := float64(capacity)
 	x := c / maxShardSlots
-	target := int(math.Round(math.Sqrt(16 + c/scale + x*x)))
-	return min(capacity, max(target, 1+(capacity-1)/maxShardSlots))
+	target := int(math.Round(math.Sqrt(16 + c/128 + x*x)))
+	return max(1+(capacity-1)/maxShardSlots, min(capacity/1024, target))
 }
 
 // New constructs a cache. Keys must be valid Go map keys.
