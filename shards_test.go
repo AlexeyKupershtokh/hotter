@@ -63,9 +63,18 @@ func TestBucketCountPreservesHits(t *testing.T) {
 }
 
 func TestAutomaticSizing(t *testing.T) {
+	for _, tc := range []struct{ capacity, want int }{
+		{1, 1}, {1023, 1}, {1024, 1}, {2047, 1}, {2048, 2},
+		{3071, 2}, {3072, 3}, {4096, 4}, {10_000, 9},
+		{10_240, 10}, {11_264, 10}, {100_000, 28}, {1_000_000, 90},
+	} {
+		if got := defaultShards(tc.capacity); got != tc.want {
+			t.Fatalf("defaultShards(%d) = %d, want %d", tc.capacity, got, tc.want)
+		}
+	}
 	check := func(c int) {
 		n := defaultShards(c)
-		if n < min(4, c) || n > c || (c-1)/n >= maxShardSlots ||
+		if n < 1 || n > c || (c-1)/n >= maxShardSlots ||
 			(c > 1 && n < defaultShards(c-1)) {
 			t.Fatalf("%d entries, %d shards", c, n)
 		}
@@ -82,7 +91,7 @@ func TestAutomaticSizing(t *testing.T) {
 	if _, err := New(&Options[int, int]{MaximumSize: math.MaxInt}); err == nil {
 		t.Fatal("accepted an unaddressable cache")
 	}
-	for _, n := range []int{1, 2, 3, 4, 5, 7, 64, 1000, 65535, 65536, 100003} {
+	for _, n := range []int{1, 2, 3, 4, 5, 7, 64, 1000, 2047, 2048, 3073, 65535, 65536, 100003} {
 		c := Must(&Options[uint64, uint64]{MaximumSize: n})
 		var total int
 		for i := range c.shards {
@@ -93,7 +102,7 @@ func TestAutomaticSizing(t *testing.T) {
 			}
 			total += k
 		}
-		if total != n || c.Shards() != defaultShards(n) || n <= 64 && c.Shards() != min(n, 4) {
+		if total != n || c.Shards() != defaultShards(n) {
 			t.Fatal(n, total, c.Shards())
 		}
 	}
@@ -104,7 +113,7 @@ func TestAutomaticSizing(t *testing.T) {
 
 func TestDefaultShardCapacityAndTTL(t *testing.T) {
 	for _, p := range testPolicies {
-		for _, size := range []int{4, 7, 1024, 65536} {
+		for _, size := range []int{4, 7, 1024, 2048, 3073, 65536} {
 			c := Must(&Options[int, int]{MaximumSize: size, Policy: p.policy, TTL: time.Hour})
 			// Route exactly one key to each slot, including the remainder.
 			n := c.Shards()
